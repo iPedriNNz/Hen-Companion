@@ -191,14 +191,12 @@ has not been tested — it is on the pending list.
 | Network | Home Wi-Fi. Real measurements: phone ~25 Mbps; local network to the PS4 ~26 Mbps / 13 ms; PS4 internet ~15 Mbps — the bottleneck is the console's Wi-Fi |
 
 Validated on this hardware, among other things: network
-discovery, FTP (banner in 62 ms in the initial proof of concept),
-library with real cover art and names, trophies for both users,
-photo and video captures, uploading a 146 MB `.pkg`, the payload
+discovery, FTP, library with real cover art and names, trophies,
+photo and video captures, `.pkg` uploading, the payload
 responding, CPU/SoC temperature, and **launching and switching
-games from the phone** (validated in the early hours of
-2026-12-18, with a cover-art notification).
+games from the phone** (with a cover-art notification).
 
-Real details of this environment:
+Details of this environment:
 
 - RPI (12800) **only responds with the Remote Package Installer
   app open on the console**; it does not start on its own with
@@ -329,13 +327,8 @@ with a notice of what it does and a real option to decline.
 Acceptance of a previous version does not count — not even
 acceptance given when the feature was still just an idea.
 
-Why: on v0.11 the acceptance flow already existed, but there was
-no real payload yet; on v0.12 the real payload reused the same key
-and was sent without a new notice. The PS4 shut down (CE-26329-3)
-without the user remembering having allowed anything. The fix
-bound consent to the payload version and ignored the old
-acceptance. Lasting rule: **risk consent is never inherited
-between versions** — a new risk asks for its own acceptance.
+Lasting rule: **risk consent is never inherited between
+versions** — a new risk asks for its own acceptance, always.
 
 ### Optional payload, with a real "No, just the app"
 

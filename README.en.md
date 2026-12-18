@@ -70,6 +70,47 @@ download captures and saves, install `.pkg` files from the phone,
 and check the console temperature — without depending on anyone's
 server and without exposing the console to the internet.
 
+## What it is for, in practice
+
+- 🎮 **Launch and switch games remotely** — the controller is far
+  away, you are in the bathroom, bedroom, or kitchen, the kid
+  asked to switch games, and nobody wants to get up and walk to
+  the console? Open the app, tap the game, done: it launches (or
+  switches, closing the current one with confirmation) without
+  touching the controller and with no OK on the TV. Cover-art
+  notification when it confirms.
+- 👀 **“Now playing”** — the home screen shows which game is open
+  on the console right now and for how long, with a notification
+  when it launches/switches. It is not in the screenshots above
+  because it depends on the payload being active — but it is there.
+- 📚 **Library** — every installed game and app with cover, name,
+  size, favorites, and search, right on your phone. See trophies
+  and play time per game, back up saves, and generate an image of
+  your library to share.
+- 📸 **Captures** — the photos and videos you took on the PS4,
+  right on your phone: watch, download, and **share the image or
+  video** to WhatsApp/social media with no USB stick, no cable,
+  and no pulling the console's drive.
+- 🏆 **Trophies** — what you earned, what is missing, latest
+  achievements, and per-game progress, without opening the
+  profile on the console.
+- 📦 **Install `.pkg` from the phone** — pick the file on your
+  phone and send it to install on the PS4, no copying to a USB
+  stick.
+- 🗂️ **FTP files** — manage the console's files from your phone:
+  browse folders, download, upload, create folders, rename, and
+  delete (with confirmation and critical areas blocked). The
+  PS4's file manager in your hand.
+- 🧩 **Mods, plugins, and cheats** — see what is already installed
+  on the console, grouped by game, and **enable/disable** each one
+  from your phone, with confirmation — no digging through console
+  menus.
+- 🌡️ **System** — console temperature, free space, service
+  status, and an alert if it gets too hot.
+- 🛠️ **Technical report** — one button gathers everything
+  (firmware, jailbreak, payload, log) to copy and send along when
+  something goes wrong.
+
 ## Features (v0.18)
 
 - **Network discovery** — on opening, the app tells you on screen

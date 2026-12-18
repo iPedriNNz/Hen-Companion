@@ -69,6 +69,43 @@ instalar `.pkg` do celular e saber a temperatura do console —
 sem depender de servidor de ninguém e sem expor o console para a
 internet.
 
+## Pra que serve na prática
+
+- 🎮 **Abrir e trocar de jogo à distância** — o controle tá longe,
+  tu tá no banheiro, no quarto ou na cozinha, a criança pediu pra
+  trocar de jogo e ninguém quer levantar e ir até o console? Abre
+  o app, toca no jogo e pronto: ele abre (ou troca, fechando o
+  atual com confirmação) sem tu pegar o controle e sem OK na TV.
+  Com notificação com a capa quando confirma.
+- 👀 **“Jogando agora”** — a tela inicial mostra qual jogo tá
+  aberto no console neste momento e há quanto tempo, com
+  notificação quando abre/troca. Não aparece nas imagens acima
+  porque depende do payload ativo — mas tá lá.
+- 📚 **Biblioteca** — todos os jogos e apps instalados com capa,
+  nome, tamanho, favoritos e busca, direto no celular. Dá pra ver
+  troféus e tempo de cada jogo, fazer backup do save e gerar uma
+  imagem da tua biblioteca pra compartilhar com a rapaziada.
+- 📸 **Capturas** — as fotos e vídeos que tu tirou no PS4, direto
+  no celular: assistir, baixar e **compartilhar a imagem ou o
+  vídeo** no WhatsApp/redes sem pendrive, sem cabo e sem tirar o
+  HD do console.
+- 🏆 **Troféus** — o que tu já conquistou, o que falta, últimas
+  conquistas e progresso por jogo, sem abrir o perfil no console.
+- 📦 **Instalar `.pkg` pelo celular** — escolhe o arquivo no
+  celular e manda instalar no PS4, sem copiar pra pendrive.
+- 🗂️ **Arquivos FTP** — mexer nos arquivos do console pelo
+  celular: navegar nas pastas, baixar, enviar, criar pasta,
+  renomear e excluir (com confirmação e áreas críticas
+  bloqueadas). É o gerenciador de arquivos do PS4 na tua mão.
+- 🧩 **Mods, plugins e cheats** — ver o que já tá instalado no
+  console, agrupado por jogo, e **ativar/desativar** cada um pelo
+  celular, com confirmação — sem abrir menu no console.
+- 🌡️ **Sistema** — temperatura do console, espaço livre, status
+  dos serviços e alerta se esquentar demais.
+- 🛠️ **Relatório técnico** — um botão junta tudo (firmware,
+  desbloqueio, payload, log) pra copiar e mandar junto quando
+  algo der problema.
+
 ## Funcionalidades (v0.18)
 
 - **Descoberta na rede** — ao abrir, o app avisa na tela que vai

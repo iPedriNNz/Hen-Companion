@@ -145,6 +145,42 @@ server and without exposing the console to the internet.
   the phone's language, with manual switching and immediate effect
   (switching language/theme does not disconnect).
 
+## With and without the payload (it is optional)
+
+Worried about the payload? No problem: it is **truly optional**.
+If you tap **“No, just the app”**, nothing is ever sent to the
+console, and the app stays complete at everything the jailbreak's
+own services already expose. The payload only comes in if you
+accept it, with a clear notice, and acceptance covers only that
+version.
+
+| Feature | Without payload | With payload |
+|---|:---:|:---:|
+| Discover and connect to the PS4 | ✅ | ✅ |
+| Library with covers, favorites, and search | ✅ | ✅ |
+| Trophies and latest achievements | ✅ | ✅ |
+| Captures (photo/video), download, and share | ✅ | ✅ |
+| Install `.pkg` (RPI or FTP) | ✅ | ✅ |
+| FTP files, mods/plugins/cheats | ✅ | ✅ |
+| Save backups and share your library | ✅ | ✅ |
+| Action log and technical report | ✅ | ✅ |
+| Launch and switch games from the phone | ❌ | ✅ |
+| CPU/SoC temperature and overheating alert | ❌ | ✅ |
+| “Now playing” and monitored play time | ❌ | ✅ |
+| Console/user name and free space via payload | ❌ | ✅ |
+| PS4 internet speed | ❌ | ✅ |
+
+> ⚠️ **Kernel panics can happen — and that is normal in the scene.**
+> On a firmware/kernel different from the tested one (or another
+> jailbreak version), the payload may call an address that moved
+> and the console may freeze or shut down (kernel panic). That is
+> a known risk of any homebrew/payload, not a sign the console
+> broke: it lives only in memory, writes nothing to the system,
+> and cannot “brick” it. Power it back on, jailbreak again, life
+> goes on. If it happens to you on an untested firmware, tell us
+> in a [compatibility issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose)
+> with the technical report — that is how the tested matrix grows.
+
 ## How it works
 
 The app talks directly to the services the jailbreak already

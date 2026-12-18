@@ -141,6 +141,41 @@ internet.
   celular, com troca manual e efeito imediato (trocar idioma/tema
   não desconecta).
 
+## Com e sem o payload (ele é opcional)
+
+Com medo do payload? Sem problema: ele é **opcional de verdade**.
+Se tu tocar em **“Não, só o app”**, nada é enviado ao console —
+nunca — e o app continua completo no que dá pra fazer pelos
+serviços que o desbloqueio já expõe. O payload só entra se tu
+aceitar, com aviso claro, e o aceite vale só para aquela versão.
+
+| Recurso | Sem payload | Com payload |
+|---|:---:|:---:|
+| Descobrir e conectar no PS4 | ✅ | ✅ |
+| Biblioteca com capas, favoritos e busca | ✅ | ✅ |
+| Troféus e últimas conquistas | ✅ | ✅ |
+| Capturas (foto/vídeo), download e compartilhar | ✅ | ✅ |
+| Instalar `.pkg` (RPI ou FTP) | ✅ | ✅ |
+| Arquivos FTP, mods/plugins/cheats | ✅ | ✅ |
+| Backup de saves e compartilhar biblioteca | ✅ | ✅ |
+| Log de ações e relatório técnico | ✅ | ✅ |
+| Abrir e trocar de jogo pelo celular | ❌ | ✅ |
+| Temperatura CPU/SoC e alerta de superaquecimento | ❌ | ✅ |
+| “Jogando agora” e tempo de jogo monitorado | ❌ | ✅ |
+| Nome do console/usuário e espaço livre pelo payload | ❌ | ✅ |
+| Velocidade da internet do PS4 | ❌ | ✅ |
+
+> ⚠️ **Kernel panic pode acontecer — e é normal na cena.**
+> Em firmware/kernel diferente do testado (ou em outra versão do
+> desbloqueio), o payload pode chamar um endereço que mudou e o
+> console pode travar ou desligar (kernel panic). Isso é risco
+> conhecido de qualquer homebrew/payload, não sinal de que o
+> console quebrou: ele vive só na memória, não grava no sistema
+> e não “bricka”. Religou, desbloqueou de novo, vida que segue.
+> Se acontecer contigo num firmware ainda não testado, conta
+> numa [issue de compatibilidade](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose)
+> com o relatório técnico — é assim que a matriz de testados cresce.
+
 ## Como funciona
 
 O app conversa direto com os serviços que o desbloqueio já expõe

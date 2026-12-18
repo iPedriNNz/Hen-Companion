@@ -20,6 +20,23 @@ opcional**, de código aberto, que vive só na memória do console
 0.5.4) — a versão em que abrir e trocar de jogo pelo celular foram
 validados em console real.
 
+## Imagens
+
+<p>
+  <img src="docs/screenshots/inicio.jpg" width="240" alt="Tela inicial">
+  <img src="docs/screenshots/biblioteca.jpg" width="240" alt="Biblioteca de jogos">
+  <img src="docs/screenshots/trofeus.jpg" width="240" alt="Troféus">
+</p>
+<p>
+  <img src="docs/screenshots/sistema.jpg" width="240" alt="Sistema e temperatura">
+  <img src="docs/screenshots/notificacao.jpg" width="240" alt="Notificação de jogo aberto">
+  <img src="docs/screenshots/instalar.jpg" width="240" alt="Instalar .pkg e payload">
+</p>
+<p>
+  <img src="docs/screenshots/mods.jpg" width="240" alt="Mods, plugins e cheats">
+  <img src="docs/screenshots/capturas.jpg" width="240" alt="Capturas do PS4">
+</p>
+
 ## Para quem é
 
 Para quem tem um PS4 com GoldHEN em casa e quer, do sofá ou de

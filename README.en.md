@@ -21,6 +21,23 @@ your explicit consent — see
 payload 0.5.4) — the version in which launching and switching
 games from the phone were validated on a real console.
 
+## Screenshots
+
+<p>
+  <img src="docs/screenshots/inicio.jpg" width="240" alt="Home screen">
+  <img src="docs/screenshots/biblioteca.jpg" width="240" alt="Game library">
+  <img src="docs/screenshots/trofeus.jpg" width="240" alt="Trophies">
+</p>
+<p>
+  <img src="docs/screenshots/sistema.jpg" width="240" alt="System and temperature">
+  <img src="docs/screenshots/notificacao.jpg" width="240" alt="Game launched notification">
+  <img src="docs/screenshots/instalar.jpg" width="240" alt="Install .pkg and payload">
+</p>
+<p>
+  <img src="docs/screenshots/mods.jpg" width="240" alt="Mods, plugins and cheats">
+  <img src="docs/screenshots/capturas.jpg" width="240" alt="PS4 captures">
+</p>
+
 ## Who it is for
 
 For anyone with a GoldHEN PS4 at home who wants, from the couch

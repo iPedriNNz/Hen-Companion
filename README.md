@@ -179,20 +179,19 @@ nesta lista, não foi testado — está na lista de pendências.
 
 | Item | Testado |
 |---|---|
-| Console | PS4 FAT, nome do console `PS4-911`, dois usuários |
+| Console | PS4 FAT |
 | Firmware | 13.52 (`13.520.001`) |
 | Desbloqueio | GoldHEN v2.4b18.12; servidor FTP do GoldHEN v2.2 (o banner FTP **não** é a versão do desbloqueio) |
 | Celular | Samsung Galaxy M23 5G (Android). O app requer Android 8.0+ (minSdk 26), mas só foi testado nesse aparelho |
 | Rede | Wi-Fi doméstico. Medições reais: celular ~25 Mbps; rede local até o PS4 ~26 Mbps / 13 ms; internet do PS4 ~15 Mbps — o gargalo é o Wi-Fi do console |
 
-Validado nesse hardware, entre outros: descoberta na rede, FTP
-(banner em 62 ms na prova de conceito inicial), biblioteca com
-capas e nomes reais, troféus dos dois usuários, capturas de foto
-e vídeo, envio de `.pkg` de 146 MB, payload respondendo,
-temperatura CPU/SoC, e **abrir e trocar de jogo pelo celular**
-(validados na madrugada de 2026-12-18, com notificação com capa).
+Validado nesse hardware, entre outros: descoberta na rede, FTP,
+biblioteca com capas e nomes reais, troféus, capturas de foto
+e vídeo, envio de `.pkg`, payload respondendo, temperatura
+CPU/SoC, e **abrir e trocar de jogo pelo celular** (com
+notificação com capa).
 
-Detalhes reais desse ambiente:
+Detalhes desse ambiente:
 
 - O RPI (12800) **só responde com o app Remote Package Installer
   aberto no console**; ele não sobe sozinho com o GoldHEN. Sem
@@ -201,12 +200,10 @@ Detalhes reais desse ambiente:
   console desbloqueado (ele não conecta na PSN nem deixa alterar
   a foto): o app mostra a inicial em círculo ou uma foto manual.
   Isso é limitação do ambiente, não bug do app.
-- Incidentes reais registrados: na v0.12 o console desligou
-  (erro CE-26329-3 ao religar, sem dano permanente) porque um
-  consentimento antigo foi herdado — ver padrões abaixo; kernel
-  panic também ocorreu uma vez na reativação do GoldHEN num
-  reinício. Payload é código rodando no console: bug pode travar
-  ou reiniciar o PS4 (não grava no sistema, então não "bricka").
+- Payload é código rodando no console: como qualquer
+  homebrew, um bug pode travar ou reiniciar o PS4. Ele vive só
+  na memória e não grava no sistema, então não "bricka" — e só
+  roda com o teu consentimento explícito, por versão.
 
 ### Matriz firmware × desbloqueio (estado v0.18)
 
@@ -319,13 +316,8 @@ com aviso do que ele faz e opção real de negar. Aceite de versão
 anterior não vale — nem aceite dado quando o recurso ainda era só
 uma ideia.
 
-Por quê: na v0.11 já existia o fluxo de aceite, mas ainda não
-havia payload real; na v0.12 o payload real reusou a mesma chave
-e foi enviado sem novo aviso. O PS4 desligou (CE-26329-3) sem o
-usuário lembrar de ter permitido nada. A correção vinculou o
-consentimento à versão do payload e ignorou o aceite antigo.
-Regra duradoura: **consentimento de risco nunca é herdado entre
-versões** — risco novo pede aceite próprio.
+Regra duradoura: **consentimento de risco nunca é herdado
+entre versões** — risco novo pede aceite próprio, sempre.
 
 ### Payload opcional, com "Não, só o app" de verdade
 
@@ -501,6 +493,24 @@ usuário em atualizar**, e só do repositório oficial.
 Suporte a PS5 (etaHEN) é desejo registrado, como experimental, e
 só depois que o PS4 estiver redondo no console real. Nada de
 prometer compatibilidade que não foi testada.
+
+## Próximas etapas
+
+Sem promessa de data — na ordem de prioridade do projeto:
+
+1. 🔔 **Notificação de instalação pronta** e instalação de `.pkg`
+   cada vez mais direta, sem depender do instalador aberto no
+   console.
+2. 🌡️ **Temperatura em °C/°F** à escolha do usuário.
+3. 📊 **RAM/CPU opcionais** (desligados por padrão, só com
+   leitura real) e aba Sobre com link do projeto.
+4. 🔄 **Aviso de atualização** pela release oficial do GitHub,
+   sempre com instalação manual pelo usuário.
+5. 🗑️ **Desinstalar jogo remotamente** — bem no final, com
+   confirmações reforçadas.
+6. 🌐 **Conectar de fora de casa via VPN** na rede doméstica —
+   por último, e nunca expondo o console à internet.
+7. ⚪ **PS5 (etaHEN) experimental** — só depois do PS4 redondo.
 
 ## Testou no seu console? Achou um bug?
 

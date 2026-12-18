@@ -184,7 +184,7 @@ has not been tested — it is on the pending list.
 
 | Item | Tested |
 |---|---|
-| Console | PS4 FAT, console name `PS4-911`, two users |
+| Console | PS4 FAT |
 | Firmware | 13.52 (`13.520.001`) |
 | Jailbreak | GoldHEN v2.4b18.12; GoldHEN FTP server v2.2 (the FTP banner is **not** the jailbreak version) |
 | Phone | Samsung Galaxy M23 5G (Android). The app requires Android 8.0+ (minSdk 26), but it was only tested on this device |
@@ -209,13 +209,11 @@ Real details of this environment:
   you change the photo): the app shows the initial in a circle or
   a manual photo. That is a limitation of the environment, not an
   app bug.
-- Real incidents on record: on v0.12 the console shut down (error
-  CE-26329-3 on powering back on, no permanent damage) because an
-  old consent was inherited — see the standards below; a kernel
-  panic also occurred once when reactivating GoldHEN after a
-  restart. A payload is code running on the console: a bug can
-  freeze or restart the PS4 (it does not write to the system, so
-  it does not "brick").
+- A payload is code running on the console: like any
+  homebrew, a bug can freeze or restart the PS4. It lives only
+  in memory and writes nothing to the system, so it cannot
+  "brick" it — and it only runs with your explicit,
+  per-version consent.
 
 ### Firmware × jailbreak matrix (v0.18 state)
 
@@ -518,6 +516,24 @@ update**, and only from the official repository.
 PS5 support (etaHEN) is a recorded wish, as experimental, and only
 after the PS4 is solid on a real console. No promising
 compatibility that has not been tested.
+
+## Roadmap
+
+No date promises — in the project's priority order:
+
+1. 🔔 **Install-finished notification** and increasingly direct
+   `.pkg` installation, without depending on the installer being
+   open on the console.
+2. 🌡️ **Temperature in °C/°F**, user's choice.
+3. 📊 **Optional RAM/CPU** (off by default, real readings only)
+   and an About tab linking to the project.
+4. 🔄 **Update notice** from the official GitHub release, always
+   with manual installation by the user.
+5. 🗑️ **Remote game uninstall** — near the very end, with
+   reinforced confirmations.
+6. 🌐 **Connect from outside home via VPN** on the home network
+   — last, and never exposing the console to the internet.
+7. ⚪ **Experimental PS5 (etaHEN)** — only after the PS4 is solid.
 
 ## Tested it on your console? Found a bug?
 

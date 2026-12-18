@@ -219,11 +219,20 @@ Real details of this environment:
 
 ### Firmware × jailbreak matrix (v0.18 state)
 
+Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 not tested / experimental · ⚪ future
+
 | Firmware | Jailbreak | State |
 |---|---|---|
 | 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | 🟢 **Tested** on a real console (app v0.18.0 + payload up to 0.5.4; launching and switching games from the phone validated) |
 | 13.52 | nexHEN | 🟡 Likely (same FTP 2121/BinLoader 9090/RPI 12800 ports), **not tested** |
 | Others | GoldHEN/nexHEN/others | 🔴 Experimental; unknown banners go into the shareable diagnostic |
+| PS5 | etaHEN | ⚪ Future, only after the PS4 is solid |
+
+**🟢 Tested:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · home Wi-Fi.
+
+**🟡/🔴 Pending community tests:** other firmwares · nexHEN · PS4 Slim/Pro · other phones and Android versions · other GoldHEN versions.
+
+Tested on any of these? Tell us in a [compatibility issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — that is how an item moves from pending to tested, no guessing.
 
 ## Compatibility and pending items (not tested / experimental)
 

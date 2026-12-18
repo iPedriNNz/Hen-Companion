@@ -32,7 +32,7 @@ games from the phone were validated on a real console.
 
 [![Download the APK](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_Download_the_APK-Latest_release-25D366?style=for-the-badge)](https://github.com/iPedriNNz/Hen-Companion/releases/latest)
 
-The official APK is on the [latest release](https://github.com/iPedriNNz/Hen-Companion/releases/latest) — download `hen-companion-v*.apk`, install it on Android (8.0+), and connect to your GoldHEN PS4 on the same home Wi-Fi. All versions are under [Releases](https://github.com/iPedriNNz/Hen-Companion/releases).
+The official APK is on the [latest release](https://github.com/iPedriNNz/Hen-Companion/releases/latest) — download `hen-companion-v*.apk`, install it on Android (8.0+), and connect to your GoldHEN PS4 on the same home Wi-Fi. All versions are under [Releases](https://github.com/iPedriNNz/Hen-Companion/releases). **Download only from here**: an APK from a fork or another site is not the official one.
 
 > 🛠️ **Hit a problem? Send the technical report with it.**
 > In the app, tap the **Technical report** button (profile card
@@ -513,14 +513,28 @@ the question.
 ### Official project accepts no PRs/commits — forks welcome
 
 The official repository does not accept pull requests or commits
-from third parties. Why: this app talks to people's consoles and
-sends a payload that runs on them; code that goes in needs to be
-reviewed and owned by whoever maintains the project, and the chain
-of trust (consent, signature, release) cannot depend on unaudited
-contributions. That does not close the project: the license is
-**MIT** and **forks are welcome** — take the code, adapt it,
-publish your own. Issues and reports with the app's technical
-report help a lot; the fix goes in by the maintainer's hand.
+from third parties — **only the maintainer commits and publishes
+the official APK release**. This is not gatekeeping, it is
+security: this app talks to people's PS4s and sends a **payload
+that runs inside the console**. If a stranger's code got in
+without a full audit, a malicious snippet hidden in a PR could
+run on the console of everyone who trusts the project — and
+reviewing other people's code line by line, forever, is not
+feasible for a one-person project. We would rather chase the bug
+ourselves and keep the code safe: **everything that lands is
+written or vouched for by the maintainer**, and the chain of
+trust (payload consent, APK signing, release) stays in one pair
+of hands.
+
+This does not close the project: the license is **MIT** and
+**forks are welcome** — take the code, adapt it, publish yours,
+including a store or tool that talks to the Companion. Just do
+not mix them up: **an APK from a fork or a third-party site is
+not the official one** — the official one is only on
+[this repository's releases](https://github.com/iPedriNNz/Hen-Companion/releases/latest),
+always signed with the same key. Issues and reports with the
+app's technical report help a lot; the fix lands through the
+maintainer's hand.
 
 ### The PSN avatar may not be accessible — and that's fine
 

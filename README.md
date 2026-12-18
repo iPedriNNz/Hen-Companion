@@ -31,7 +31,7 @@ validados em console real.
 
 [![Baixar o APK](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_Baixar_o_APK-Release_mais_recente-25D366?style=for-the-badge)](https://github.com/iPedriNNz/Hen-Companion/releases/latest)
 
-O APK oficial fica na [release mais recente](https://github.com/iPedriNNz/Hen-Companion/releases/latest) — baixe o `hen-companion-v*.apk`, instale no Android (8.0+) e conecte no seu PS4 com GoldHEN na mesma rede Wi-Fi de casa. Todas as versões ficam em [Releases](https://github.com/iPedriNNz/Hen-Companion/releases).
+O APK oficial fica na [release mais recente](https://github.com/iPedriNNz/Hen-Companion/releases/latest) — baixe o `hen-companion-v*.apk`, instale no Android (8.0+) e conecte no seu PS4 com GoldHEN na mesma rede Wi-Fi de casa. Todas as versões ficam em [Releases](https://github.com/iPedriNNz/Hen-Companion/releases). **Baixe só daqui**: APK de fork ou de outro site não é o oficial (o porquê está em [Projeto oficial sem aceitar PR/commit](#projeto-oficial-sem-aceitar-prcommit--forks-bem-vindos)).
 
 > 🛠️ **Deu algum problema? Manda o relatório técnico junto.**
 > No app, toca no botão **Relatório técnico** (card do perfil na
@@ -496,14 +496,26 @@ e abrir porta no roteador está fora de cogitação.
 ### Projeto oficial sem aceitar PR/commit — forks bem-vindos
 
 O repositório oficial não aceita pull request nem commit de
-terceiros. Por quê: este app conversa com o console das pessoas e
-envia um payload que roda nele; código que entra precisa ser
-revisado e assumido por quem mantém o projeto, e a cadeia de
-confiança (consentimento, assinatura, release) não pode depender
-de contribuição não auditada. Isso não fecha o projeto: a licença
-é **MIT** e **forks são bem-vindos** — pegue o código, adapte,
-publique o seu. Issues e relatos com o relatório técnico do app
-ajudam muito; a correção entra pela mão do mantenedor.
+terceiros — **só o mantenedor faz commit e publica a release
+oficial do APK**. Não é frescura, é segurança: este app conversa
+com o PS4 da rapaziada e envia um **payload que roda dentro do
+console**. Se código de desconhecido entrasse sem auditoria
+completa, um trecho malicioso escondido num PR poderia rodar no
+console de todo mundo que confia no projeto — e revisar código
+alheio linha por linha, pra sempre, não é viável pra um projeto
+de uma pessoa só. Preferimos ir atrás do bug nós mesmos e manter
+o código seguro: **tudo que entra é escrito ou assumido pelo
+mantenedor**, e a cadeia de confiança (consentimento do payload,
+assinatura do APK, release) fica numa mão só.
+
+Isso não fecha o projeto: a licença é **MIT** e **forks são
+bem-vindos** — pegue o código, adapte, publique o seu, inclusive
+loja ou ferramenta que converse com o Companion. Só não confunda:
+**APK de fork ou de site de terceiros não é o oficial** — o
+oficial é só o da [release deste repositório](https://github.com/iPedriNNz/Hen-Companion/releases/latest),
+assinado sempre com a mesma chave. Issues e relatos com o
+relatório técnico do app ajudam muito; a correção entra pela mão
+do mantenedor.
 
 ### Avatar da PSN pode não ser acessível — e tudo bem
 

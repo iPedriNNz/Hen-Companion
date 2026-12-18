@@ -2,6 +2,13 @@
 
 # HEN Companion
 
+![Release](https://img.shields.io/github/v/release/iPedriNNz/Hen-Companion?style=for-the-badge&color=25D366&label=Release)
+![Downloads](https://img.shields.io/github/downloads/iPedriNNz/Hen-Companion/total?style=for-the-badge&color=387EF5&label=Downloads)
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
+![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue?style=for-the-badge)
+![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es-9B59B6?style=for-the-badge)
+
 Aplicativo Android open source para gerenciar o **seu próprio
 PlayStation 4 desbloqueado (GoldHEN)** pelo celular, tudo pela
 rede local da sua casa — sem servidor, sem conta e sem instalar
@@ -19,6 +26,12 @@ opcional**, de código aberto, que vive só na memória do console
 **Estado descrito neste README: v0.18.0** (versionCode 30, payload
 0.5.4) — a versão em que abrir e trocar de jogo pelo celular foram
 validados em console real.
+
+## Download
+
+[![Baixar o APK](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_Baixar_o_APK-Release_mais_recente-25D366?style=for-the-badge)](https://github.com/iPedriNNz/Hen-Companion/releases/latest)
+
+O APK oficial fica na [release mais recente](https://github.com/iPedriNNz/Hen-Companion/releases/latest) — baixe o `hen-companion-v*.apk`, instale no Android (8.0+) e conecte no seu PS4 com GoldHEN na mesma rede Wi-Fi de casa. Todas as versões ficam em [Releases](https://github.com/iPedriNNz/Hen-Companion/releases).
 
 ## Imagens
 
@@ -108,6 +121,7 @@ internet.
   ativo, temperatura CPU/SoC no topo e em cards com faixa de cor,
   alerta de superaquecimento configurável (limiar em °C) e
   cooler rotulado como indisponível quando não há leitura real.
+  Temperatura exibida em **°C** nesta versão.
 - **Tempo de jogo monitorado** — com o payload ativo, sessões e
   notificação de "jogando agora". É o tempo monitorado pelo app
   desde a ativação, não o histórico total do jogo; sem payload,
@@ -196,11 +210,20 @@ Detalhes reais desse ambiente:
 
 ### Matriz firmware × desbloqueio (estado v0.18)
 
+Legenda: 🟢 testado em console real · 🟡 provável, aguardando teste · 🔴 não testado / experimental · ⚪ futuro
+
 | Firmware | Desbloqueio | Estado |
 |---|---|---|
-| 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | **Testado** em console real (app v0.18.0 + payload até 0.5.4; abrir e trocar de jogo pelo celular validados) |
-| 13.52 | nexHEN | Provável (mesmas portas FTP 2121/BinLoader 9090/RPI 12800), **não testado** |
-| Outros | GoldHEN/nexHEN/outros | Experimental; banner desconhecido vai para o diagnóstico compartilhável |
+| 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | 🟢 **Testado** em console real (app v0.18.0 + payload até 0.5.4; abrir e trocar de jogo pelo celular validados) |
+| 13.52 | nexHEN | 🟡 Provável (mesmas portas FTP 2121/BinLoader 9090/RPI 12800), **não testado** |
+| Outros | GoldHEN/nexHEN/outros | 🔴 Experimental; banner desconhecido vai para o diagnóstico compartilhável |
+| PS5 | etaHEN | ⚪ Futuro, só depois do PS4 redondo |
+
+**🟢 Testados:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · Wi-Fi doméstico.
+
+**🟡/🔴 Pendentes de teste da comunidade:** outros firmwares · nexHEN · PS4 Slim/Pro · outros celulares e versões do Android · outras versões do GoldHEN.
+
+Testou em algum desses? Conta pra gente numa [issue de compatibilidade](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — é assim que um item sai do pendente e entra no testado, sem chute.
 
 ## Compatibilidade e pendências (não testado / experimental)
 
@@ -479,7 +502,32 @@ Suporte a PS5 (etaHEN) é desejo registrado, como experimental, e
 só depois que o PS4 estiver redondo no console real. Nada de
 prometer compatibilidade que não foi testada.
 
+## Testou no seu console? Achou um bug?
+
+É nas [Issues](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — tem formulário pronto pra cada caso:
+
+- **Compatibilidade** — testou num firmware, modelo ou desbloqueio diferente? Conta o que funcionou (e o que não funcionou): modelo do PS4, firmware, desbloqueio e versão, versão do app, celular/Android. É isso que move um item de pendente para testado na matriz acima.
+- **Bug** — descreve o que aconteceu e o que tu esperava, e **cola o relatório técnico do app** (botão de relatório na tela de Sistema; ele já mascara IP e não leva teu nome de usuário). Sem o relatório, diagnosticar vira chute — com ele, dá pra ir direto ao ponto.
+
+O projeto oficial não aceita pull request nem commit de terceiros (o porquê está nos padrões acima), então issue bem relatada é a forma de contribuir: quem corrige é o mantenedor.
+
+## Permissões do app e por quê
+
+Só quatro, todas ligadas ao funcionamento na tua rede:
+
+| Permissão | Por quê |
+|---|---|
+| Internet | Conversar com o PS4 na rede local (FTP, instalador remoto, payload) e medir a velocidade da internet do celular quando tu tocar em Medir. Não há servidor do projeto: nada sai da tua casa além desse teste que tu mesmo dispara. |
+| Estado da rede / Wi-Fi | Saber se o celular está no Wi-Fi e procurar o console na rede local. |
+| Notificações | Avisar jogo aberto/trocado, instalação e superaquecimento — ligadas por padrão, desligáveis nas configurações do app. |
+
+Sem conta, sem rastreamento, sem anúncios. O payload opcional só roda com o teu consentimento explícito, por versão.
+
 ## Licença
 
-MIT — veja [LICENSE](LICENSE). Forks bem-vindos; o projeto
-oficial não aceita PR/commit (ver padrões acima).
+MIT — veja [LICENSE](LICENSE). Na prática: pode usar, copiar,
+editar, distribuir e até usar comercialmente, desde que o aviso
+de copyright e a licença acompanhem as cópias; sem garantia de
+nenhum tipo. Forks bem-vindos e incentivados — o que o projeto
+oficial não aceita é PR/commit de terceiros (ver padrões acima):
+a release oficial do APK é só a publicada aqui pelo mantenedor.

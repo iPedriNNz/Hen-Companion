@@ -2,6 +2,13 @@ English | [Português](README.md)
 
 # HEN Companion
 
+![Release](https://img.shields.io/github/v/release/iPedriNNz/Hen-Companion?style=for-the-badge&color=25D366&label=Release)
+![Downloads](https://img.shields.io/github/downloads/iPedriNNz/Hen-Companion/total?style=for-the-badge&color=387EF5&label=Downloads)
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
+![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+![Languages](https://img.shields.io/badge/Languages-pt%20%7C%20en%20%7C%20es-9B59B6?style=for-the-badge)
+
 An open-source Android app to manage **your own jailbroken
 PlayStation 4 (GoldHEN)** from your phone, entirely over your
 home local network — no server, no account, and nothing
@@ -20,6 +27,12 @@ your explicit consent — see
 **State described in this README: v0.18.0** (versionCode 30,
 payload 0.5.4) — the version in which launching and switching
 games from the phone were validated on a real console.
+
+## Download
+
+[![Download the APK](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_Download_the_APK-Latest_release-25D366?style=for-the-badge)](https://github.com/iPedriNNz/Hen-Companion/releases/latest)
+
+The official APK is on the [latest release](https://github.com/iPedriNNz/Hen-Companion/releases/latest) — download `hen-companion-v*.apk`, install it on Android (8.0+), and connect to your GoldHEN PS4 on the same home Wi-Fi. All versions are under [Releases](https://github.com/iPedriNNz/Hen-Companion/releases).
 
 ## Screenshots
 
@@ -208,9 +221,9 @@ Real details of this environment:
 
 | Firmware | Jailbreak | State |
 |---|---|---|
-| 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | **Tested** on a real console (app v0.18.0 + payload up to 0.5.4; launching and switching games from the phone validated) |
-| 13.52 | nexHEN | Likely (same FTP 2121/BinLoader 9090/RPI 12800 ports), **not tested** |
-| Others | GoldHEN/nexHEN/others | Experimental; an unknown banner goes into the shareable diagnostics |
+| 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | 🟢 **Tested** on a real console (app v0.18.0 + payload up to 0.5.4; launching and switching games from the phone validated) |
+| 13.52 | nexHEN | 🟡 Likely (same FTP 2121/BinLoader 9090/RPI 12800 ports), **not tested** |
+| Others | GoldHEN/nexHEN/others | 🔴 Experimental; unknown banners go into the shareable diagnostic |
 
 ## Compatibility and pending items (not tested / experimental)
 
@@ -497,7 +510,33 @@ PS5 support (etaHEN) is a recorded wish, as experimental, and only
 after the PS4 is solid on a real console. No promising
 compatibility that has not been tested.
 
+## Tested it on your console? Found a bug?
+
+Use [Issues](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — there is a ready-made form for each case:
+
+- **Compatibility** — tested on a different firmware, model, or jailbreak? Tell us what worked (and what did not): PS4 model, firmware, jailbreak and version, app version, phone/Android. That is what moves an item from pending to tested in the matrix above.
+- **Bug** — describe what happened and what you expected, and **paste the app's technical report** (report button on the System screen; it masks your IP and carries no username). Without the report, diagnosing is guesswork — with it, we can go straight to the point.
+
+The official project does not accept pull requests or commits from third parties (the why is in the standards above), so a well-reported issue is how you contribute: the maintainer applies the fix.
+
+## App permissions and why
+
+Only four, all tied to working on your network:
+
+| Permission | Why |
+|---|---|
+| Internet | Talk to the PS4 on the local network (FTP, remote installer, payload) and measure the phone's internet speed when you tap Measure. There is no project server: nothing leaves your home beyond that test you trigger yourself. |
+| Network / Wi-Fi state | Know whether the phone is on Wi-Fi and find the console on the local network. |
+| Notifications | Game launched/switched, installation, and overheating alerts — on by default, switchable in the app settings. |
+
+No account, no tracking, no ads. The optional payload only runs with your explicit, per-version consent.
+
 ## License
 
-MIT — see [LICENSE](LICENSE). Forks welcome; the official project
-does not accept PRs/commits (see the standards above).
+MIT — see [LICENSE](LICENSE). In practice: you may use, copy,
+modify, distribute, and even use it commercially, as long as the
+copyright notice and license travel with copies; no warranty of
+any kind. Forks are welcome and encouraged — what the official
+project does not accept is third-party PRs/commits (see the
+standards above): the official APK release is only the one the
+maintainer publishes here.

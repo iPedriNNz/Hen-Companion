@@ -1,0 +1,63 @@
+name: "🟢 Teste de compatibilidade / Compatibility test"
+description: "Testei num firmware/modelo/desbloqueio diferente / I tested on a different firmware/model/jailbreak"
+title: "[Compatibilidade] "
+labels: ["compatibilidade"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        É assim que um item sai do **pendente** e entra no **testado** na matriz do README — sem chute, só com teste real. Vale também se algo **não** funcionou.
+        This is how an item moves from **pending** to **tested** in the README matrix — no guessing, only real tests. It also counts if something did **not** work.
+  - type: input
+    id: console
+    attributes:
+      label: "Console / Console"
+      placeholder: "PS4 Slim"
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: "Firmware do PS4 / PS4 firmware"
+      placeholder: "9.00"
+    validations:
+      required: true
+  - type: input
+    id: desbloqueio
+    attributes:
+      label: "Desbloqueio e versão / Jailbreak and version"
+      placeholder: "GoldHEN v2.4b18.12"
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: "Versão do HEN Companion / HEN Companion version"
+      placeholder: "v0.18.0"
+    validations:
+      required: true
+  - type: input
+    id: celular
+    attributes:
+      label: "Celular e Android / Phone and Android"
+      placeholder: "Galaxy M23 5G, Android 13"
+  - type: checkboxes
+    id: funcionou
+    attributes:
+      label: "O que você testou? / What did you test?"
+      options:
+        - label: "Conectar / descobrir o console — Connect / discover the console"
+        - label: "Biblioteca com capas — Library with covers"
+        - label: "Abrir jogo pelo celular — Launch a game from the phone"
+        - label: "Trocar de jogo pelo celular — Switch games from the phone"
+        - label: "Troféus — Trophies"
+        - label: "Capturas (foto/vídeo) — Captures (photo/video)"
+        - label: "Instalar .pkg — Install .pkg"
+        - label: "Mods/plugins/cheats"
+        - label: "Temperatura / sistema — Temperature / system"
+        - label: "Notificações — Notifications"
+  - type: textarea
+    id: observacoes
+    attributes:
+      label: "Observações / Notes"
+      description: "O que funcionou, o que falhou, qualquer detalhe. Se algo falhou, cole também o relatório técnico do app. / What worked, what failed, any detail. If something failed, also paste the app's technical report."

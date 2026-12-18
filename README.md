@@ -1,1 +1,468 @@
-# Hen-Companion
+[English](README.en.md) | Português
+
+# HEN Companion
+
+Aplicativo Android open source para gerenciar o **seu próprio
+PlayStation 4 desbloqueado (GoldHEN)** pelo celular, tudo pela
+rede local da sua casa — sem servidor, sem conta e sem instalar
+nada permanente no console.
+
+O único programa que pode rodar no PS4 é um **payload próprio e
+opcional**, de código aberto, que vive só na memória do console
+(desligou, sumiu) e só é enviado com o seu consentimento explícito
+— ver [Padrões combinados](#padrões-combinados-e-o-porquê-das-decisões).
+
+> Ferramenta para o console do próprio usuário. O HEN Companion
+> não distribui, hospeda nem linka jogos ou qualquer conteúdo
+> protegido, e não embute binários de terceiros.
+
+**Estado descrito neste README: v0.18.0** (versionCode 30, payload
+0.5.4) — a versão em que abrir e trocar de jogo pelo celular foram
+validados em console real.
+
+## Para quem é
+
+Para quem tem um PS4 com GoldHEN em casa e quer, do sofá ou de
+outro cômodo: ver a biblioteca com capas, abrir/trocar de jogo sem
+pegar o controle, acompanhar troféus, baixar capturas e saves,
+instalar `.pkg` do celular e saber a temperatura do console —
+sem depender de servidor de ninguém e sem expor o console para a
+internet.
+
+## Funcionalidades (v0.18)
+
+- **Descoberta na rede** — ao abrir, o app avisa na tela que vai
+  procurar o PS4 na rede local (só dentro de casa). Achando um
+  console, para de procurar na hora e conecta sozinho; se dois
+  responderem quase juntos, pergunta qual é o seu. IP manual é só
+  fallback. A Home mostra conectado/desconectado, IP e hora da
+  última atualização.
+- **Biblioteca** — títulos instalados com capa e nome real (nome
+  resolvido somente leitura via FTP: `app.db`, `param.sfo`,
+  `param.json`), abas Jogos | Apps | Todos, busca, favoritos,
+  ordenação, tamanho (base + patch + DLC) e detalhe do jogo com
+  troféus, tempo monitorado e backup de save. Cache primeiro: a
+  tela abre com o que já foi lido e atualiza em segundo plano só
+  o que mudou.
+- **Abrir e trocar de jogo pelo celular** (com o payload opcional
+  ativo) — botão de abrir no detalhe e atalho na capa. Se outro
+  jogo estiver aberto, o botão vira "trocar" (⇄): a confirmação
+  nomeia o jogo atual e o novo e avisa que progresso não salvo se
+  perde; o payload fecha o atual, espera o console confirmar o
+  fechamento e só então abre o outro — sem OK na TV. Se fechar
+  falhar ou o jogo atual tiver mudado, nada é aberto por cima e o
+  app explica em linguagem clara. Sucesso só é afirmado quando o
+  "jogando agora" confirma, com notificação com capa.
+- **Troféus** — banco local de troféus lido via FTP, somente
+  leitura, fundindo **todos os usuários** do console (conquista em
+  qualquer usuário conta, com a data mais recente): totais por
+  grau, % e faltantes por jogo, lista com nome/descrição/data e
+  seção de últimas conquistas. O banco nunca é enviado de volta.
+- **Capturas** — fotos e vídeos via FTP com miniatura, nome do
+  jogo, tamanho, reprodução dentro do app (foto com zoom, vídeo
+  progressivo), download e compartilhamento. Lista/metadados em
+  cache leve; miniaturas sob demanda.
+- **Instalar `.pkg`** — um por vez. Com o app Remote Package
+  Installer (RPI) aberto no console, o celular serve o arquivo
+  por HTTP local (com Range) e dispara a instalação direta;
+  acompanhe na TV e não feche o app enquanto ele serve. RPI
+  fechado ou não aceitou: fallback explicado na tela, enviando
+  via FTP para `/data/pkg` (instalar depois pelo Package
+  Installer do GoldHEN). Também envia payload `.bin`/`.elf`
+  escolhido por você ao BinLoader, com confirmação antes.
+- **Arquivos FTP** — navegar, buscar, ordenar, baixar com
+  progresso, enviar do celular, criar pasta, renomear e excluir —
+  excluir sempre com confirmação nomeando o item; áreas de
+  sistema têm aviso reforçado e pastas críticas são bloqueadas.
+- **Mods, plugins e cheats** — lista somente o que já está no
+  console, agrupado e casado com o jogo pelo title ID, com
+  ativar/desativar (renomeia para `.disabled`) mediante
+  confirmação registrada no log. Nada é baixado da internet.
+- **Backup de saves** — por jogo ou todos, para a pasta do app no
+  celular, com gerenciamento dos backups.
+- **Compartilhar biblioteca** — imagem pronta para compartilhar
+  com grade de capas, perfil e contagem de jogos.
+- **Perfil** — nome de exibição e foto tentados via FTP em todos
+  os usuários; se o console não expõe (foto da PSN em console
+  desbloqueado, por exemplo), inicial em círculo ou foto/nome
+  manuais — nada inventado.
+- **Sistema e temperatura** — status dos serviços (FTP, RPI,
+  BinLoader), espaço livre, modelo, tempo ligado e, com o payload
+  ativo, temperatura CPU/SoC no topo e em cards com faixa de cor,
+  alerta de superaquecimento configurável (limiar em °C) e
+  cooler rotulado como indisponível quando não há leitura real.
+- **Tempo de jogo monitorado** — com o payload ativo, sessões e
+  notificação de "jogando agora". É o tempo monitorado pelo app
+  desde a ativação, não o histórico total do jogo; sem payload,
+  nada é estimado.
+- **Teste de velocidade** — três medições separadas (internet do
+  celular, rede local até o PS4, internet do PS4 via payload),
+  somente ao tocar em Medir, com o servidor mostrado antes.
+- **Log de ações e relatório técnico** — toda ação relevante
+  (abrir/trocar jogo, instalar, payload, baixar/compartilhar,
+  atualizações, conectar) entra com data/hora e resultado. Um
+  único botão junta o diagnóstico completo para copiar/compartilhar
+  (sem nome de usuário, IP mascarado), pedindo a versão do
+  GoldHEN quando ela não é detectável — opcional, mas muito
+  necessário para diagnosticar.
+- **Temas e idiomas** — temas PS5 azul elétrico, PS4 minimalista
+  e Vice Neon; português, inglês e espanhol seguindo o idioma do
+  celular, com troca manual e efeito imediato (trocar idioma/tema
+  não desconecta).
+
+## Como funciona
+
+O app conversa direto com os serviços que o desbloqueio já expõe
+na rede local. Não há servidor do projeto, conta ou nuvem: celular
+e console na mesma rede doméstica.
+
+| Serviço | Porta | Uso |
+|---|---|---|
+| FTP do GoldHEN | 2121 | biblioteca, capas, troféus, capturas, perfil, arquivos, saves, envio de `.pkg` |
+| Remote Package Installer (RPI) | 12800 | instalação direta de `.pkg` (só responde com o app RPI aberto no console) |
+| BinLoader do GoldHEN | 9090 | envio do payload próprio (com consentimento) e de payload escolhido pelo usuário |
+| Payload do HEN Companion | 9023 | jogo aberto, usuário, firmware, espaço livre, temperatura, nome do console, abrir/trocar jogo, teste de velocidade do console |
+
+Pré-requisitos: PS4 com GoldHEN ativo e FTP ligado
+(*Configurações → GoldHEN → Servidores*), celular e console na
+mesma rede. O IP do PS4 fica em *Configurações → Rede → Ver
+status da conexão* — e o app procura sozinho antes de pedir.
+
+> Segurança: o FTP do GoldHEN não tem senha. Use só na sua rede
+> doméstica e **nunca exponha essas portas para a internet**
+> (nada de abrir porta no roteador). Fora de casa, o caminho
+> combinado é VPN na rede doméstica — ver padrões abaixo.
+
+O payload próprio (`payload/`, código aberto, mesma licença MIT)
+roda só na memória, escuta só na rede local e some ao desligar o
+console: nada é instalado, nada é escrito em disco. Sem ele, tudo
+que é FTP continua funcionando; ele acende "jogando agora", tempo
+monitorado, temperatura, nome do usuário vindo do console e
+abrir/trocar jogo.
+
+## Hardware testado de verdade
+
+Tudo abaixo foi testado em console e celular reais do
+desenvolvedor, ao longo das versões até a v0.18. O que não está
+nesta lista, não foi testado — está na lista de pendências.
+
+| Item | Testado |
+|---|---|
+| Console | PS4 FAT, nome do console `PS4-911`, dois usuários |
+| Firmware | 13.52 (`13.520.001`) |
+| Desbloqueio | GoldHEN v2.4b18.12; servidor FTP do GoldHEN v2.2 (o banner FTP **não** é a versão do desbloqueio) |
+| Celular | Samsung Galaxy M23 5G (Android). O app requer Android 8.0+ (minSdk 26), mas só foi testado nesse aparelho |
+| Rede | Wi-Fi doméstico. Medições reais: celular ~25 Mbps; rede local até o PS4 ~26 Mbps / 13 ms; internet do PS4 ~15 Mbps — o gargalo é o Wi-Fi do console |
+
+Validado nesse hardware, entre outros: descoberta na rede, FTP
+(banner em 62 ms na prova de conceito inicial), biblioteca com
+capas e nomes reais, troféus dos dois usuários, capturas de foto
+e vídeo, envio de `.pkg` de 146 MB, payload respondendo,
+temperatura CPU/SoC, e **abrir e trocar de jogo pelo celular**
+(validados na madrugada de 2026-12-18, com notificação com capa).
+
+Detalhes reais desse ambiente:
+
+- O RPI (12800) **só responde com o app Remote Package Installer
+  aberto no console**; ele não sobe sozinho com o GoldHEN. Sem
+  ele aberto, a instalação cai para o FTP, e a tela diz isso.
+- A foto de perfil da PSN **não é acessível via FTP** nesse
+  console desbloqueado (ele não conecta na PSN nem deixa alterar
+  a foto): o app mostra a inicial em círculo ou uma foto manual.
+  Isso é limitação do ambiente, não bug do app.
+- Incidentes reais registrados: na v0.12 o console desligou
+  (erro CE-26329-3 ao religar, sem dano permanente) porque um
+  consentimento antigo foi herdado — ver padrões abaixo; kernel
+  panic também ocorreu uma vez na reativação do GoldHEN num
+  reinício. Payload é código rodando no console: bug pode travar
+  ou reiniciar o PS4 (não grava no sistema, então não "bricka").
+
+### Matriz firmware × desbloqueio (estado v0.18)
+
+| Firmware | Desbloqueio | Estado |
+|---|---|---|
+| 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | **Testado** em console real (app v0.18.0 + payload até 0.5.4; abrir e trocar de jogo pelo celular validados) |
+| 13.52 | nexHEN | Provável (mesmas portas FTP 2121/BinLoader 9090/RPI 12800), **não testado** |
+| Outros | GoldHEN/nexHEN/outros | Experimental; banner desconhecido vai para o diagnóstico compartilhável |
+
+## Compatibilidade e pendências (não testado / experimental)
+
+- **Outros firmwares de PS4** além do 13.52: não testados. O
+  payload usa chamadas que podem variar por firmware; o padrão é
+  responder "não sei" (campo vazio/`-1`) em vez de crashar, e
+  tratar tudo fora do 13.52 como experimental até a comunidade
+  confirmar.
+- **nexHEN no 13.52**: provável pelas mesmas portas
+  (2121/9090/12800), não testado. Outros desbloqueios/banners
+  desconhecidos: experimental, identificados pelo banner FTP e
+  registrados no diagnóstico.
+- **Outros modelos de PS4** (Slim/Pro) e **outros celulares
+  Android/versões do Android**: não testados. Requer Android 8.0+
+  (minSdk 26).
+- **PS5 com etaHEN** (FTP 1337): suporte futuro e experimental,
+  só depois do PS4 redondo; nada implementado nem testado.
+- **Leituras de hardware pendentes**:
+  - RAM e CPU: investigadas (leitura real provável); entram como
+    **opcional desligado por padrão**, só mostram se o usuário
+    habilitar — ainda não implementadas/validadas.
+  - VRAM: fora, sem API pública conhecida — sem inventar número.
+  - Cooler/fan: sem API estável; a tela mostra "indisponível
+    neste firmware" em vez de um número chutado.
+  - Versão do GoldHEN: não é exposta pelo console (o banner v2.2
+    é do servidor FTP); aparece só se uma fonte somente leitura a
+    entregar ou se o usuário informar (rotulada como informada).
+  - Nome/foto de perfil via FTP nem sempre acessíveis (foto da
+    PSN é o caso conhecido); inicial/foto manual é o caminho
+    honesto.
+- **Fora do escopo da v0.18** (prioridades futuras registradas,
+  sem promessa de data): instalar `.pkg` direto sem depender do
+  RPI aberto e notificação de instalação pronta; desinstalar jogo
+  remotamente, bem no final; conectar de fora de casa via VPN,
+  por último; aba Sobre com link do GitHub/apoio.
+
+## Como compilar
+
+Sem Gradle: build manual com `aapt2 + javac + d8 + zipalign +
+apksigner`. Requer OpenJDK 17 e Android SDK (platform 34,
+build-tools 34.0.0).
+
+```bash
+ANDROID_HOME=~/android-sdk ./build.sh
+# gera hen-companion-v0.18.apk
+```
+
+O payload embutido fica em
+`app/src/main/assets/hen-companion-payload.elf` (fonte em
+`payload/`, toolchain e protocolo em `payload/README.md`). Sem
+esse arquivo o app compila e funciona igual, só sem o payload — e
+a tela avisa que ele não vem naquela versão, em vez de fingir.
+
+O APK é assinado com `debug.keystore` (gerada na primeira
+compilação se não existir). **Guarde essa chave e nunca a
+publique**: atualizações instaladas por cima precisam da mesma
+assinatura, e quem tem a chave assina como você.
+
+## Estrutura do projeto
+
+```
+app/src/main/java/br/com/ps4companion/poc/
+├── MainActivity.java    # interface (abas) e lógica do app
+├── PayloadClient.java   # cliente do payload opcional (9023, BinLoader)
+├── FtpClient.java       # cliente FTP mínimo (PASV, LIST, RETR, STOR)
+├── HenDetector.java     # desbloqueio pelo banner FTP
+├── TrophyReader.java    # leitura do trophy_local.db + diagnóstico
+├── TrophyData.java      # modelo/interpretação dos troféus
+├── PlaytimeStore.java   # sessões de tempo monitorado
+├── PlaytimeNotifier.java# notificações de sessão/jogo
+├── AppDbReader.java     # leitura do app.db (nomes/categorias)
+├── SfoParser.java       # parser do param.sfo
+├── ActionLog.java       # log de ações (data/hora + resultado)
+├── ErrorLog.java        # últimos erros p/ diagnóstico
+├── VideoStreamServer.java # streaming local de vídeo das capturas
+└── ShareProvider.java   # compartilha a imagem da biblioteca
+app/src/main/res/        # ícone e strings (values, values-pt, values-en, values-es)
+app/src/main/assets/     # hen-companion-payload.elf (payload opcional)
+payload/                 # fonte aberto do payload (main.c, Makefile, README)
+build.sh                 # compilação manual, sem Gradle
+```
+
+## Padrões combinados e o porquê das decisões
+
+Estas regras foram combinadas durante o desenvolvimento e valem
+para qualquer versão futura. Não são gosto: cada uma nasceu de um
+problema real ou de um risco concreto.
+
+### Consentimento do payload nunca é herdado
+
+Cada versão do payload pede **aceite novo, claro e específico**,
+com aviso do que ele faz e opção real de negar. Aceite de versão
+anterior não vale — nem aceite dado quando o recurso ainda era só
+uma ideia.
+
+Por quê: na v0.11 já existia o fluxo de aceite, mas ainda não
+havia payload real; na v0.12 o payload real reusou a mesma chave
+e foi enviado sem novo aviso. O PS4 desligou (CE-26329-3) sem o
+usuário lembrar de ter permitido nada. A correção vinculou o
+consentimento à versão do payload e ignorou o aceite antigo.
+Regra duradoura: **consentimento de risco nunca é herdado entre
+versões** — risco novo pede aceite próprio.
+
+### Payload opcional, com "Não, só o app" de verdade
+
+Recusar salva a recusa: o app nunca envia, nunca pergunta de novo
+a cada conexão e todo o resto funciona igual. Só reativa em
+*Sistema → Payload*, passando pelo aviso completo de novo. E
+consentimento dado não é payload rodando: o app verifica se ele
+realmente subiu e oferece o botão **Reenviar payload** quando
+permitido mas não ativo, com estado visível e registro no log.
+
+### Nunca inventar número nem dado
+
+Temperatura, espaço, tempo de jogo, versão do desbloqueio: sem
+leitura real, a tela diz "indisponível"/"não verificado" — nunca
+um número chutado. Dois casos clássicos:
+
+- O banner "GoldHEN FTP server v2.2" é a versão do **servidor
+  FTP**, não do desbloqueio; a versão do GoldHEN não é exposta
+  pelo console e só aparece se uma fonte real a entregar ou se o
+  usuário informar (rotulada como informada).
+- Cooler sem API estável e VRAM sem API pública ficam fora da
+  tela, com o motivo — em vez de um percentual inventado.
+
+O mesmo vale para sucesso: abrir jogo só é "abriu" quando o
+console confirma pelo "jogando agora"; timeout de envio do
+payload não é veredito se ele responder depois; cache bom nunca é
+apagado por uma leitura que falhou no meio.
+
+### Log de ações de tudo
+
+Toda ação relevante — abrir/trocar jogo, instalar, enviar
+payload, baixar/compartilhar, atualizar, conectar, confirmar uma
+ação destrutiva — entra no log com data/hora e resultado, e o log
+vai no relatório técnico. Por quê: economizar tempo de
+diagnóstico. Quando algo falha no console de alguém, o log conta
+a história sem depender da memória de quem testou.
+
+### Concorrência sempre limitada e com feedback visível
+
+Nada de dezenas de conexões FTP ao mesmo tempo (isso já derrubou
+listagens e travou o FTP do console em teste real): teto de
+concorrência, fila sequencial onde importa e **sempre** um estado
+visível — em fila, carregando, etapa X de Y, finalizado, parcial
+ou falhou com motivo. "Atualizando…" eterno é bug, não estado.
+
+### Prioridade da fila de segundo plano
+
+Ao conectar, a atualização em segundo plano segue a prioridade
+combinada: **1) biblioteca + troféus, 2) mods/plugins/cheats,
+3) galeria por último** (a mais pesada). Cada etapa tem progresso
+visível e teto de espera, e a fila pausa enquanto o usuário está
+usando FTP, vídeo, instalação ou teste de velocidade.
+
+### Cache primeiro, atualização em segundo plano
+
+Abrir o app ou uma tela mostra o cache local na hora, antes de
+qualquer rede; a atualização roda atrás, só busca o que mudou
+(tamanho/data conferidos) e aplica o resultado quando termina.
+Cache fresco não é relido à toa ao voltar do segundo plano.
+Galeria guarda só lista/metadados leves; miniatura é sob demanda
+com cache leve. Leitura parcial nunca regride o que já estava bom.
+
+### Notificações ligadas por padrão, com interruptor inteiro
+
+Notificação de jogo aberto (com capa e ícone próprio),
+superaquecimento e demais avisos vêm **ligados por padrão** e
+desliga quem quiser — o interruptor é da notificação inteira, não
+só da imagem. Sucesso substitui a notificação de erro anterior do
+mesmo pedido, em linguagem clara, sem código cru (código vai para
+o log/relatório).
+
+### Versão final sem detalhe técnico nem texto cru
+
+Tela de usuário fala linguagem de usuário: nada de código de
+erro, caminho interno ou texto de teste na interface. Todo o
+detalhe técnico fica centralizado num **único botão de relatório**
+(copiar/compartilhar), com validação fresca do que foi feito —
+relatório não copia "sem dados ainda" do que nunca foi aberto sem
+tentar ler antes. É a diferença entre ferramenta de
+desenvolvimento e produto.
+
+### UI dark moderna, sem texto encavalado ou cortado
+
+Interface escura e moderna (azul elétrico estilo PS5, PS4
+minimalista e Vice Neon), ícones minimalistas, rótulos em
+**linha única** — navegação que quebrava "Bibli-oteca" foi
+reprovada em teste e corrigida. Botão sem altura fixa que corte a
+segunda linha do rótulo também não passa. Antes de entregar tela:
+conferir largura estreita, texto longo e estados
+vazio/carregando/erro.
+
+### Idiomas pelo celular, com troca manual
+
+Português, inglês e espanhol com paridade de strings. Na primeira
+abertura o app usa o idioma do celular se suportado; a troca
+manual fica em Configurações, com efeito imediato e sem
+desconectar do console.
+
+### Package name mantido para atualizar por cima
+
+O app nasceu "PS4 Companion" e virou **HEN Companion**, mas o
+package name Android continua `br.com.ps4companion.poc` de
+propósito: assim a versão nova atualiza por cima da instalada,
+sem perder IP salvo, perfil, favoritos e cache — junto com a
+mesma assinatura. Trocar o pacote seria instalação nova, não
+atualização.
+
+### `debug.keystore` fora do GitHub
+
+A chave que assina o app fica só com o desenvolvedor, fora do
+repositório (está no `.gitignore`). Quem tem a chave assina
+atualizações como se fosse o projeto; publicar a chave é entregar
+a identidade do app.
+
+### Sem hospedar/linkar jogos nem binários de terceiros
+
+O projeto gerencia o console do próprio usuário: não distribui,
+hospeda nem linka jogos, não baixa mods/cheats da internet (só
+lista o que já está no console) e não embute binário de terceiro
+sem licença. O único binário embutido é o payload próprio, com a
+fonte aberta ao lado para qualquer um compilar e conferir.
+
+### Sem abrir FTP para a internet; fora de casa só via VPN
+
+O FTP do GoldHEN não tem senha: expor 2121/9090/12800/9023 para a
+internet é entregar o console. O app é de rede local. Conectar de
+fora de casa, quando existir, é via **VPN na rede doméstica**
+(ex.: Tailscale num aparelho sempre ligado) — o PS4 não tem SSH,
+e abrir porta no roteador está fora de cogitação.
+
+### Projeto oficial sem aceitar PR/commit — forks bem-vindos
+
+O repositório oficial não aceita pull request nem commit de
+terceiros. Por quê: este app conversa com o console das pessoas e
+envia um payload que roda nele; código que entra precisa ser
+revisado e assumido por quem mantém o projeto, e a cadeia de
+confiança (consentimento, assinatura, release) não pode depender
+de contribuição não auditada. Isso não fecha o projeto: a licença
+é **MIT** e **forks são bem-vindos** — pegue o código, adapte,
+publique o seu. Issues e relatos com o relatório técnico do app
+ajudam muito; a correção entra pela mão do mantenedor.
+
+### Avatar da PSN pode não ser acessível — e tudo bem
+
+Em console desbloqueado sem conexão com a PSN, a foto de perfil
+pode existir na tela do sistema mas não ser alcançável via FTP, e
+nem dá para alterá-la no console. O caminho honesto é inicial em
+círculo ou foto manual no app, com este aviso aqui para ninguém
+abrir issue achando que é bug. Foto de outro usuário nunca é
+usada como se fosse a sua, e placeholder vazio não é exibido como
+foto.
+
+### RAM/CPU opcionais e desligados por padrão; VRAM fora
+
+Leitura de RAM/CPU foi investigada (real, provável) e a decisão é:
+entra como **opcional desligado por padrão**, só aparece se o
+usuário habilitar em Configurações — não é tão importante quanto
+temperatura para jogar na cara de todo mundo. VRAM fica fora sem
+API pública, e CPU por núcleo também por agora. Ordem combinada:
+fechar abrir jogo e instalação, publicar, depois RAM/CPU como
+cereja.
+
+### Atualização futura via release do GitHub, só com toque
+
+Quando o projeto estiver publicado, a atualização combinada é:
+consultar a última release no GitHub oficial, comparar a versão,
+baixar o APK, conferir o arquivo e pedir para instalar por cima
+(mesma assinatura, sem perder dados) — **nunca sem o toque do
+usuário em atualizar**, e só do repositório oficial.
+
+### PS5 só depois do PS4 redondo
+
+Suporte a PS5 (etaHEN) é desejo registrado, como experimental, e
+só depois que o PS4 estiver redondo no console real. Nada de
+prometer compatibilidade que não foi testada.
+
+## Licença
+
+MIT — veja [LICENSE](LICENSE). Forks bem-vindos; o projeto
+oficial não aceita PR/commit (ver padrões acima).

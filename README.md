@@ -33,6 +33,16 @@ validados em console real.
 
 O APK oficial fica na [release mais recente](https://github.com/iPedriNNz/Hen-Companion/releases/latest) — baixe o `hen-companion-v*.apk`, instale no Android (8.0+) e conecte no seu PS4 com GoldHEN na mesma rede Wi-Fi de casa. Todas as versões ficam em [Releases](https://github.com/iPedriNNz/Hen-Companion/releases).
 
+> 🛠️ **Deu algum problema? Manda o relatório técnico junto.**
+> No app, toca no botão **Relatório técnico** (card do perfil na
+> tela inicial), copia o texto que ele gera e cola junto na tua
+> [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose).
+> Ele já mascara teu IP e não leva teu nome de usuário — e é ele
+> que mostra firmware, desbloqueio, payload, serviços e o log do
+> que aconteceu, sem tu precisar explicar tudo na mão. Problema
+> relatado sem o relatório quase sempre volta com a pergunta:
+> “manda o relatório aí”.
+
 ## Imagens
 
 <p>

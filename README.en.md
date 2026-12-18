@@ -34,6 +34,16 @@ games from the phone were validated on a real console.
 
 The official APK is on the [latest release](https://github.com/iPedriNNz/Hen-Companion/releases/latest) — download `hen-companion-v*.apk`, install it on Android (8.0+), and connect to your GoldHEN PS4 on the same home Wi-Fi. All versions are under [Releases](https://github.com/iPedriNNz/Hen-Companion/releases).
 
+> 🛠️ **Hit a problem? Send the technical report with it.**
+> In the app, tap the **Technical report** button (profile card
+> on the home screen), copy the text it generates, and paste it
+> into your [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose).
+> It already masks your IP and carries no username — and it is
+> what shows firmware, jailbreak, payload, services, and the log
+> of what happened, without you explaining everything by hand. A
+> problem reported without the report almost always comes back
+> with: “send the report, please”.
+
 ## Screenshots
 
 <p>

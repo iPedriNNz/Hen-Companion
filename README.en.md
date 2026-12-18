@@ -81,8 +81,8 @@ server and without exposing the console to the internet.
   notification when it confirms.
 - 👀 **“Now playing”** — the home screen shows which game is open
   on the console right now and for how long, with a notification
-  when it launches/switches. It is not in the screenshots above
-  because it depends on the payload being active — but it is there.
+  when it launches/switches. It just did not make the screenshots
+  above — but it is right there on the home screen.
 - 📚 **Library** — every installed game and app with cover, name,
   size, favorites, and search, right on your phone. See trophies
   and play time per game, back up saves, and generate an image of

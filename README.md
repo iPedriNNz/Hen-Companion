@@ -79,8 +79,8 @@ internet.
   Com notificação com a capa quando confirma.
 - 👀 **“Jogando agora”** — a tela inicial mostra qual jogo tá
   aberto no console neste momento e há quanto tempo, com
-  notificação quando abre/troca. Não aparece nas imagens acima
-  porque depende do payload ativo — mas tá lá.
+  notificação quando abre/troca. Só não saiu nos prints acima —
+  mas tá lá na tela inicial.
 - 📚 **Biblioteca** — todos os jogos e apps instalados com capa,
   nome, tamanho, favoritos e busca, direto no celular. Dá pra ver
   troféus e tempo de cada jogo, fazer backup do save e gerar uma

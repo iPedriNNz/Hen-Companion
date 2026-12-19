@@ -651,6 +651,10 @@ Only four, all tied to working on your network:
 
 No account, no tracking, no ads. The optional payload only runs with your explicit, per-version consent.
 
+## Transparency: AI-assisted development
+
+This project was developed with the help of artificial intelligence for code generation and maintenance — the maintainer defines what the app does, tests on real hardware and decides what goes in, and AI helps write, review and fix the code. This is stated here for transparency: the code is open, anyone can read it, audit it and decide for themselves. Use it if you want to; if you'd rather not use AI-assisted code, that's fine too — no hard feelings.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). In practice: you may use, copy,

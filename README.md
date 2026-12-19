@@ -628,6 +628,10 @@ Só quatro, todas ligadas ao funcionamento na tua rede:
 
 Sem conta, sem rastreamento, sem anúncios. O payload opcional só roda com o teu consentimento explícito, por versão.
 
+## Transparência: uso de IA
+
+Este projeto foi desenvolvido com ajuda de inteligência artificial na geração e na manutenção do código — o mantenedor define o que o app faz, testa em console real e decide o que entra, e a IA ajuda a escrever, revisar e corrigir o código. Isso é declarado aqui por transparência: o código é aberto, qualquer um pode ler, auditar e decidir por si. Usa quem quiser; quem não quiser usar código feito com ajuda de IA, tudo bem também — sem ressentimento.
+
 ## Licença
 
 MIT — veja [LICENSE](LICENSE). Na prática: pode usar, copiar,

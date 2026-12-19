@@ -8,6 +8,7 @@ English | [Português](README.md)
 ![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
 ![Languages](https://img.shields.io/badge/Languages-pt%20%7C%20en%20%7C%20es-9B59B6?style=for-the-badge)
+![Visitors](https://komarev.com/ghpvc/?username=iPedriNNz.Hen-Companion&label=Visitors&color=FF6B35&style=for-the-badge)
 
 An open-source Android app to manage **your own jailbroken
 PlayStation 4 (GoldHEN)** from your phone, entirely over your

@@ -8,6 +8,7 @@
 ![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue?style=for-the-badge)
 ![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es-9B59B6?style=for-the-badge)
+![Visitas](https://komarev.com/ghpvc/?username=iPedriNNz.Hen-Companion&label=Visitas&color=FF6B35&style=for-the-badge)
 
 Aplicativo Android open source para gerenciar o **seu próprio
 PlayStation 4 desbloqueado (GoldHEN)** pelo celular, tudo pela

@@ -309,6 +309,7 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 |---|---|---|
 | 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | 🟢 **Tested** on a real console (app v0.18.0 + payload up to 0.5.4; launching and switching games from the phone validated) |
 | 13.02 | GoldHEN v2.4b18.2 | 🟢 **Community-tested** (PS4 Slim; all features working, user report on 2026-12-19) |
+| 12.50 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the app closing when selecting a `.pkg` to transfer (PS4 Slim; see known bugs below); awaiting confirmation and a technical report |
 | 9.00 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the captures screen staying on loading (see known bugs below); awaiting confirmation from other 9.00 users |
 | 13.52 | nexHEN | 🟡 Likely (same FTP 2121/BinLoader 9090/RPI 12800 ports), **not tested** |
 | Others | GoldHEN/nexHEN/others | 🔴 Experimental; unknown banners go into the shareable diagnostic |
@@ -316,11 +317,13 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 
 **🟢 Tested:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · home Wi-Fi. **By the community:** PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (all features working).
 
-**🟡/🔴 Pending community tests:** other firmwares (including 9.00 confirmation) · nexHEN · PS4 Pro · other phones and Android versions · other GoldHEN versions.
+**🟡/🔴 Pending community tests:** other firmwares (including 9.00 and 12.50 confirmation) · nexHEN · PS4 Pro · other phones and Android versions · other GoldHEN versions.
 
 **🐛 Known bugs (awaiting confirmation):**
 
 - **Firmware 9.00 — captures screen stuck on loading:** 1 user report (2026-12-19) that the gallery stays loading when connected. Not yet **confirmed** by other 9.00 users nor reproduced by the maintainer. If you are on 9.00, tell us in an [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) with the app's technical report — that confirmation is what is missing to investigate and fix it.
+
+- **Firmware 12.50 — app closes when selecting a `.pkg`:** 1 user report (2026-12-20, PS4 Slim) that the app froze/closed as soon as a `.pkg` was selected for transfer. Not yet **confirmed** by other 12.50 users nor reproduced by the maintainer. If it happens to you, tell us in an [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) with the app's technical report.
 
 Tested on any of these? Tell us in a [compatibility issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — that is how an item moves from pending to tested, no guessing.
 

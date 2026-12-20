@@ -295,19 +295,25 @@ Legenda: 🟢 testado em console real · 🟡 provável, aguardando teste · �
 | Firmware | Desbloqueio | Estado |
 |---|---|---|
 | 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | 🟢 **Testado** em console real (app v0.18.0 + payload até 0.5.4; abrir e trocar de jogo pelo celular validados) |
+| 13.02 | GoldHEN v2.4b18.2 | 🟢 **Testado pela comunidade** (PS4 Slim; todos os recursos funcionando, relato de usuário em 19/12/2026) |
+| 9.00 | GoldHEN | 🟡 **Parcial** — app conecta, mas há 1 relato de tela de capturas ficando em carregamento (ver bugs conhecidos abaixo); aguardando confirmação de outros usuários no 9.00 |
 | 13.52 | nexHEN | 🟡 Provável (mesmas portas FTP 2121/BinLoader 9090/RPI 12800), **não testado** |
 | Outros | GoldHEN/nexHEN/outros | 🔴 Experimental; banner desconhecido vai para o diagnóstico compartilhável |
 | PS5 | etaHEN | ⚪ Futuro, só depois do PS4 redondo |
 
-**🟢 Testados:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · Wi-Fi doméstico.
+**🟢 Testados:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · Wi-Fi doméstico. **Pela comunidade:** PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (todos os recursos funcionando).
 
-**🟡/🔴 Pendentes de teste da comunidade:** outros firmwares · nexHEN · PS4 Slim/Pro · outros celulares e versões do Android · outras versões do GoldHEN.
+**🟡/🔴 Pendentes de teste da comunidade:** outros firmwares (inclusive confirmação do 9.00) · nexHEN · PS4 Pro · outros celulares e versões do Android · outras versões do GoldHEN.
+
+**🐛 Bugs conhecidos (aguardando confirmação):**
+
+- **Firmware 9.00 — tela de capturas em carregamento:** 1 relato de usuário (19/12/2026) de que a galeria fica carregando ao conectar. Ainda **não confirmado** por outros usuários no 9.00 nem reproduzido pelo mantenedor. Se você está no 9.00, conta pra gente numa [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) com o relatório técnico do app — é a confirmação que falta pra investigar e corrigir.
 
 Testou em algum desses? Conta pra gente numa [issue de compatibilidade](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — é assim que um item sai do pendente e entra no testado, sem chute.
 
 ## Compatibilidade e pendências (não testado / experimental)
 
-- **Outros firmwares de PS4** além do 13.52: não testados. O
+- **Outros firmwares de PS4** além do 13.52 e do 13.02 (comunidade): não testados. O
   payload usa chamadas que podem variar por firmware; o padrão é
   responder "não sei" (campo vazio/`-1`) em vez de crashar, e
   tratar tudo fora do 13.52 como experimental até a comunidade
@@ -316,7 +322,7 @@ Testou em algum desses? Conta pra gente numa [issue de compatibilidade](https://
   (2121/9090/12800), não testado. Outros desbloqueios/banners
   desconhecidos: experimental, identificados pelo banner FTP e
   registrados no diagnóstico.
-- **Outros modelos de PS4** (Slim/Pro) e **outros celulares
+- **PS4 Pro** e **outros celulares
   Android/versões do Android**: não testados. Requer Android 8.0+
   (minSdk 26).
 - **PS5 com etaHEN** (FTP 1337): suporte futuro e experimental,

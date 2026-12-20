@@ -308,19 +308,25 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 | Firmware | Jailbreak | State |
 |---|---|---|
 | 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | 🟢 **Tested** on a real console (app v0.18.0 + payload up to 0.5.4; launching and switching games from the phone validated) |
+| 13.02 | GoldHEN v2.4b18.2 | 🟢 **Community-tested** (PS4 Slim; all features working, user report on 2026-12-19) |
+| 9.00 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the captures screen staying on loading (see known bugs below); awaiting confirmation from other 9.00 users |
 | 13.52 | nexHEN | 🟡 Likely (same FTP 2121/BinLoader 9090/RPI 12800 ports), **not tested** |
 | Others | GoldHEN/nexHEN/others | 🔴 Experimental; unknown banners go into the shareable diagnostic |
 | PS5 | etaHEN | ⚪ Future, only after the PS4 is solid |
 
-**🟢 Tested:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · home Wi-Fi.
+**🟢 Tested:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · home Wi-Fi. **By the community:** PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (all features working).
 
-**🟡/🔴 Pending community tests:** other firmwares · nexHEN · PS4 Slim/Pro · other phones and Android versions · other GoldHEN versions.
+**🟡/🔴 Pending community tests:** other firmwares (including 9.00 confirmation) · nexHEN · PS4 Pro · other phones and Android versions · other GoldHEN versions.
+
+**🐛 Known bugs (awaiting confirmation):**
+
+- **Firmware 9.00 — captures screen stuck on loading:** 1 user report (2026-12-19) that the gallery stays loading when connected. Not yet **confirmed** by other 9.00 users nor reproduced by the maintainer. If you are on 9.00, tell us in an [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) with the app's technical report — that confirmation is what is missing to investigate and fix it.
 
 Tested on any of these? Tell us in a [compatibility issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — that is how an item moves from pending to tested, no guessing.
 
 ## Compatibility and pending items (not tested / experimental)
 
-- **Other PS4 firmwares** besides 13.52: not tested. The payload
+- **Other PS4 firmwares** besides 13.52 and 13.02 (community): not tested. The payload
   uses calls that may vary by firmware; the standard is to answer
   "I don't know" (empty field/`-1`) instead of crashing, and to
   treat everything outside 13.52 as experimental until the
@@ -329,7 +335,7 @@ Tested on any of these? Tell us in a [compatibility issue](https://github.com/iP
   (2121/9090/12800), not tested. Other jailbreaks/unknown
   banners: experimental, identified by the FTP banner and recorded
   in the diagnostics.
-- **Other PS4 models** (Slim/Pro) and **other Android
+- **PS4 Pro** and **other Android
   phones/Android versions**: not tested. Requires Android 8.0+
   (minSdk 26).
 - **PS5 with etaHEN** (FTP 1337): future, experimental support,

@@ -386,9 +386,10 @@ Testou em algum desses? Conta pra gente numa [issue de compatibilidade](https://
     honesto.
 - **Fora do escopo da v0.18** (prioridades futuras registradas,
   sem promessa de data): instalar `.pkg` direto sem depender do
-  RPI aberto e notificação de instalação pronta; desinstalar jogo
-  remotamente, bem no final; conectar de fora de casa via VPN,
-  por último; aba Sobre com link do GitHub/apoio.
+  RPI aberto e ~~notificação de instalação pronta~~ ✅ feito na
+  v0.18.5; desinstalar jogo remotamente, bem no final; conectar
+  de fora de casa via VPN, por último; aba Sobre com link do
+  GitHub/apoio.
 
 ## Como compilar
 
@@ -643,9 +644,10 @@ prometer compatibilidade que não foi testada.
 
 Sem promessa de data — na ordem de prioridade do projeto:
 
-1. 🔔 **Notificação de instalação pronta** e instalação de `.pkg`
-   cada vez mais direta, sem depender do instalador aberto no
-   console.
+1. 🔔 ~~**Notificação de instalação pronta**~~ ✅ feito na v0.18.5
+   (progresso, conclusão e erro, com nome e capa). Pendente:
+   instalação de `.pkg` cada vez mais direta, sem depender do
+   instalador aberto no console.
 2. 🌡️ **Temperatura em °C/°F** à escolha do usuário.
 3. 📊 **RAM/CPU opcionais** (desligados por padrão, só com
    leitura real) e aba Sobre com link do projeto.

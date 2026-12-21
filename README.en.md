@@ -400,10 +400,10 @@ Tested on any of these? Tell us in a [compatibility issue](https://github.com/iP
     honest path.
 - **Out of scope for v0.18** (recorded future priorities, with no
   promised date): installing `.pkg` directly without depending on
-  RPI being open, and an install-finished notification;
-  uninstalling a game remotely, right at the end; connecting from
-  outside the home via VPN, last of all; an About tab with a
-  GitHub/support link.
+  RPI being open, and ~~an install-finished notification~~ ✅ done
+  in v0.18.5; uninstalling a game remotely, right at the end;
+  connecting from outside the home via VPN, last of all; an About
+  tab with a GitHub/support link.
 
 ## Building
 
@@ -667,9 +667,10 @@ compatibility that has not been tested.
 
 No date promises — in the project's priority order:
 
-1. 🔔 **Install-finished notification** and increasingly direct
-   `.pkg` installation, without depending on the installer being
-   open on the console.
+1. 🔔 ~~**Install-finished notification**~~ ✅ done in v0.18.5
+   (progress, completion and error, with name and cover). Still
+   pending: increasingly direct `.pkg` installation, without
+   depending on the installer being open on the console.
 2. 🌡️ **Temperature in °C/°F**, user's choice.
 3. 📊 **Optional RAM/CPU** (off by default, real readings only)
    and an About tab linking to the project.

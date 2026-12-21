@@ -1,5 +1,67 @@
 # Changelog / Relatório de atualização
 
+## v0.18.3 — 2026-12-21
+
+PT: sincronização automática da biblioteca com notificação de
+título novo. Payload 0.5.4 sem mudança, instala por cima da
+v0.18.2.
+
+- **Novo na biblioteca:** a base de títulos conhecidos fica
+  salva no celular (nasce do cache local na atualização, sem
+  spam). Toda leitura da biblioteca — manual ou automática —
+  compara com a base: título que não estava nela gera **uma**
+  notificação com nome e capa; removido só entra no log.
+- **Sincronização automática:** com o app aberto e conectado,
+  checagem leve no intervalo configurado nas Configurações
+  (desligado/1/2/5/10 min, padrão 1 min; só a biblioteca, sem
+  varrer capturas/mods/troféus — só lista de pastas via FTP);
+  mudou e o app está ocioso, a biblioteca relê e avisa o novo.
+  Jogo instalado com o app fechado aparece como novo na próxima
+  leitura, em vez de entrar calado na linha de base.
+- **Segundo plano:** com o modo ligado (desligado por padrão),
+  a checagem leve roda no mesmo intervalo mesmo minimizado;
+  nome e
+  capa só são buscados do título novo. Depende de o sistema não
+  fechar o serviço — liberar o uso irrestrito de bateria ajuda
+  (Samsung, em especial).
+- O vigia de instalação no console já nasce com a base da
+  biblioteca conhecida e checa em ~5 s, sem engolir instalação
+  que termina logo ao conectar; vigia e biblioteca não
+  notificam o mesmo título duas vezes.
+- **Relatório técnico:** ganhou modelo do celular, versão do
+  Android, estado da bateria (liberado/restrito) e segundo
+  plano ligado/desligado.
+
+EN: automatic library sync with new-title notifications.
+Payload 0.5.4 unchanged, installs over v0.18.2.
+
+- **New in your library:** the known-titles baseline is stored
+  on the phone (seeded from the local cache on upgrade, no
+  spam). Every library read — manual or automatic — diffs
+  against it: a title that was not there raises **one**
+  notification with name and cover; removals are log-only.
+- **Automatic sync:** with the app open and connected, a light
+  check at the interval set in Settings (off/1/2/5/10 min,
+  default 1 min; library only, no captures/mods/trophies scan —
+  FTP folder listing only); if something
+  changed and the app is idle, the library re-reads and
+  notifies. A game installed while the app was closed shows up
+  as new on the next read instead of silently joining the
+  baseline.
+- **Background mode:** when enabled (off by default), the light
+  check runs at the same interval even minimized; name and
+  cover are
+  fetched only for the new title. Depends on the system not
+  killing the service — unrestricted battery use helps
+  (Samsung especially).
+- The console install watcher now seeds its baseline from the
+  known library and checks within ~5 s, so an install finishing
+  right after connecting is not swallowed; watcher and library
+  never notify the same title twice.
+- **Technical report:** now includes phone model, Android
+  version, battery state (unrestricted/restricted) and
+  background mode on/off.
+
 ## v0.18.2 — 2026-12-21
 
 PT: notificações de transferência na área de notificações do

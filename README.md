@@ -24,7 +24,7 @@ opcional**, de código aberto, que vive só na memória do console
 > não distribui, hospeda nem linka jogos ou qualquer conteúdo
 > protegido, e não embute binários de terceiros.
 
-**Estado descrito neste README: v0.18.2** (versionCode 32, payload
+**Estado descrito neste README: v0.18.3** (versionCode 33, payload
 0.5.4, sem mudança no payload). Abrir e trocar de jogo pelo celular
 foram validados em console real na v0.18.0; a v0.18.1 traz correções
 defensivas para os dois bugs conhecidos abaixo (**aguardando reteste**
@@ -44,6 +44,17 @@ fechado não gera aviso. A checagem de atualização não depende
 mais do limite da API do GitHub (HTTP 403), a sessão "jogando há"
 sobrevive ao app ser fechado pelo sistema e as Configurações
 oferecem liberar o uso irrestrito de bateria para o segundo plano.
+A v0.18.3 sincroniza a biblioteca automaticamente: com o app
+aberto e conectado, uma checagem leve no intervalo configurado
+nas Configurações (desligado/1/2/5/10 min, padrão 1 min; só a
+biblioteca, sem varrer capturas/mods/troféus) detecta título
+novo instalado no console e notifica com nome e capa (uma vez
+por título); com o segundo plano ligado, a checagem roda no
+mesmo intervalo mesmo com o app minimizado. A base de títulos
+conhecidos fica salva no celular, então a primeira sincronização
+não gera spam e jogo instalado com o app fechado aparece como
+novo na próxima leitura. O relatório técnico ganhou modelo do
+celular, versão do Android, estado da bateria e do segundo plano.
 Ver [CHANGELOG.md](CHANGELOG.md).
 
 ## Download

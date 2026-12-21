@@ -693,4 +693,19 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="settings_battery_hint">Recommended if you use background mode: some phones (Samsung especially) close the app even with the persistent notification. The exemption is only for HEN Companion and can be undone in Android settings.</string>
     <string name="settings_battery_offer">So background mode is not closed by the system, allow unrestricted battery use for HEN Companion? It is optional and can be changed later in Android settings.</string>
     <string name="settings_battery_failed">Could not open the battery screen. Look for Battery in Android settings and exempt HEN Companion.</string>
+    <string name="library_new_title">New in your library</string>
+    <string name="library_new_body">%1$s was installed on the PS4 and is now in your library.</string>
+    <string name="library_new_many_title">%1$d new in your library</string>
+    <string name="report_phone">Phone</string>
+    <string name="report_android">Android</string>
+    <string name="report_battery">Battery (optimization)</string>
+    <string name="report_battery_unrestricted">unrestricted</string>
+    <string name="report_battery_restricted">restricted (optimization on)</string>
+    <string name="report_background">Background mode</string>
+    <string name="report_on">on</string>
+    <string name="report_off">off</string>
+    <string name="settings_library_sync">Update the library automatically</string>
+    <string name="settings_library_sync_hint">Library only (light): looks for newly installed titles on the PS4 and notifies with name and cover. Does not scan captures, mods or trophies. Applies with the app open and in background mode, if enabled.</string>
+    <string name="settings_library_sync_off">Off</string>
+    <string name="settings_library_sync_min">Every %1$d min</string>
 </resources>

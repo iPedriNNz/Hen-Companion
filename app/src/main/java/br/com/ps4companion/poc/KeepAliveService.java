@@ -28,11 +28,17 @@ import java.util.concurrent.Executors;
  * visível que mantém o processo vivo e, a cada 30 s, faz uma
  * única sonda leve ao payload JÁ consentido (mesma regra de
  * consentimento por versão da MainActivity: sem consentimento
- * atual + chave ligada, não sonda nada). Nunca envia payload,
- * nunca abre FTP, nunca herda consentimento. Atualiza a
+ * atual + chave ligada, não sonda nada). Nunca envia payload
+ * nem herda consentimento. Atualiza a
  * notificação com jogo/temperatura quando o payload responde e
  * dispara o alerta de superaquecimento respeitando a mesma
  * preferência e o mesmo cooldown de 30 min do app aberto.
+ * No intervalo configurado (padrao 1 min, desligavel) faz
+ * tambem uma checagem leve so da biblioteca
+ * (so LIST das pastas de titulos via FTP; metadado/capa so de
+ * titulo novo) e notifica titulo que apareceu no console,
+ * comparando com a base persistida (KnownTitles). Nunca envia
+ * payload; a checagem da biblioteca nao precisa de payload.
  * Desligar nas Configurações (ou no botão da notificação) para
  * o serviço na hora.
  */
@@ -53,6 +59,7 @@ public class KeepAliveService extends Service {
     private final ExecutorService executor =
             Executors.newSingleThreadExecutor();
     private volatile boolean running = false;
+    private long lastLibraryCheckMs = 0;
     private volatile String lastText = "";
 
     public static void start(Context context) {
@@ -150,9 +157,17 @@ public class KeepAliveService extends Service {
                 stopSelf();
                 return;
             }
+            int syncMinutes = prefs.getInt(
+                    "library_sync_minutes", 1);
+            long now = System.currentTimeMillis();
+            final boolean libraryCheck = syncMinutes > 0
+                    && now - lastLibraryCheckMs
+                            >= syncMinutes * 60000L;
+            if (libraryCheck) lastLibraryCheckMs = now;
             executor.execute(new Runnable() {
                 @Override public void run() {
                     pollOnce();
+                    if (libraryCheck) libraryLightCheck();
                 }
             });
             handler.postDelayed(this, POLL_MS);
@@ -282,6 +297,119 @@ public class KeepAliveService extends Service {
         } catch (Throwable ignored) {
             return "";
         }
+    }
+
+    /**
+     * Checagem leve da biblioteca em segundo plano (intervalo
+     * configurado nas Configuracoes, padrao 1 min):
+     * LIST das pastas de titulos e diff contra a base conhecida.
+     * Titulo novo: resolve nome (param.sfo) e capa (icon0.png)
+     * so dele e notifica uma vez (KnownTitles, respeitando a
+     * preferencia de notificacao de instalacao). Leitura parcial
+     * nunca encolhe a base. Falha de FTP so registra e tenta no
+     * proximo ciclo; nunca derruba o servico.
+     */
+    private void libraryLightCheck() {
+        try {
+            SharedPreferences prefs = getSharedPreferences(
+                    "ps4_companion", MODE_PRIVATE);
+            String ip = prefs.getString("ip", "");
+            if (ip == null || ip.trim().isEmpty()) return;
+            KnownTitles.seedFromLibraryCache(this);
+            if (!KnownTitles.hasBaseline(this)) return;
+            java.util.Set<String> known =
+                    KnownTitles.knownIds(this);
+            FtpClient ftp = new FtpClient(this, ip.trim(), 2121);
+            try {
+                ftp.connect();
+                java.util.List<KnownTitles.Entry> entries =
+                        new java.util.ArrayList<>();
+                java.util.Set<String> seen =
+                        new java.util.HashSet<>();
+                for (String root : new String[]{"/user/app",
+                        "/mnt/ext0/user/app"}) {
+                    try {
+                        for (String name : ftp.listNames(root)) {
+                            if (!name.matches("[A-Z]{4}[0-9]{5}")
+                                    || !seen.add(name)) {
+                                continue;
+                            }
+                            if (known.contains(name)) {
+                                entries.add(new KnownTitles.Entry(
+                                        name,
+                                        libraryNameFor(name),
+                                        null));
+                            } else {
+                                entries.add(new KnownTitles.Entry(
+                                        name,
+                                        resolveNewTitleName(ftp,
+                                                name),
+                                        resolveNewTitleCover(ftp,
+                                                name)));
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }
+                if (!entries.isEmpty()) {
+                    KnownTitles.diffAndNotify(this, entries,
+                            false);
+                }
+            } finally {
+                ftp.close();
+            }
+        } catch (Throwable e) {
+            ActionLog.record(this, "library",
+                    "checagem de fundo da biblioteca falhou: "
+                            + e.getClass().getSimpleName());
+        }
+    }
+
+    private String resolveNewTitleName(FtpClient ftp, String id) {
+        for (String path : new String[]{
+                "/user/appmeta/" + id + "/param.sfo",
+                "/system_data/priv/appmeta/" + id
+                        + "/param.sfo",
+                "/user/app/" + id + "/sce_sys/param.sfo"}) {
+            try {
+                java.util.Map<String, String> map =
+                        SfoParser.parse(ftp.download(path,
+                                512 * 1024));
+                String lang = java.util.Locale.getDefault()
+                        .getLanguage();
+                String[] preferred = "pt".equals(lang)
+                        ? new String[]{"TITLE_12", "TITLE",
+                                "TITLE_01"}
+                        : "es".equals(lang)
+                        ? new String[]{"TITLE_09", "TITLE",
+                                "TITLE_01"}
+                        : new String[]{"TITLE_01", "TITLE"};
+                for (String key : preferred) {
+                    String v = map.get(key);
+                    if (v != null && !v.trim().isEmpty()) {
+                        return v.trim();
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        return "";
+    }
+
+    private android.graphics.Bitmap resolveNewTitleCover(
+            FtpClient ftp, String id) {
+        for (String path : new String[]{
+                "/user/appmeta/" + id + "/icon0.png",
+                "/user/app/" + id + "/sce_sys/icon0.png",
+                "/system_data/priv/appmeta/" + id
+                        + "/icon0.png"}) {
+            try {
+                byte[] png = ftp.download(path, 4 * 1024 * 1024);
+                android.graphics.Bitmap bmp = android.graphics
+                        .BitmapFactory.decodeByteArray(png, 0,
+                                png.length);
+                if (bmp != null) return bmp;
+            } catch (Exception ignored) {}
+        }
+        return null;
     }
 
     /** Mesmo limiar/cooldown/preferência do app aberto. */

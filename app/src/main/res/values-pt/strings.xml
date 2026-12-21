@@ -693,4 +693,19 @@ O diagnóstico abaixo mostra os caminhos tentados — manda um print dele se con
     <string name="settings_battery_hint">Recomendado se você usa o segundo plano: alguns celulares (Samsung, em especial) fecham o app mesmo com a notificação fixa. A liberação é só para o HEN Companion e pode ser desfeita nas configurações do Android.</string>
     <string name="settings_battery_offer">Para o segundo plano não ser fechado pelo sistema, libera o uso irrestrito de bateria para o HEN Companion? É opcional e dá pra mudar depois nas configurações do Android.</string>
     <string name="settings_battery_failed">Não consegui abrir a tela de bateria. Procura por Bateria nas configurações do Android e libera o HEN Companion.</string>
+    <string name="library_new_title">Novo na biblioteca</string>
+    <string name="library_new_body">%1$s foi instalado no PS4 e já aparece na biblioteca.</string>
+    <string name="library_new_many_title">%1$d novos na biblioteca</string>
+    <string name="report_phone">Celular</string>
+    <string name="report_android">Android</string>
+    <string name="report_battery">Bateria (otimização)</string>
+    <string name="report_battery_unrestricted">liberado (uso irrestrito)</string>
+    <string name="report_battery_restricted">restrito (otimização ativa)</string>
+    <string name="report_background">Segundo plano</string>
+    <string name="report_on">ligado</string>
+    <string name="report_off">desligado</string>
+    <string name="settings_library_sync">Atualizar a biblioteca automaticamente</string>
+    <string name="settings_library_sync_hint">Só a biblioteca (leve): procura título novo instalado no PS4 e avisa com nome e capa. Não varre capturas, mods nem troféus. Vale com o app aberto e no segundo plano, se ligado.</string>
+    <string name="settings_library_sync_off">Desligado</string>
+    <string name="settings_library_sync_min">A cada %1$d min</string>
 </resources>

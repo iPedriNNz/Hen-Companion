@@ -25,7 +25,7 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**State described in this README: v0.18.2** (versionCode 32,
+**State described in this README: v0.18.3** (versionCode 33,
 payload 0.5.4, payload unchanged). Launching and switching games
 from the phone were validated on a real console in v0.18.0;
 v0.18.1 brings defensive fixes for the two known bugs below
@@ -45,7 +45,18 @@ install done while the app is closed raises no notification.
 The update check no longer depends on the GitHub API limit
 (HTTP 403), the "playing for" session survives the app being
 killed by the system, and Settings offer unrestricted battery
-use for background mode. See [CHANGELOG.md](CHANGELOG.md).
+use for background mode. v0.18.3 syncs the library
+automatically: with the app open and connected, a light check
+at the interval set in Settings (off/1/2/5/10 min, default
+1 min; library only, no captures/mods/trophies scan) detects a
+newly installed title on the console and notifies with name and
+cover (once per title); with background mode on, the check runs
+at the same interval even with the app minimized. The known-titles baseline is stored on the
+phone, so the first sync raises no spam and a game installed
+while the app was closed shows up as new on the next read. The
+technical report now includes phone model, Android version,
+battery state and background mode state.
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Download
 

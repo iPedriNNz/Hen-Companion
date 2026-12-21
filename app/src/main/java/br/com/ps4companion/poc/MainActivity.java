@@ -549,6 +549,10 @@ public class MainActivity extends Activity {
         }, 4000);
         verifyPayloadNow();
         loadCachedLibrary();
+        // Base de titulos conhecidos (aviso de novo na
+        // biblioteca): nasce do cache local, em silencio.
+        KnownTitles.seedFromLibraryCache(this);
+        startLibraryAutoSync();
         updateLibraryControls();
         loadCachedTrophies();
         refreshPayloadStatusUi();
@@ -7864,6 +7868,17 @@ public class MainActivity extends Activity {
                         markPlatinumGames();
                         sortGames();
                         saveLibraryCache();
+                        // Novo na biblioteca? Compara com a base
+                        // persistida e notifica uma vez (nome +
+                        // capa), em leitura manual ou automatica.
+                        java.util.List<KnownTitles.Entry> entries =
+                                new java.util.ArrayList<>();
+                        for (GameTitle g : found) {
+                            entries.add(new KnownTitles.Entry(
+                                    g.id, g.name, g.cover));
+                        }
+                        KnownTitles.diffAndNotify(
+                                MainActivity.this, entries, true);
                         applySearchFilter();
                         libraryStatus.setTextColor(MUTED);
                         int games = 0, apps = 0;
@@ -9692,7 +9707,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(
                     getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.18.2";
+            return "0.18.3";
         }
     }
 
@@ -10387,6 +10402,42 @@ public class MainActivity extends Activity {
         box.addView(text(getString(
                 R.string.settings_keep_alive_hint), 12, MUTED,
                 false));
+        // Intervalo da sincronizacao automatica da biblioteca
+        // (so biblioteca, leve): desligado/1/2/5/10 min, padrao
+        // 1 min. Vale app aberto e segundo plano.
+        box.addView(text(getString(
+                R.string.settings_library_sync), 13, TEXT, true));
+        box.addView(text(getString(
+                R.string.settings_library_sync_hint), 12, MUTED,
+                false));
+        final int[] syncOptions = {0, 1, 2, 5, 10};
+        final java.util.List<Button> syncButtons =
+                new java.util.ArrayList<>();
+        for (final int minutes : syncOptions) {
+            Button b = ghostButton("");
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    prefs.edit().putInt("library_sync_minutes",
+                            minutes).apply();
+                    logAction("library",
+                            "intervalo de sincronizacao da "
+                                    + "biblioteca: "
+                                    + (minutes == 0
+                                            ? "desligado"
+                                            : minutes + " min"));
+                    for (int i = 0; i < syncButtons.size();
+                            i++) {
+                        syncButtons.get(i).setText(
+                                librarySyncOptionLabel(
+                                        syncOptions[i]));
+                    }
+                    restartLibraryAutoSync();
+                }
+            });
+            b.setText(librarySyncOptionLabel(minutes));
+            syncButtons.add(b);
+            box.addView(b);
+        }
         final TextView batteryStatus = text(
                 batteryStatusText(), 13, TEXT, false);
         batteryStatus.setPadding(0, dp(8), 0, 0);
@@ -10686,6 +10737,138 @@ public class MainActivity extends Activity {
     }
 
 
+    // ----------------------- Sincronizacao automatica da biblioteca
+    // Com o app aberto e conectado, no intervalo configurado
+    // (padrao 1 min; so a biblioteca, sem capturas/mods/trofeus)
+    // uma checagem
+    // leve (so LIST das pastas de titulos, sem baixar metadado;
+    // intervalo configuravel nas Configuracoes, padrao 1 min)
+    // compara os IDs com a base conhecida; mudou (novo ou
+    // removido) e o app esta ocioso, roda a leitura normal da
+    // biblioteca, que resolve nome/capa e notifica o novo uma vez
+    // (KnownTitles). Sem mudanca, nenhum custo alem do LIST.
+    private final android.os.Handler librarySyncHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean libraryAutoSyncStarted = false;
+    private volatile boolean libraryLightCheckRunning = false;
+
+    /** Intervalo configurado (min): 0=desligado, padrao 1. */
+    private int librarySyncMinutes() {
+        int m = prefs.getInt("library_sync_minutes", 1);
+        return (m == 0 || m == 1 || m == 2 || m == 5 || m == 10)
+                ? m : 1;
+    }
+
+    private String librarySyncOptionLabel(int minutes) {
+        boolean current = minutes == librarySyncMinutes();
+        return (current ? "\u25cf  " : "\u25cb  ")
+                + (minutes == 0
+                        ? getString(
+                                R.string.settings_library_sync_off)
+                        : getString(
+                                R.string.settings_library_sync_min,
+                                minutes));
+    }
+
+    private final Runnable librarySyncRunnable = new Runnable() {
+        @Override public void run() {
+            int minutes = librarySyncMinutes();
+            if (minutes > 0) libraryLightCheck();
+            librarySyncHandler.postDelayed(this,
+                    minutes > 0 ? minutes * 60000L : 60000L);
+        }
+    };
+
+    private void startLibraryAutoSync() {
+        if (libraryAutoSyncStarted) return;
+        libraryAutoSyncStarted = true;
+        int minutes = librarySyncMinutes();
+        librarySyncHandler.postDelayed(librarySyncRunnable,
+                minutes > 0 ? minutes * 60000L : 60000L);
+    }
+
+    /** Mudou nas Configuracoes: reagenda na hora. */
+    private void restartLibraryAutoSync() {
+        librarySyncHandler.removeCallbacks(librarySyncRunnable);
+        libraryAutoSyncStarted = true;
+        int minutes = librarySyncMinutes();
+        if (minutes > 0) {
+            librarySyncHandler.postDelayed(librarySyncRunnable,
+                    minutes * 60000L);
+        }
+    }
+
+    private void libraryLightCheck() {
+        if (!connected || ip().isEmpty() || libraryLoading
+                || libraryLightCheckRunning
+                || installTransferActive
+                || captureTransferActive) {
+            return;
+        }
+        libraryLightCheckRunning = true;
+        final String ip = ip();
+        executor.execute(new Runnable() {
+            @Override public void run() {
+                try {
+                    java.util.Set<String> ids =
+                            new java.util.HashSet<>();
+                    FtpClient ftp = new FtpClient(
+                            MainActivity.this, ip, 2121);
+                    try {
+                        ftp.connect();
+                        for (String root : new String[]{
+                                "/user/app",
+                                "/mnt/ext0/user/app"}) {
+                            try {
+                                for (String name : ftp
+                                        .listNames(root)) {
+                                    if (name.matches(
+                                            "[A-Z]{4}[0-9]{5}")) {
+                                        ids.add(name);
+                                    }
+                                }
+                            } catch (Exception ignored) {}
+                        }
+                    } finally {
+                        ftp.close();
+                    }
+                    if (ids.isEmpty()
+                            || !KnownTitles.hasBaseline(
+                                    MainActivity.this)) {
+                        return;
+                    }
+                    java.util.Set<String> known =
+                            KnownTitles.knownIds(
+                                    MainActivity.this);
+                    if (!ids.equals(known)) {
+                        logAction("library",
+                                "sincronizacao automatica: "
+                                        + "biblioteca mudou ("
+                                        + known.size() + " -> "
+                                        + ids.size()
+                                        + "), relendo");
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                if (connected
+                                        && !libraryLoading
+                                        && !installTransferActive
+                                        && !captureTransferActive) {
+                                    loadLibrary(false);
+                                }
+                            }
+                        });
+                    }
+                } catch (Exception e) {
+                    logAction("library",
+                            "sincronizacao automatica falhou: "
+                                    + shortError(e));
+                } finally {
+                    libraryLightCheckRunning = false;
+                }
+            }
+        });
+    }
+
     // --------------------------------- Instalacao iniciada no console
     // Sem payload novo e sem API oficial de tarefas do PS4: o
     // que da para observar de verdade via FTP e pasta nova em
@@ -10697,18 +10880,54 @@ public class MainActivity extends Activity {
     // fechado entra na linha de base e nao gera aviso.
     private volatile int installWatcherGen = 0;
 
+    /** Nome do titulo pela biblioteca em memoria; CUSA so se
+     *  ainda nao conhecido (instalacao recem-detectada). */
+    private String libraryNameOrId(String id) {
+        for (GameTitle g : allGames) {
+            if (g.id.equalsIgnoreCase(id)
+                    && g.name != null && !g.name.isEmpty()
+                    && !g.name.equalsIgnoreCase(id)) {
+                return g.name;
+            }
+        }
+        return id;
+    }
+
     private void startConsoleInstallWatcher() {
         final int gen = ++installWatcherGen;
         Thread t = new Thread(new Runnable() {
             @Override public void run() {
-                java.util.Set<String> baseline = null;
+                // Base semeada na hora da biblioteca conhecida
+                // (cache/base persistida): instalacao que termina
+                // antes do primeiro ciclo nao e engolida pela
+                // linha de base. Patch de titulo conhecido entra
+                // na base (sem saber quem tem patch, listar tudo
+                // viraria spam); titulo novo detecta em qualquer
+                // raiz.
+                java.util.Set<String> baseline =
+                        new java.util.HashSet<>();
+                java.util.Set<String> seedIds =
+                        KnownTitles.knownIds(MainActivity.this);
+                for (GameTitle g : allGames) seedIds.add(g.id);
+                for (String id : seedIds) {
+                    for (String root : new String[]{
+                            "/user/app", "/user/patch",
+                            "/mnt/ext0/user/app",
+                            "/mnt/ext0/user/patch"}) {
+                        baseline.add(root + "/" + id);
+                    }
+                }
+                boolean firstCycle = true;
                 java.util.Map<String, long[]> tracked =
                         new java.util.HashMap<>();
                 java.util.Map<String, TransferNotifier> notes =
                         new java.util.HashMap<>();
                 while (gen == installWatcherGen && connected) {
-                    try { Thread.sleep(30000); }
+                    try {
+                        Thread.sleep(firstCycle ? 5000 : 30000);
+                    }
                     catch (InterruptedException e) { return; }
+                    firstCycle = false;
                     if (gen != installWatcherGen || !connected) {
                         return;
                     }
@@ -10742,17 +10961,6 @@ public class MainActivity extends Activity {
                             } catch (Exception ignored) {}
                         }
                         if (current.isEmpty()) continue;
-                        if (baseline == null) {
-                            baseline = new java.util.HashSet<>(
-                                    current.keySet());
-                            logAction("install",
-                                    "vigia de instalacao no "
-                                            + "console: linha de "
-                                            + "base com "
-                                            + baseline.size()
-                                            + " titulos");
-                            continue;
-                        }
                         // Novos titulos/patches
                         for (String key : current.keySet()) {
                             if (!baseline.contains(key)
@@ -10769,7 +10977,7 @@ public class MainActivity extends Activity {
                                                         .transfer_detected_title));
                                 note.start(getString(
                                         R.string.transfer_detected,
-                                        id));
+                                        libraryNameOrId(id)));
                                 notes.put(key, note);
                                 tracked.put(key,
                                         new long[]{-1, 0});
@@ -10825,15 +11033,30 @@ public class MainActivity extends Activity {
                                     note.indeterminate(getString(
                                             R.string
                                                     .transfer_detected_progress,
-                                            id, mb(size)));
+                                            libraryNameOrId(id),
+                                            mb(size)));
                                 }
                             }
                             if (size > 0 && state[1] >= 3) {
-                                if (note != null) {
+                                // Dedupe: se a sincronizacao da
+                                // biblioteca ja avisou este titulo,
+                                // nao repete; senao avisa aqui e
+                                // marca pra biblioteca nao repetir.
+                                if (note != null
+                                        && KnownTitles
+                                                .recentlyNotified(
+                                                        MainActivity
+                                                                .this,
+                                                        id)) {
+                                    note.cancel();
+                                } else if (note != null) {
                                     note.finish(getString(
                                             R.string
                                                     .transfer_detected_done,
-                                            id, mb(size)));
+                                            libraryNameOrId(id),
+                                            mb(size)));
+                                    KnownTitles.markNotified(
+                                            MainActivity.this, id);
                                 }
                                 notes.remove(key);
                                 baseline.add(key);
@@ -14212,7 +14435,28 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         sb.append("## ").append(getString(R.string.diag_share_title))
                 .append("\n\n");
-        sb.append("- App: HEN Companion v0.18.2 (versionCode 32)\n");
+        sb.append("- App: HEN Companion v0.18.3 (versionCode 33)\n");
+        sb.append("- ").append(getString(R.string.report_phone))
+                .append(": ").append(android.os.Build.MANUFACTURER)
+                .append(" ").append(android.os.Build.MODEL)
+                .append('\n');
+        sb.append("- ").append(getString(R.string.report_android))
+                .append(": ").append(android.os.Build.VERSION.RELEASE)
+                .append(" (SDK ")
+                .append(android.os.Build.VERSION.SDK_INT)
+                .append(")\n");
+        sb.append("- ").append(getString(R.string.report_battery))
+                .append(": ").append(getString(batteryUnrestricted()
+                        ? R.string.report_battery_unrestricted
+                        : R.string.report_battery_restricted))
+                .append('\n');
+        sb.append("- ").append(getString(
+                        R.string.report_background))
+                .append(": ").append(getString(prefs.getBoolean(
+                                "keep_alive_background", false)
+                        ? R.string.report_on
+                        : R.string.report_off))
+                .append('\n');
         String fw = !payloadFirmware.isEmpty() ? payloadFirmware
                 : prefs.getString("last_firmware", "");
         sb.append("- Firmware: ").append(fw.isEmpty()

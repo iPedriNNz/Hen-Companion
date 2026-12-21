@@ -355,6 +355,15 @@ Legenda: 🟢 testado em console real · 🟡 provável, aguardando teste · �
 
 Testou em algum desses? Conta pra gente numa [issue de compatibilidade](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — é assim que um item sai do pendente e entra no testado, sem chute.
 
+### Testado pela comunidade
+
+Relatos de usuários em consoles reais, com o nome de quem testou:
+
+- ✅ **u/Outside_Salt_9372** — PS4 Slim, firmware **13.02**, GoldHEN v2.4b18.2: tudo funcionando perfeitamente; as notificações de instalação da v0.18.5 também foram confirmadas por ele.
+- ✅ **u/Top_Ability_8252** — firmware **13.52**: funcionando perfeitamente.
+- ⚠️ **u/NirmalAndy23** — PS4 Slim, firmware **12.50**, GoldHEN v2.4b19: o app conecta e lê o console, mas fechou ao selecionar um `.pkg` para transferir; correção tentada na v0.18.1, **aguardando reteste** ([issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1)).
+- ⚠️ **u/euphorinc** — firmware **9.00**: tela de capturas ficando em carregamento; correção tentada na v0.18.1, **aguardando reteste**.
+
 ## Compatibilidade e pendências (não testado / experimental)
 
 - **Outros firmwares de PS4** além do 13.52 e do 13.02 (comunidade): não testados. O

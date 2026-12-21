@@ -368,6 +368,15 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 
 Tested on any of these? Tell us in a [compatibility issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — that is how an item moves from pending to tested, no guessing.
 
+### Community tested
+
+Reports from users on real consoles, credited to whoever tested:
+
+- ✅ **u/Outside_Salt_9372** — PS4 Slim, firmware **13.02**, GoldHEN v2.4b18.2: everything working perfectly; the v0.18.5 install notifications were also confirmed by him.
+- ✅ **u/Top_Ability_8252** — firmware **13.52**: working perfectly.
+- ⚠️ **u/NirmalAndy23** — PS4 Slim, firmware **12.50**, GoldHEN v2.4b19: the app connects and reads the console, but closed when selecting a `.pkg` to transfer; fix attempted in v0.18.1, **awaiting retest** ([issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1)).
+- ⚠️ **u/euphorinc** — firmware **9.00**: captures screen staying on loading; fix attempted in v0.18.1, **awaiting retest**.
+
 ## Compatibility and pending items (not tested / experimental)
 
 - **Other PS4 firmwares** besides 13.52 and 13.02 (community): not tested. The payload

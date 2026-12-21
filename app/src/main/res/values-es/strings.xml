@@ -653,7 +653,7 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="update_checking">Buscando actualización en el GitHub oficial…</string>
     <string name="update_uptodate">Ya estás en la versión más reciente (v%1$s).</string>
     <string name="update_available">Salió la versión %1$s (estás en la v%2$s).</string>
-    <string name="update_explain">El APK viene solo de la release oficial en GitHub (iPedriNNz/Hen-Companion), con tamaño e integridad verificados. Nada se instala solo: tú confirmas en el instalador de Android.</string>
+    <string name="update_explain">El APK viene solo de la release oficial en GitHub (iPedriNNz/Hen-Companion), con integridad y firma verificadas. Nada se instala solo: tú confirmas en el instalador de Android.</string>
     <string name="update_now">Descargar actualización</string>
     <string name="update_later">Ahora no</string>
     <string name="update_no_asset">La nueva release aún no tiene APK oficial adjunto.</string>
@@ -685,4 +685,12 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="transfer_detected_progress">%1$s · %2$s observados en el disco de la PS4 (estimación)</string>
     <string name="transfer_detected_done">%1$s dejó de crecer (%2$s observados). Revisa la biblioteca de la app y la TV.</string>
     <string name="transfer_detected_gone">%1$s desapareció de la consola antes de terminar.</string>
+    <string name="update_failed_friendly">No pude verificar/descargar la actualización ahora. Revisa la conexión e inténtalo de nuevo en un rato.</string>
+    <string name="update_downloading_mb">Descargando actualización… %1$s</string>
+    <string name="settings_battery_unrestricted">Batería: uso sin restricciones permitido (segundo plano protegido).</string>
+    <string name="settings_battery_restricted">Batería: optimización activa (el sistema puede cerrar la app en segundo plano).</string>
+    <string name="settings_battery_button">Permitir uso de batería sin restricciones</string>
+    <string name="settings_battery_hint">Recomendado si usas el segundo plano: algunos celulares (Samsung, en especial) cierran la app incluso con la notificación fija. La liberación es solo para HEN Companion y se puede deshacer en los ajustes de Android.</string>
+    <string name="settings_battery_offer">Para que el sistema no cierre el segundo plano, ¿permitir uso de batería sin restricciones para HEN Companion? Es opcional y se puede cambiar después en los ajustes de Android.</string>
+    <string name="settings_battery_failed">No pude abrir la pantalla de batería. Busca Batería en los ajustes de Android y libera HEN Companion.</string>
 </resources>

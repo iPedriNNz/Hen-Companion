@@ -42,7 +42,10 @@ also detects an install/download started directly on the console
 observed on-disk size — a labeled estimate with no official %,
 because the PS4 exposes neither the total nor a task API; an
 install done while the app is closed raises no notification.
-See [CHANGELOG.md](CHANGELOG.md).
+The update check no longer depends on the GitHub API limit
+(HTTP 403), the "playing for" session survives the app being
+killed by the system, and Settings offer unrestricted battery
+use for background mode. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Download
 

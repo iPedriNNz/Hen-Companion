@@ -117,9 +117,17 @@ public class KeepAliveService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        // START_STICKY: se o sistema matar e ressuscitar o
+        // serviço, a notificação é repostada aqui e a sondagem
+        // retoma; a sessão vem do SessionTracker persistido.
+        lastText = "";
+        updateNotification(getString(
+                R.string.keepalive_waiting));
         if (!running) {
             running = true;
             handler.post(pollRunnable);
+            ActionLog.record(this, "background",
+                    "segundo plano ativo (sondando a cada 30 s)");
         }
         return START_STICKY;
     }
@@ -180,8 +188,20 @@ public class KeepAliveService extends Service {
             StringBuilder text = new StringBuilder();
             String gameLabel = resolveGameLabel(
                     status.titleId, status.titleName);
+            // Sessão persistida: mesmo jogo após o processo
+            // morrer continua do início salvo (não zera);
+            // trocado/fechado fecha na última observação.
+            long sessionElapsed = SessionTracker.observe(this,
+                    status.titleId == null ? ""
+                            : status.titleId.trim(),
+                    gameLabel);
             if (!gameLabel.isEmpty()) {
                 text.append(gameLabel);
+                if (sessionElapsed >= 0) {
+                    text.append(" · ").append(getString(
+                            R.string.now_playing_elapsed,
+                            sessionElapsed / 60000));
+                }
             } else {
                 text.append(getString(
                         R.string.keepalive_connected));

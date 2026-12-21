@@ -484,6 +484,16 @@ public class MainActivity extends Activity {
             }
         }
         final boolean reconnectDirect = wasConnected && !ip().isEmpty();
+        // Sessão "jogando há" persistida: se o processo foi morto
+        // em segundo plano, retoma do início salvo (não zera). A
+        // próxima sonda confirma se o mesmo jogo continua aberto;
+        // se fechou/trocou, SessionTracker fecha na última
+        // observação.
+        if (monitoredTitleId.isEmpty()) {
+            monitoredTitleId = SessionTracker.currentId(this);
+            monitoredTitleName = SessionTracker.currentName(this);
+            monitoredSinceMs = SessionTracker.currentStartMs(this);
+        }
 
         FrameLayout root = new FrameLayout(this);
         if (themeVice) {
@@ -9722,6 +9732,15 @@ public class MainActivity extends Activity {
             if (manual) toast(getString(R.string.update_checking));
             return;
         }
+        // Automática no máximo 1x a cada 6 h (persistido);
+        // manual sempre pode. Isso também poupa a API do GitHub.
+        if (!manual) {
+            long last = prefs.getLong("update_last_check_ms", 0);
+            if (System.currentTimeMillis() - last
+                    < 6L * 60 * 60 * 1000) {
+                return;
+            }
+        }
         updateChecking = true;
         if (manual) toast(getString(R.string.update_checking));
         executor.execute(new Runnable() {
@@ -9732,70 +9751,48 @@ public class MainActivity extends Activity {
                 long assetSize = -1;
                 String assetDigest = "";
                 String error = null;
-                java.net.HttpURLConnection conn = null;
+                String via = "";
                 try {
-                    java.net.URL url = new java.net.URL(
-                            "https://api.github.com/repos/"
-                                    + "iPedriNNz/Hen-Companion"
-                                    + "/releases/latest");
-                    conn = (java.net.HttpURLConnection)
-                            url.openConnection();
-                    conn.setConnectTimeout(8000);
-                    conn.setReadTimeout(8000);
-                    conn.setRequestProperty("Accept",
-                            "application/vnd.github+json");
-                    conn.setRequestProperty("User-Agent",
-                            "HEN-Companion-Android");
-                    int code = conn.getResponseCode();
-                    if (code != 200) {
-                        throw new java.io.IOException(
-                                "GitHub HTTP " + code);
+                    // Caminho principal SEM api.github.com: a
+                    // página releases/latest redireciona pra
+                    // releases/tag/vX.Y.Z. Sem limite de 60/h da
+                    // API sem login (que devolvia HTTP 403).
+                    String[] redirect = checkUpdateViaRedirect();
+                    tag = redirect[0];
+                    assetName = redirect[1];
+                    assetUrl = redirect[2];
+                    via = "redirect";
+                } catch (Throwable redirectError) {
+                    // Reserva: API oficial (traz tamanho/digest).
+                    try {
+                        String[] api = checkUpdateViaApi();
+                        tag = api[0];
+                        assetName = api[1];
+                        assetUrl = api[2];
+                        assetSize = Long.parseLong(api[3]);
+                        assetDigest = api[4];
+                        via = "api";
+                    } catch (Throwable apiError) {
+                        error = apiError instanceof Exception
+                                ? shortError((Exception) apiError)
+                                : apiError.getClass()
+                                        .getSimpleName();
+                        logAction("update",
+                                "redirect falhou: "
+                                + (redirectError instanceof Exception
+                                        ? shortError((Exception)
+                                                redirectError)
+                                        : redirectError.getClass()
+                                                .getSimpleName()));
                     }
-                    String body = new String(readAll(
-                            conn.getInputStream()),
-                            StandardCharsets.UTF_8);
-                    org.json.JSONObject json =
-                            new org.json.JSONObject(body);
-                    tag = json.optString("tag_name", "");
-                    org.json.JSONArray assets =
-                            json.optJSONArray("assets");
-                    if (assets != null) {
-                        for (int i = 0; i < assets.length(); i++) {
-                            org.json.JSONObject a =
-                                    assets.optJSONObject(i);
-                            if (a == null) continue;
-                            String name = a.optString("name", "");
-                            String dl = a.optString(
-                                    "browser_download_url", "");
-                            // So asset .apk da release oficial.
-                            if (name.toLowerCase(Locale.US)
-                                            .endsWith(".apk")
-                                    && dl.startsWith(
-                                            "https://github.com/"
-                                            + "iPedriNNz/"
-                                            + "Hen-Companion/"
-                                            + "releases/download/")) {
-                                assetName = name;
-                                assetUrl = dl;
-                                assetSize = a.optLong("size", -1);
-                                assetDigest = a.optString(
-                                        "digest", "");
-                                break;
-                            }
-                        }
-                    }
-                    if (tag.isEmpty()) {
-                        throw new java.io.IOException(
-                                "release sem tag");
-                    }
-                } catch (Throwable e) {
-                    error = e instanceof Exception
-                            ? shortError((Exception) e)
-                            : e.getClass().getSimpleName();
-                } finally {
-                    if (conn != null) conn.disconnect();
-                    updateChecking = false;
                 }
+                prefs.edit().putLong("update_last_check_ms",
+                        System.currentTimeMillis()).apply();
+                if (error == null) {
+                    logAction("update",
+                            "checagem via " + via + ": " + tag);
+                }
+                updateChecking = false;
                 final String fTag = tag;
                 final String fName = assetName;
                 final String fUrl = assetUrl;
@@ -9812,6 +9809,130 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Tag da última release pelo redirect de releases/latest,
+     *  sem api.github.com (sem limite de requisições). O asset
+     *  segue a convenção de todas as releases:
+     *  hen-companion-<tag>.apk. Tamanho/digest desconhecidos
+     *  neste caminho: a verificação é pacote + versão +
+     *  assinatura antes de oferecer instalar. */
+    private String[] checkUpdateViaRedirect() throws Exception {
+        java.net.HttpURLConnection conn = null;
+        try {
+            java.net.URL url = new java.net.URL(
+                    "https://github.com/iPedriNNz/Hen-Companion"
+                            + "/releases/latest");
+            conn = (java.net.HttpURLConnection)
+                    url.openConnection();
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestProperty("User-Agent",
+                    "HEN-Companion-Android");
+            int code = conn.getResponseCode();
+            String location = conn.getHeaderField("Location");
+            if ((code != 301 && code != 302 && code != 307
+                    && code != 308) || location == null) {
+                throw new java.io.IOException(
+                        "redirect HTTP " + code);
+            }
+            String marker = "/releases/tag/";
+            int at = location.indexOf(marker);
+            if (at < 0) {
+                throw new java.io.IOException(
+                        "redirect sem tag");
+            }
+            String tag = location.substring(at + marker.length());
+            int cut = tag.length();
+            for (int i = 0; i < tag.length(); i++) {
+                char c = tag.charAt(i);
+                if (c == '/' || c == '?' || c == '#') {
+                    cut = i;
+                    break;
+                }
+            }
+            tag = java.net.URLDecoder.decode(
+                    tag.substring(0, cut), "UTF-8").trim();
+            if (!tag.matches("v[0-9]+(\\.[0-9]+){1,3}")) {
+                throw new java.io.IOException(
+                        "tag inesperada: " + tag);
+            }
+            String assetName = "hen-companion-" + tag + ".apk";
+            String assetUrl = "https://github.com/iPedriNNz/"
+                    + "Hen-Companion/releases/download/"
+                    + tag + "/" + assetName;
+            return new String[]{tag, assetName, assetUrl};
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    /** Reserva via api.github.com (limite 60/h sem login pode
+     *  dar HTTP 403; por isso é só reserva). */
+    private String[] checkUpdateViaApi() throws Exception {
+        java.net.HttpURLConnection conn = null;
+        try {
+            java.net.URL url = new java.net.URL(
+                    "https://api.github.com/repos/"
+                            + "iPedriNNz/Hen-Companion"
+                            + "/releases/latest");
+            conn = (java.net.HttpURLConnection)
+                    url.openConnection();
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("Accept",
+                    "application/vnd.github+json");
+            conn.setRequestProperty("User-Agent",
+                    "HEN-Companion-Android");
+            int code = conn.getResponseCode();
+            if (code != 200) {
+                throw new java.io.IOException(
+                        "GitHub HTTP " + code);
+            }
+            String body = new String(readAll(
+                    conn.getInputStream()),
+                    StandardCharsets.UTF_8);
+            org.json.JSONObject json =
+                    new org.json.JSONObject(body);
+            String tag = json.optString("tag_name", "");
+            String assetName = "";
+            String assetUrl = "";
+            long assetSize = -1;
+            String assetDigest = "";
+            org.json.JSONArray assets =
+                    json.optJSONArray("assets");
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    org.json.JSONObject a =
+                            assets.optJSONObject(i);
+                    if (a == null) continue;
+                    String name = a.optString("name", "");
+                    String dl = a.optString(
+                            "browser_download_url", "");
+                    if (name.toLowerCase(Locale.US)
+                                    .endsWith(".apk")
+                            && dl.startsWith(
+                                    "https://github.com/"
+                                    + "iPedriNNz/"
+                                    + "Hen-Companion/"
+                                    + "releases/download/")) {
+                        assetName = name;
+                        assetUrl = dl;
+                        assetSize = a.optLong("size", -1);
+                        assetDigest = a.optString("digest", "");
+                        break;
+                    }
+                }
+            }
+            if (tag.isEmpty()) {
+                throw new java.io.IOException("release sem tag");
+            }
+            return new String[]{tag, assetName, assetUrl,
+                    String.valueOf(assetSize), assetDigest};
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
     private void onUpdateCheckResult(boolean manual, String tag,
             final String assetName, final String assetUrl,
             final long assetSize, final String assetDigest,
@@ -9822,7 +9943,7 @@ public class MainActivity extends Activity {
                     "checagem falhou: " + error);
             ErrorLog.record(this, "update", error);
             if (manual) {
-                toast(getString(R.string.update_failed, error));
+                toast(getString(R.string.update_failed_friendly));
             }
             return;
         }
@@ -9861,7 +9982,7 @@ public class MainActivity extends Activity {
                                             + " sem APK oficial");
                             return;
                         }
-                        downloadUpdate(assetName, assetUrl,
+                        downloadUpdate(fTag, assetName, assetUrl,
                                 assetSize, assetDigest);
                     }
                 }, new Runnable() {
@@ -9876,7 +9997,8 @@ public class MainActivity extends Activity {
                 }});
     }
 
-    private void downloadUpdate(final String assetName,
+    private void downloadUpdate(final String tag,
+            final String assetName,
             final String assetUrl, final long assetSize,
             final String assetDigest) {
         if (updateDownloading) return;
@@ -9923,6 +10045,13 @@ public class MainActivity extends Activity {
                             java.security.MessageDigest
                                     .getInstance("SHA-256");
                     long got = 0;
+                    if (assetSize <= 0) {
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                bar.setIndeterminate(true);
+                            }
+                        });
+                    }
                     InputStream in = conn.getInputStream();
                     FileOutputStream out =
                             new FileOutputStream(part);
@@ -9934,20 +10063,28 @@ public class MainActivity extends Activity {
                         sha.update(buf, 0, n);
                         got += n;
                         long now = System.currentTimeMillis();
-                        if (assetSize > 0
-                                && now - lastUi > 300) {
+                        if (now - lastUi > 300) {
                             lastUi = now;
-                            final int pct = (int) Math.min(100,
-                                    got * 100 / assetSize);
+                            final long gotNow = got;
                             runOnUiThread(new Runnable() {
                                 @Override public void run() {
-                                    bar.setIndeterminate(false);
-                                    bar.setMax(100);
-                                    bar.setProgress(pct);
-                                    status.setText(getString(
-                                            R.string
-                                                    .update_downloading_pct,
-                                            pct));
+                                    if (assetSize > 0) {
+                                        int pct = (int) Math.min(
+                                                100, gotNow * 100
+                                                        / assetSize);
+                                        bar.setIndeterminate(false);
+                                        bar.setMax(100);
+                                        bar.setProgress(pct);
+                                        status.setText(getString(
+                                                R.string
+                                                .update_downloading_pct,
+                                                pct));
+                                    } else {
+                                        status.setText(getString(
+                                                R.string
+                                                .update_downloading_mb,
+                                                mb(gotNow)));
+                                    }
                                 }
                             });
                         }
@@ -9974,6 +10111,7 @@ public class MainActivity extends Activity {
                                     "SHA-256 nao confere");
                         }
                     }
+                    verifyUpdateArchive(part, tag);
                     if (dest.exists()) dest.delete();
                     if (!part.renameTo(dest)) {
                         throw new java.io.IOException(
@@ -10001,9 +10139,8 @@ public class MainActivity extends Activity {
                         if (fError != null || fDest == null
                                 || !fDest.exists()) {
                             toast(getString(
-                                    R.string.update_failed,
-                                    fError == null ? "?"
-                                            : fError));
+                                    R.string
+                                    .update_failed_friendly));
                             return;
                         }
                         promptInstallUpdate(fDest);
@@ -10011,6 +10148,70 @@ public class MainActivity extends Activity {
                 });
             }
         });
+    }
+
+    /** Sem tamanho/digest (caminho redirect), a conferência é:
+     *  o arquivo é um APK válido, do mesmo pacote, com a versão
+     *  da tag e a MESMA assinatura do app instalado. Qualquer
+     *  divergência recusa antes de oferecer instalar. */
+    private void verifyUpdateArchive(File apk, String tag)
+            throws Exception {
+        android.content.pm.PackageManager pm =
+                getPackageManager();
+        int flags = android.os.Build.VERSION.SDK_INT >= 28
+                ? android.content.pm.PackageManager
+                        .GET_SIGNING_CERTIFICATES
+                : android.content.pm.PackageManager
+                        .GET_SIGNATURES;
+        android.content.pm.PackageInfo archive =
+                pm.getPackageArchiveInfo(apk.getAbsolutePath(),
+                        flags);
+        if (archive == null) {
+            throw new java.io.IOException(
+                    "APK baixado nao e um pacote valido");
+        }
+        if (!getPackageName().equals(archive.packageName)) {
+            throw new java.io.IOException(
+                    "pacote divergente: " + archive.packageName);
+        }
+        if (compareVersions(archive.versionName, tag) != 0) {
+            throw new java.io.IOException("versao do APK "
+                    + archive.versionName + " != tag " + tag);
+        }
+        android.content.pm.PackageInfo installed =
+                pm.getPackageInfo(getPackageName(), flags);
+        java.util.Set<String> mine = signingDigests(installed);
+        java.util.Set<String> theirs = signingDigests(archive);
+        if (mine.isEmpty() || theirs.isEmpty()
+                || !mine.equals(theirs)) {
+            throw new java.io.IOException(
+                    "assinatura do APK nao confere");
+        }
+        logAction("update", "APK conferido: pacote, versao "
+                + archive.versionName + " e assinatura OK");
+    }
+
+    private java.util.Set<String> signingDigests(
+            android.content.pm.PackageInfo info) throws Exception {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        android.content.pm.Signature[] sigs = null;
+        if (android.os.Build.VERSION.SDK_INT >= 28
+                && info.signingInfo != null) {
+            sigs = info.signingInfo.getApkContentsSigners();
+        }
+        if (sigs == null) sigs = info.signatures;
+        if (sigs == null) return out;
+        java.security.MessageDigest sha =
+                java.security.MessageDigest.getInstance("SHA-256");
+        for (android.content.pm.Signature sig : sigs) {
+            byte[] digest = sha.digest(sig.toByteArray());
+            StringBuilder hex = new StringBuilder();
+            for (byte b : digest) {
+                hex.append(String.format(Locale.US, "%02x", b));
+            }
+            out.add(hex.toString());
+        }
+        return out;
     }
 
     /** Nunca instala sozinho: explica a permissao e abre o
@@ -10172,6 +10373,7 @@ public class MainActivity extends Activity {
                             logAction("background",
                                     "segundo plano ligado"
                                             + " pelo usuario");
+                            offerBatteryExemptionOnce();
                         } else {
                             KeepAliveService.stop(
                                     MainActivity.this);
@@ -10184,6 +10386,21 @@ public class MainActivity extends Activity {
         box.addView(keepAlive);
         box.addView(text(getString(
                 R.string.settings_keep_alive_hint), 12, MUTED,
+                false));
+        final TextView batteryStatus = text(
+                batteryStatusText(), 13, TEXT, false);
+        batteryStatus.setPadding(0, dp(8), 0, 0);
+        box.addView(batteryStatus);
+        Button batteryBtn = ghostButton(getString(
+                R.string.settings_battery_button));
+        batteryBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                requestBatteryExemption();
+            }
+        });
+        box.addView(batteryBtn);
+        box.addView(text(getString(
+                R.string.settings_battery_hint), 12, MUTED,
                 false));
         box.addView(text(getString(
                 R.string.settings_overheat_threshold), 13, MUTED,
@@ -10306,6 +10523,75 @@ public class MainActivity extends Activity {
                                 || notifyOverheat.isChecked()) {
                             ensureNotificationPermission();
                         }
+                    }
+                }, null});
+    }
+
+    /** Bateria: sem liberação da otimização, fabricantes
+     *  (Samsung em especial) matam o segundo plano. Estado
+     *  mostrado nas Configurações; pedido só por toque do
+     *  usuário ou oferta única ao ligar o segundo plano. */
+    private boolean batteryUnrestricted() {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager)
+                    getSystemService(Context.POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(
+                    getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private String batteryStatusText() {
+        return getString(batteryUnrestricted()
+                ? R.string.settings_battery_unrestricted
+                : R.string.settings_battery_restricted);
+    }
+
+    private void requestBatteryExemption() {
+        if (batteryUnrestricted()) {
+            toast(getString(
+                    R.string.settings_battery_unrestricted));
+            return;
+        }
+        try {
+            Intent i = new Intent(android.provider.Settings
+                    .ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+            logAction("background",
+                    "liberacao de bateria pedida ao sistema");
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(android.provider.Settings
+                        .ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Exception ignored) {
+                toast(getString(
+                        R.string.settings_battery_failed));
+            }
+        }
+    }
+
+    /** Oferta única (nunca insiste) ao ligar o segundo plano. */
+    private void offerBatteryExemptionOnce() {
+        if (batteryUnrestricted()
+                || prefs.getBoolean(
+                        "battery_offer_shown", false)) {
+            return;
+        }
+        prefs.edit().putBoolean("battery_offer_shown", true)
+                .apply();
+        LinearLayout box = column();
+        box.addView(text(getString(
+                R.string.settings_battery_offer), 14, TEXT,
+                false));
+        themedDialog(getString(R.string.settings_title), box,
+                new String[]{getString(
+                                R.string.settings_battery_button),
+                        getString(R.string.update_later)},
+                new Runnable[]{new Runnable() {
+                    @Override public void run() {
+                        requestBatteryExemption();
                     }
                 }, null});
     }
@@ -12239,10 +12525,10 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         payloadHandler.removeCallbacks(payloadPollRunnable);
-        // Recreate (idioma/tema) não é sair do app: a sessão
-        // monitorada continua na nova instância (estado salvo em
-        // onSaveInstanceState). Só encerra ao fechar de verdade.
-        if (isFinishing()) finishMonitoredSession();
+        // Sessão persistida em SessionTracker: fechar/morrer o
+        // processo não zera o "jogando há". Se o jogo continuar
+        // aberto, retoma; se fechar, a próxima sonda encerra na
+        // última observação.
         executor.shutdownNow();
     }
 
@@ -15554,22 +15840,37 @@ public class MainActivity extends Activity {
             refreshProfileHeader();
         }
         String titleId = status.titleId == null ? "" : status.titleId;
-        if (!titleId.equals(monitoredTitleId)) {
-            finishMonitoredSession();
-            if (!titleId.isEmpty()) {
-                monitoredTitleId = titleId;
-                // Payload nem sempre manda o nome (às vezes
-                // manda o próprio CUSA): resolve pela biblioteca.
-                monitoredTitleName = (status.titleName.isEmpty()
+        // Payload nem sempre manda o nome (às vezes manda o
+        // próprio CUSA): resolve pela biblioteca.
+        String resolvedName = titleId.isEmpty() ? ""
+                : (status.titleName.isEmpty()
                         || status.titleName.trim()
                                 .equalsIgnoreCase(titleId)
                         || status.titleName.trim().matches(
                                 "[A-Z]{4}[0-9]{5}(_00)?"))
                         ? resolveTitleName(titleId)
                         : status.titleName;
-                monitoredSinceMs = System.currentTimeMillis();
+        boolean newTitle = !titleId.isEmpty()
+                && !titleId.equalsIgnoreCase(monitoredTitleId);
+        // Sessão persistida: mesmo jogo após morte do processo
+        // continua do início salvo; jogo trocado/fechado enquanto
+        // o app estava morto fecha na última observação.
+        long sessionElapsed = SessionTracker.observe(this,
+                titleId, resolvedName);
+        if (titleId.isEmpty()) {
+            monitoredTitleId = "";
+            monitoredTitleName = "";
+            monitoredSinceMs = 0;
+            new PlaytimeNotifier(this).clear();
+        } else {
+            monitoredTitleId = titleId;
+            monitoredTitleName = resolvedName;
+            monitoredSinceMs = SessionTracker.currentStartMs(this);
+            if (newTitle) {
+                long mins = sessionElapsed > 0
+                        ? sessionElapsed / 60000 : 0;
                 new PlaytimeNotifier(this).showNowPlaying(
-                        monitoredTitleName, "0 min");
+                        monitoredTitleName, mins + " min");
             }
         }
         if (payloadPlayView != null) {
@@ -15673,11 +15974,10 @@ public class MainActivity extends Activity {
     }
 
     private void finishMonitoredSession() {
-        if (!monitoredTitleId.isEmpty() && monitoredSinceMs > 0) {
-            new PlaytimeStore(this).recordSession(monitoredTitleId,
-                    monitoredTitleName, monitoredSinceMs,
-                    System.currentTimeMillis());
-        }
+        // Fecha a sessão persistida (grava no PlaytimeStore uma
+        // única vez, até agora ou até a última observação se o
+        // app ficou sem sondar).
+        SessionTracker.close(this);
         monitoredTitleId = "";
         monitoredTitleName = "";
         monitoredSinceMs = 0;

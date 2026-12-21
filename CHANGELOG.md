@@ -23,6 +23,18 @@ Android. Payload 0.5.4 sem mudança, instala por cima da v0.18.1.
   atualiza. Instalação feita com o app fechado não gera aviso.
 - Notificações existentes (jogo aberto com capa, superaquecimento,
   segundo plano) conferidas: canais próprios, toque abre o app.
+- **Checagem de atualização sem depender da API do GitHub:** a
+  versão nova é lida pelo redirecionamento de `releases/latest`
+  (a API sem login tem limite de 60/h e devolvia HTTP 403); a API
+  vira só reserva. O APK baixado é conferido por pacote, versão
+  da tag e assinatura igual à do app instalado antes de oferecer
+  instalar. Checagem automática no máximo 1x a cada 6 h.
+- **Sessão "jogando há" persistida:** se o sistema matar o app em
+  segundo plano, o tempo não zera — retoma do início salvo se o
+  mesmo jogo continuar aberto; se fechou/trocou, a sessão fecha na
+  última observação. Configurações mostram o estado da bateria e
+  oferecem liberar o uso irrestrito (recomendado no Samsung) para
+  o segundo plano não ser fechado.
 
 EN: transfer notifications in the Android notification area.
 Payload 0.5.4 unchanged, installs over v0.18.1.
@@ -45,6 +57,18 @@ Payload 0.5.4 unchanged, installs over v0.18.1.
   no notification.
 - Existing notifications (game opened with cover, overheat,
   background service) checked: proper channels, tap opens the app.
+- **Update check no longer depends on the GitHub API:** the new
+  version is read from the `releases/latest` redirect (the
+  unauthenticated API is limited to 60/h and returned HTTP 403);
+  the API is only a fallback. The downloaded APK is verified by
+  package, tag version and signature matching the installed app
+  before install is offered. Automatic check at most once per 6 h.
+- **Persisted "playing for" session:** if the system kills the app
+  in background, the timer does not reset — it resumes from the
+  saved start if the same game is still open; if it closed or
+  changed, the session closes at the last observation. Settings
+  show battery state and offer unrestricted battery use
+  (recommended on Samsung) so background mode is not closed.
 
 ## v0.18.1 — 2026-12-21
 

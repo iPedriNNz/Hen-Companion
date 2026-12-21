@@ -40,7 +40,11 @@ detecta instalação/download iniciado direto no console (pasta nova
 em `/user/app` ou `/user/patch`) e acompanha pelo tamanho observado
 no disco — estimativa rotulada, sem % oficial, porque o PS4 não
 expõe o total nem uma API de tarefas; instalação feita com o app
-fechado não gera aviso. Ver [CHANGELOG.md](CHANGELOG.md).
+fechado não gera aviso. A checagem de atualização não depende
+mais do limite da API do GitHub (HTTP 403), a sessão "jogando há"
+sobrevive ao app ser fechado pelo sistema e as Configurações
+oferecem liberar o uso irrestrito de bateria para o segundo plano.
+Ver [CHANGELOG.md](CHANGELOG.md).
 
 ## Download
 

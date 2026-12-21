@@ -653,7 +653,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="update_checking">Checking the official GitHub for updates…</string>
     <string name="update_uptodate">You are already on the latest version (v%1$s).</string>
     <string name="update_available">Version %1$s is out (you are on v%2$s).</string>
-    <string name="update_explain">The APK comes only from the official GitHub release (iPedriNNz/Hen-Companion), with size and integrity verified. Nothing installs by itself: you confirm in the Android installer.</string>
+    <string name="update_explain">The APK comes only from the official GitHub release (iPedriNNz/Hen-Companion), with integrity and signature verified. Nothing installs by itself: you confirm in the Android installer.</string>
     <string name="update_now">Download update</string>
     <string name="update_later">Not now</string>
     <string name="update_no_asset">The new release has no official APK attached yet.</string>
@@ -685,4 +685,12 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="transfer_detected_progress">%1$s · %2$s observed on the PS4 disk (estimate)</string>
     <string name="transfer_detected_done">%1$s stopped growing (%2$s observed). Check the app library and the TV.</string>
     <string name="transfer_detected_gone">%1$s disappeared from the console before finishing.</string>
+    <string name="update_failed_friendly">Could not check/download the update right now. Check your connection and try again in a bit.</string>
+    <string name="update_downloading_mb">Downloading update… %1$s</string>
+    <string name="settings_battery_unrestricted">Battery: unrestricted use allowed (background protected).</string>
+    <string name="settings_battery_restricted">Battery: optimization active (the system may close the app in background).</string>
+    <string name="settings_battery_button">Allow unrestricted battery use</string>
+    <string name="settings_battery_hint">Recommended if you use background mode: some phones (Samsung especially) close the app even with the persistent notification. The exemption is only for HEN Companion and can be undone in Android settings.</string>
+    <string name="settings_battery_offer">So background mode is not closed by the system, allow unrestricted battery use for HEN Companion? It is optional and can be changed later in Android settings.</string>
+    <string name="settings_battery_failed">Could not open the battery screen. Look for Battery in Android settings and exempt HEN Companion.</string>
 </resources>

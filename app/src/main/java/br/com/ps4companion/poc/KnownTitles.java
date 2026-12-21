@@ -373,6 +373,30 @@ public final class KnownTitles {
         }
     }
 
+    /** Novo evento de instalacao do mesmo titulo (reinstalacao):
+     *  limpa o dedupe antigo p/ o aviso de novo nao ser suprimido
+     *  pela janela de 30 min de um evento anterior. */
+    public static void clearNotified(Context context, String id) {
+        if (id == null || id.trim().isEmpty()) return;
+        synchronized (LOCK) {
+            SharedPreferences p = prefs(context);
+            String raw = p.getString(KEY_NOTIFIED, "");
+            StringBuilder sb = new StringBuilder();
+            if (raw != null) {
+                for (String part : raw.split(";")) {
+                    String[] kv = part.split("=", -1);
+                    if (kv.length == 2 && !kv[0]
+                            .equalsIgnoreCase(id.trim())) {
+                        if (sb.length() > 0) sb.append(';');
+                        sb.append(part);
+                    }
+                }
+            }
+            p.edit().putString(KEY_NOTIFIED, sb.toString())
+                    .apply();
+        }
+    }
+
     public static boolean recentlyNotified(Context context,
                                            String id) {
         if (id == null || id.trim().isEmpty()) return false;
@@ -407,7 +431,11 @@ public final class KnownTitles {
                                     boolean authoritative) {
         if (current == null || current.isEmpty()) return 0;
         synchronized (LOCK) {
-            seedFromLibraryCache(context);
+            // NAO semear do cache aqui: a leitura que chamou o
+            // diff pode ter acabado de gravar o cache ja com o
+            // titulo novo, e a base nasceria consumindo ele em
+            // silencio (manual reconhecia sem notificar). A
+            // semeadura acontece na abertura do app/servico.
             Set<String> currentIds = new HashSet<>();
             Map<String, Entry> byId = new HashMap<>();
             for (Entry e : current) {
@@ -514,6 +542,17 @@ public final class KnownTitles {
                 Set<String> merged = new HashSet<>(known);
                 merged.addAll(currentIds);
                 save(context, merged, versions);
+            }
+            // Reconciliacao: titulo presente na biblioteca com
+            // nome legivel conclui qualquer acompanhamento do
+            // vigia, mesmo se ja era conhecido (antes so novo/
+            // atualizado confirmava e o progresso ficava preso).
+            for (Entry e : byId.values()) {
+                if (!e.name.isEmpty()
+                        && !e.name.equalsIgnoreCase(e.id)) {
+                    MainActivity.onLibraryTitleConfirmed(
+                            e.id, e.label(), e.cover, false);
+                }
             }
             if (!changed.isEmpty()) {
                 for (Entry e : changed) {

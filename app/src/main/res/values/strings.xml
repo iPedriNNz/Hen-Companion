@@ -691,6 +691,10 @@ O diagnóstico abaixo mostra os caminhos tentados — manda um print dele se con
     <string name="transfer_detected_progress">%1$s · %2$s observados no disco do PS4 (estimativa)</string>
     <string name="transfer_detected_done">%1$s parou de crescer (%2$s observados). Confira na biblioteca do app e na TV.</string>
     <string name="transfer_detected_gone">%1$s sumiu do console antes de concluir.</string>
+    <string name="transfer_detected_timeout">%1$s: acompanhamento encerrado — sem crescimento observado por 10 min (%2$s no disco). Confira na TV se instalou.</string>
+    <string name="transfer_detected_hardcap">%1$s: acompanhamento encerrado no limite de 15 min (%2$s observados). Confira na TV se instalou.</string>
+    <string name="transfer_detected_read_failed">%1$s: não consegui ler o estado da instalação no PS4 (FTP sem resposta). Confira na TV.</string>
+    <string name="transfer_detected_finished">%1$s instalado no PS4.</string>
     <string name="update_failed_friendly">Não consegui verificar/baixar a atualização agora. Confere a internet e tenta de novo daqui a pouco.</string>
     <string name="update_downloading_mb">Baixando atualização… %1$s</string>
     <string name="settings_battery_unrestricted">Bateria: uso irrestrito liberado (segundo plano protegido).</string>

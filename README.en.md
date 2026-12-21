@@ -25,10 +25,10 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**State described in this README: v0.18.4** (versionCode 34,
+**State described in this README: v0.18.5** (versionCode 35,
 payload 0.5.4, payload unchanged). Launching and switching games
 
-> **v0.18.4:** fixes the install watcher (internal title CUSA00001 no longer raises stuck notifications; baseline persisted across reconnects; one notification per title with its name; ~10 min no-growth timeout; stuck-progress cleanup on update). An ongoing install shows the game/app **name** and an **"Installing on the PS4"** card on Home (cover, observed size, state); on completion the progress notification is cancelled. Payload 0.5.4 unchanged.
+> **v0.18.5:** background mode no longer stuck on "Waiting for connection" while the app is connected (probe separated from the library check, shared connected state, no competing background FTP); installs tracked in **real time** (~7 s while active) — library appearance or stopped growth closes the progress and posts completion with name and cover; **errors always notify** (timeout, 15 min cap, vanished folder, failed read) with name and reason; closing/reopening reconciles instead of reviving a finished install; manual library refresh notifies like the automatic one. Payload 0.5.4 unchanged.
 
 from the phone were validated on a real console in v0.18.0;
 v0.18.1 brings defensive fixes for the two known bugs below

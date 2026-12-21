@@ -691,6 +691,10 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="transfer_detected_progress">%1$s · %2$s observados en el disco de la PS4 (estimación)</string>
     <string name="transfer_detected_done">%1$s dejó de crecer (%2$s observados). Revisa la biblioteca de la app y la TV.</string>
     <string name="transfer_detected_gone">%1$s desapareció de la consola antes de terminar.</string>
+    <string name="transfer_detected_timeout">%1$s: seguimiento terminado — sin crecimiento observado por 10 min (%2$s en disco). Revisa en la TV si se instaló.</string>
+    <string name="transfer_detected_hardcap">%1$s: seguimiento terminado en el límite de 15 min (%2$s observados). Revisa en la TV si se instaló.</string>
+    <string name="transfer_detected_read_failed">%1$s: no pude leer el estado de la instalación en la PS4 (FTP sin respuesta). Revisa en la TV.</string>
+    <string name="transfer_detected_finished">%1$s instalado en la PS4.</string>
     <string name="update_failed_friendly">No pude verificar/descargar la actualización ahora. Revisa la conexión e inténtalo de nuevo en un rato.</string>
     <string name="update_downloading_mb">Descargando actualización… %1$s</string>
     <string name="settings_battery_unrestricted">Batería: uso sin restricciones permitido (segundo plano protegido).</string>

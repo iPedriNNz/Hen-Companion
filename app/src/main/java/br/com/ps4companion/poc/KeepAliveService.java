@@ -56,8 +56,17 @@ public class KeepAliveService extends Service {
 
     private final Handler handler =
             new Handler(Looper.getMainLooper());
+    // Executores SEPARADOS: a checagem leve da biblioteca (FTP,
+    // pode demorar/contender com as sessoes do app) nao pode
+    // bloquear a sonda que atualiza a notificacao — era a
+    // notificacao presa em "Aguardando conexao" com o app
+    // conectado e funcionando.
     private final ExecutorService executor =
             Executors.newSingleThreadExecutor();
+    private final ExecutorService libraryExecutor =
+            Executors.newSingleThreadExecutor();
+    private volatile boolean libraryCheckRunning = false;
+    private long lastProbeFailLogMs = 0;
     private volatile boolean running = false;
     private long lastLibraryCheckMs = 0;
     private volatile String lastText = "";
@@ -144,6 +153,7 @@ public class KeepAliveService extends Service {
         running = false;
         handler.removeCallbacks(pollRunnable);
         executor.shutdownNow();
+        libraryExecutor.shutdownNow();
         super.onDestroy();
     }
 
@@ -165,11 +175,20 @@ public class KeepAliveService extends Service {
                             >= syncMinutes * 60000L;
             if (libraryCheck) lastLibraryCheckMs = now;
             executor.execute(new Runnable() {
-                @Override public void run() {
-                    pollOnce();
-                    if (libraryCheck) libraryLightCheck();
-                }
+                @Override public void run() { pollOnce(); }
             });
+            if (libraryCheck && !libraryCheckRunning) {
+                libraryCheckRunning = true;
+                libraryExecutor.execute(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            libraryLightCheck();
+                        } finally {
+                            libraryCheckRunning = false;
+                        }
+                    }
+                });
+            }
             handler.postDelayed(this, POLL_MS);
         }
     };
@@ -188,16 +207,57 @@ public class KeepAliveService extends Service {
                             prefs.getString(
                                     "payload_declined_version",
                                     ""));
-            if (ip == null || ip.isEmpty() || !payloadAllowed) {
+            // Estado compartilhado do app principal: conectado
+            // ha pouco (heartbeat) manda na notificacao, sem
+            // sonda brigando com as sessoes do app aberto.
+            long mainMs = prefs.getLong("main_connected_ms", 0);
+            boolean mainRecent = mainMs > 0
+                    && System.currentTimeMillis() - mainMs
+                            < 90000;
+            if (ip == null || ip.isEmpty()) {
                 updateNotification(getString(
                         R.string.keepalive_waiting));
+                return;
+            }
+            if (!payloadAllowed) {
+                if (mainRecent) {
+                    showSharedConnected(prefs);
+                } else {
+                    updateNotification(getString(
+                            R.string.keepalive_waiting));
+                }
                 return;
             }
             PayloadClient.Status status =
                     PayloadClient.probe(ip.trim());
             if (status == null) {
-                updateNotification(getString(
-                        R.string.keepalive_no_payload));
+                // Uma nova tentativa com socket fresco antes de
+                // declarar sem resposta (sessao fantasma).
+                try { Thread.sleep(800); }
+                catch (InterruptedException ignored) {}
+                status = PayloadClient.probe(ip.trim());
+            }
+            if (status == null) {
+                long nowMs = System.currentTimeMillis();
+                if (nowMs - lastProbeFailLogMs > 5 * 60 * 1000) {
+                    lastProbeFailLogMs = nowMs;
+                    ActionLog.record(this, "background",
+                            "sonda do payload sem resposta em "
+                                    + ip.trim()
+                                    + ":9023 (2 tentativas)"
+                                    + (mainRecent
+                                            ? "; app principal "
+                                                    + "conectado, "
+                                                    + "usando estado "
+                                                    + "compartilhado"
+                                            : ""));
+                }
+                if (mainRecent) {
+                    showSharedConnected(prefs);
+                } else {
+                    updateNotification(getString(
+                            R.string.keepalive_no_payload));
+                }
                 return;
             }
             StringBuilder text = new StringBuilder();
@@ -232,6 +292,17 @@ public class KeepAliveService extends Service {
         }
     }
 
+
+    private void showSharedConnected(
+            SharedPreferences prefs) {
+        StringBuilder text = new StringBuilder(getString(
+                R.string.keepalive_connected));
+        int temp = prefs.getInt("main_temp_c", -1);
+        if (temp >= 0) {
+            text.append(" · ").append(temp).append(" °C");
+        }
+        updateNotification(text.toString());
+    }
 
     // Nome do jogo pra notificação: o payload nem sempre manda
     // title_name (e às vezes manda o próprio CUSA), então resolve
@@ -331,6 +402,13 @@ public class KeepAliveService extends Service {
                     "ps4_companion", MODE_PRIVATE);
             String ip = prefs.getString("ip", "");
             if (ip == null || ip.trim().isEmpty()) return;
+            // App principal aberto/conectado ja faz a
+            // sincronizacao: nao abrir FTP concorrente aqui.
+            long mainMs = prefs.getLong("main_connected_ms", 0);
+            if (mainMs > 0 && System.currentTimeMillis()
+                    - mainMs < 120000) {
+                return;
+            }
             KnownTitles.seedFromLibraryCache(this);
             if (!KnownTitles.hasBaseline(this)) return;
             java.util.Set<String> known =

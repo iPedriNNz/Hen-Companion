@@ -1,5 +1,43 @@
 # Changelog / Relatório de atualização
 
+## v0.18.5 — 2026-12-21
+
+PT: correções do teste real da v0.18.4. Payload 0.5.4 sem
+mudança, instala por cima da v0.18.4.
+
+- Segundo plano não fica preso em "Aguardando conexão": sonda
+  da notificação separada da checagem da biblioteca; estado
+  compartilhado do app conectado (conectado + temperatura);
+  sem FTP concorrente de fundo com o app conectado; falha da
+  sonda logada com motivo e nova tentativa — sem desligar/
+  ligar o FTP no console.
+- Instalação acompanhada em tempo real (~7 s enquanto ativa):
+  apareceu na biblioteca ou parou de crescer por ~45 s fecha
+  o progresso e coloca concluído com nome e capa.
+- Erro sempre avisa: timeout sem crescimento (10 min), teto
+  absoluto de 15 min, pasta sumiu ou leitura FTP falhou geram
+  notificação de erro com nome e motivo, matam o progresso e
+  vão pro log. Nunca termina em silêncio.
+- Acompanhamentos persistidos e reconciliados ao reabrir:
+  título já instalado conclui na hora, progresso preso
+  cancelado (ID estável por título).
+- Refresh manual da biblioteca notifica igual ao automático
+  (diff antes de gravar o cache; base não nasce do cache já
+  com o título novo; reinstalação não é suprimida pelo dedupe
+  de evento anterior). Tamanho 0/ilegível não renova timeout.
+
+EN: fixes from the real v0.18.4 test. Payload 0.5.4 unchanged.
+Background notification no longer stuck on "Waiting for
+connection" (probe separated from the library check, shared
+connected state, no competing background FTP, logged probe
+failures with retry). Installs tracked in real time (~7 s):
+library appearance or ~45 s without growth closes progress
+with a completion notice (name + cover). Errors always notify
+(10 min no-growth timeout, 15 min hard cap, vanished folder,
+failed FTP read) with name and reason. Tracked installs persist
+and reconcile on reopen. Manual library refresh notifies like
+the automatic one.
+
 ## v0.18.4 — 2026-12-21
 
 PT: correção urgente do vigia de instalação. Payload 0.5.4 sem

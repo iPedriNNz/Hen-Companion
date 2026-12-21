@@ -41,12 +41,36 @@ public class TransferNotifier {
 
     public TransferNotifier(Context context, String prefKey,
                             String area, String title) {
+        this(context, prefKey, area, title, null);
+    }
+
+    /** ID estavel por chave (ex.: instalacao de um titulo): o
+     *  progresso postado por um processo anterior pode ser
+     *  cancelado/concluido pelo processo novo, sem ficar preso. */
+    public TransferNotifier(Context context, String prefKey,
+                            String area, String title,
+                            String stableKey) {
         this.context = context.getApplicationContext();
         this.prefKey = prefKey;
         this.area = area;
         this.title = title;
-        this.id = NEXT_ID.incrementAndGet();
+        this.id = stableKey == null
+                ? NEXT_ID.incrementAndGet()
+                : stableId(stableKey);
         this.startMs = System.currentTimeMillis();
+    }
+
+    public static int stableId(String key) {
+        return 6000 + Math.abs(key.hashCode() % 2000);
+    }
+
+    public static void cancelByKey(Context context, String key) {
+        try {
+            NotificationManager nm = (NotificationManager)
+                    context.getSystemService(
+                            Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(stableId(key));
+        } catch (Exception ignored) {}
     }
 
     private boolean enabled() {

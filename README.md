@@ -24,10 +24,10 @@ opcional**, de código aberto, que vive só na memória do console
 > não distribui, hospeda nem linka jogos ou qualquer conteúdo
 > protegido, e não embute binários de terceiros.
 
-**Estado descrito neste README: v0.18.4** (versionCode 34, payload
+**Estado descrito neste README: v0.18.5** (versionCode 35, payload
 0.5.4, sem mudança no payload). Abrir e trocar de jogo pelo celular
 
-> **v0.18.4:** corrige o vigia de instalação (título interno CUSA00001 não gera mais notificação presa; base persistida entre reconexões; uma notificação por título com nome; timeout de ~10 min sem crescimento; limpeza de progresso travado ao atualizar). Instalação em andamento mostra o **nome** do jogo/app e um card **"Instalando no PS4"** na Home (capa, tamanho observado, estado); ao concluir, a notificação de progresso é cancelada. Payload 0.5.4 sem mudança.
+> **v0.18.5:** segundo plano não fica preso em "Aguardando conexão" com o app conectado (sonda separada da checagem da biblioteca, estado compartilhado, sem FTP concorrente); instalação acompanhada em **tempo real** (~7 s enquanto ativa) — apareceu na biblioteca ou parou de crescer fecha o progresso e avisa concluído com nome e capa; **erro sempre avisa** (timeout, teto de 15 min, pasta sumiu, leitura falhou) com nome e motivo; fechar/reabrir reconcilia e não revive instalação pronta; refresh manual da biblioteca notifica igual ao automático. Payload 0.5.4 sem mudança.
 
 foram validados em console real na v0.18.0; a v0.18.1 traz correções
 defensivas para os dois bugs conhecidos abaixo (**aguardando reteste**

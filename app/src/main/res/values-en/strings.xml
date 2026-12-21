@@ -691,6 +691,10 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="transfer_detected_progress">%1$s · %2$s observed on the PS4 disk (estimate)</string>
     <string name="transfer_detected_done">%1$s stopped growing (%2$s observed). Check the app library and the TV.</string>
     <string name="transfer_detected_gone">%1$s disappeared from the console before finishing.</string>
+    <string name="transfer_detected_timeout">%1$s: tracking ended — no growth observed for 10 min (%2$s on disk). Check on the TV whether it installed.</string>
+    <string name="transfer_detected_hardcap">%1$s: tracking ended at the 15 min limit (%2$s observed). Check on the TV whether it installed.</string>
+    <string name="transfer_detected_read_failed">%1$s: could not read the install state on the PS4 (FTP not answering). Check on the TV.</string>
+    <string name="transfer_detected_finished">%1$s installed on the PS4.</string>
     <string name="update_failed_friendly">Could not check/download the update right now. Check your connection and try again in a bit.</string>
     <string name="update_downloading_mb">Downloading update… %1$s</string>
     <string name="settings_battery_unrestricted">Battery: unrestricted use allowed (background protected).</string>

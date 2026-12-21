@@ -253,6 +253,7 @@ public class MainActivity extends Activity {
     private Button discoverBtn;
     private Button reconnectBtn;
     private LinearLayout nowPlayingCard;
+    private LinearLayout installCardContainer;
     private ImageView nowPlayingCover;
     private TextView nowPlayingText;
     private boolean searching = false;
@@ -457,6 +458,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        // Progresso travado de versao/sessao anterior (vigia
+        // preso) nao sobrevive a atualizacao do app.
+        TransferNotifier.cancelStaleProgress(this);
         applyThemePalette();
         favorites.addAll(prefs.getStringSet("favorites", new HashSet<String>()));
         catOverrideApp.addAll(prefs.getStringSet("cat_override_app", new HashSet<String>()));
@@ -1155,6 +1159,15 @@ public class MainActivity extends Activity {
         nowPlayingCard.addView(npRow);
         nowPlayingCard.setVisibility(View.GONE);
         content.addView(nowPlayingCard);
+
+        // Instalando no PS4 (vigia): card vivo na Home com
+        // capa/nome/tamanho observado/estado; some ao concluir.
+        installCardContainer = column();
+        content.addView(installCardContainer);
+        installUiListener = new Runnable() {
+            @Override public void run() { refreshInstallCard(); }
+        };
+        refreshInstallCard();
 
         content.addView(sectionLabel(getString(R.string.connection_section)));
         LinearLayout connCard = glassCard();
@@ -8008,10 +8021,6 @@ public class MainActivity extends Activity {
                                 ? getString(R.string.library_empty)
                                 : getString(R.string.library_counts, games, apps));
                         if (libraryDiagView != null) {
-                            prefs.edit().putLong(
-                                    "library_reading_at_ms",
-                                    System.currentTimeMillis())
-                                    .apply();
                             libraryDiagView.setText(getString(
                                     R.string.library_diag_title) + ": "
                                     + getString(R.string.library_diag,
@@ -8032,6 +8041,17 @@ public class MainActivity extends Activity {
                                                     : R.string.word_downloaded))
                                     + (diag.length() > 0
                                             ? "\n" + diag.toString().trim() : ""));
+                            // Persiste junto: relatorio apos
+                            // reiniciar o processo nao pode sair
+                            // com data e secao vazia.
+                            prefs.edit().putLong(
+                                    "library_reading_at_ms",
+                                    System.currentTimeMillis())
+                                    .putString("library_diag",
+                                            libraryDiagView
+                                                    .getText()
+                                                    .toString())
+                                    .apply();
                         }
                         updateLibraryControls();
                     }
@@ -9856,7 +9876,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(
                     getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.18.3";
+            return "0.18.4";
         }
     }
 
@@ -11131,7 +11151,10 @@ public class MainActivity extends Activity {
                                 for (String name : ftp
                                         .listNames(root)) {
                                     if (name.matches(
-                                            "[A-Z]{4}[0-9]{5}")) {
+                                            "[A-Z]{4}[0-9]{5}")
+                                            && !KnownTitles
+                                                    .isInternalTitle(
+                                                            name)) {
                                         ids.add(name);
                                     }
                                 }
@@ -11145,6 +11168,9 @@ public class MainActivity extends Activity {
                                         .listNames(root)) {
                                     if (name.matches(
                                             "[A-Z]{4}[0-9]{5}")
+                                            && !KnownTitles
+                                                    .isInternalTitle(
+                                                            name)
                                             && !patchRoots
                                                     .containsKey(
                                                             name)) {
@@ -11241,8 +11267,10 @@ public class MainActivity extends Activity {
     // crescendo enquanto o app esta aberto e conectado.
     // Progresso = bytes observados no disco, rotulado como
     // estimativa, SEM % (total e desconhecido). Conclusao =
-    // tamanho estavel por ~90s. Instalacao feita com o app
-    // fechado entra na linha de base e nao gera aviso.
+    // tamanho estavel por ~90s; sem crescimento por ~10 min,
+    // encerra sem deixar notificacao presa. Base persistida
+    // entre reconexoes; titulo interno (CUSA00001/NPXS) e
+    // pasta sem nome/categoria no param.sfo nunca notificam.
     private volatile int installWatcherGen = 0;
 
     /** Nome do titulo pela biblioteca em memoria; CUSA so se
@@ -11258,35 +11286,222 @@ public class MainActivity extends Activity {
         return id;
     }
 
+    // Base/ignorados do vigia persistidos entre reconexoes:
+    // sem isso, cada reconexao reiniciava o vigia e re-detectava
+    // a mesma pasta (CUSA00001 as 11:16 e de novo as 11:17).
+    private java.util.Set<String> loadWatcherSet(String key) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        String raw = prefs.getString(key, "");
+        if (raw != null) {
+            for (String part : raw.split("\\n")) {
+                part = part.trim();
+                if (!part.isEmpty()) out.add(part);
+            }
+        }
+        return out;
+    }
+
+    private void saveWatcherSet(String key,
+                                java.util.Set<String> values) {
+        StringBuilder sb = new StringBuilder();
+        for (String v : values) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(v);
+        }
+        prefs.edit().putString(key, sb.toString()).apply();
+    }
+
+
+    // Estado vivo de instalacao compartilhado vigia/biblioteca/
+    // Home: a biblioteca confirmar o titulo MATA a notificacao
+    // de progresso (antes ela seguia rodando apos o "Novo app
+    // instalado"). Uma entrada por title ID.
+    static class InstallUiState {
+        String id; String label; long size; int status; //0 det 1 acomp 2 concluido
+        android.graphics.Bitmap cover; long updatedMs;
+    }
+    private static final java.util.Map<String, InstallUiState>
+            INSTALL_STATES = new java.util.concurrent
+                    .ConcurrentHashMap<>();
+    private static final java.util.Map<String, TransferNotifier>
+            INSTALL_NOTES = new java.util.concurrent
+                    .ConcurrentHashMap<>();
+    private static volatile Runnable installUiListener;
+
+    private static void notifyInstallUi() {
+        Runnable r = installUiListener;
+        if (r != null) {
+            new android.os.Handler(android.os.Looper
+                    .getMainLooper()).post(r);
+        }
+    }
+
+    private void publishInstallState(String id, String label,
+            long size, int status,
+            android.graphics.Bitmap cover) {
+        InstallUiState st = INSTALL_STATES.get(id);
+        if (st == null) {
+            st = new InstallUiState();
+            st.id = id;
+            INSTALL_STATES.put(id, st);
+        }
+        if (label != null && !label.isEmpty()) st.label = label;
+        if (size >= 0) st.size = size;
+        st.status = status;
+        if (cover != null) st.cover = cover;
+        st.updatedMs = System.currentTimeMillis();
+        notifyInstallUi();
+    }
+
+    private void removeInstallStateLater(final String id) {
+        new android.os.Handler(android.os.Looper
+                .getMainLooper()).postDelayed(new Runnable() {
+            @Override public void run() {
+                InstallUiState st = INSTALL_STATES.get(id);
+                if (st != null && st.status == 2) {
+                    INSTALL_STATES.remove(id);
+                    notifyInstallUi();
+                }
+            }
+        }, 15000);
+    }
+
+    /** Biblioteca confirmou: cancela progresso, card conclui. */
+    static void onLibraryTitleConfirmed(String id,
+            String label, android.graphics.Bitmap cover) {
+        if (id == null) return;
+        TransferNotifier note = INSTALL_NOTES.remove(id);
+        if (note != null) note.cancel();
+        InstallUiState st = INSTALL_STATES.get(id);
+        if (st != null) {
+            if (label != null && !label.isEmpty()
+                    && !label.equalsIgnoreCase(id)) {
+                st.label = label;
+            }
+            if (cover != null) st.cover = cover;
+            st.status = 2;
+            st.updatedMs = System.currentTimeMillis();
+            notifyInstallUi();
+            new android.os.Handler(android.os.Looper
+                    .getMainLooper()).postDelayed(
+                    new Runnable() {
+                @Override public void run() {
+                    InstallUiState cur =
+                            INSTALL_STATES.get(id);
+                    if (cur != null && cur.status == 2) {
+                        INSTALL_STATES.remove(id);
+                        notifyInstallUi();
+                    }
+                }
+            }, 15000);
+        }
+    }
+
+    private android.graphics.Bitmap coverForId(String id) {
+        for (GameTitle g : allGames) {
+            if (g.id.equalsIgnoreCase(id) && g.cover != null) {
+                return g.cover;
+            }
+        }
+        InstallUiState st = INSTALL_STATES.get(id);
+        return st != null ? st.cover : null;
+    }
+
+    private void refreshInstallCard() {
+        if (installCardContainer == null) return;
+        installCardContainer.removeAllViews();
+        if (INSTALL_STATES.isEmpty()) {
+            installCardContainer.setVisibility(View.GONE);
+            return;
+        }
+        installCardContainer.setVisibility(View.VISIBLE);
+        installCardContainer.addView(sectionLabel(
+                getString(R.string.home_installing_section)));
+        java.util.List<InstallUiState> list =
+                new java.util.ArrayList<>(
+                        INSTALL_STATES.values());
+        java.util.Collections.sort(list,
+                new java.util.Comparator<InstallUiState>() {
+            @Override public int compare(InstallUiState a,
+                    InstallUiState b) {
+                return Long.compare(a.updatedMs, b.updatedMs);
+            }
+        });
+        for (InstallUiState st : list) {
+            LinearLayout card = glassCard();
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            ImageView cover = new ImageView(this);
+            cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            android.graphics.Bitmap bmp = st.cover != null
+                    ? st.cover : coverForId(st.id);
+            if (bmp != null) cover.setImageBitmap(bmp);
+            else cover.setBackgroundColor(PLACEHOLDER);
+            row.addView(cover, new LinearLayout.LayoutParams(
+                    dp(56), dp(56)));
+            LinearLayout col = column();
+            col.setPadding(dp(14), 0, 0, 0);
+            String name = st.label != null
+                    && !st.label.isEmpty() ? st.label : st.id;
+            TextView nameView = text(name, 16, TEXT, true);
+            nameView.setMaxLines(2);
+            col.addView(nameView);
+            int statusRes = st.status == 2
+                    ? R.string.home_install_done
+                    : st.status == 1
+                    ? R.string.home_install_tracking
+                    : R.string.home_install_detected;
+            String detail = getString(statusRes);
+            if (st.size > 0) {
+                detail += " · " + getString(
+                        R.string.home_install_observed,
+                        mb(st.size));
+            }
+            TextView detailView = text(detail, 13, MUTED,
+                    false);
+            detailView.setMaxLines(2);
+            col.addView(detailView);
+            row.addView(col, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            card.addView(row);
+            installCardContainer.addView(card);
+        }
+    }
+
     private void startConsoleInstallWatcher() {
         final int gen = ++installWatcherGen;
         Thread t = new Thread(new Runnable() {
             @Override public void run() {
-                // Base semeada na hora da biblioteca conhecida
-                // (cache/base persistida): instalacao que termina
-                // antes do primeiro ciclo nao e engolida pela
-                // linha de base. Patch de titulo conhecido entra
-                // na base (sem saber quem tem patch, listar tudo
-                // viraria spam); titulo novo detecta em qualquer
-                // raiz.
-                java.util.Set<String> baseline =
-                        new java.util.HashSet<>();
-                java.util.Set<String> seedIds =
-                        KnownTitles.knownIds(MainActivity.this);
-                for (GameTitle g : allGames) seedIds.add(g.id);
-                for (String id : seedIds) {
-                    for (String root : new String[]{
-                            "/user/app", "/user/patch",
-                            "/mnt/ext0/user/app",
-                            "/mnt/ext0/user/patch"}) {
-                        baseline.add(root + "/" + id);
-                    }
-                }
+                // Linha de base persistida: pasta que ja existia
+                // (em qualquer raiz ja semeada) nunca vira
+                // "instalacao nova" de novo apos reconectar ou
+                // atualizar o app. Primeira varredura de uma raiz
+                // semeia TODAS as pastas existentes em silencio
+                // (inclusive fora da biblioteca, ex. CUSA00001);
+                // titulo novo de verdade continua sendo pego
+                // pela sincronizacao da biblioteca.
+                final java.util.Set<String> baseline =
+                        loadWatcherSet("watcher_baseline_keys");
+                final java.util.Set<String> seededRoots =
+                        loadWatcherSet("watcher_seeded_roots");
+                final java.util.Set<String> ignoredIds =
+                        loadWatcherSet("watcher_ignored_ids");
                 boolean firstCycle = true;
+                // Acompanhamento por title ID (app+patch+ext0 =
+                // UMA notificacao): id -> {ultimo tamanho,
+                // ciclos estavel, inicio, ultimo crescimento}
                 java.util.Map<String, long[]> tracked =
                         new java.util.HashMap<>();
                 java.util.Map<String, TransferNotifier> notes =
                         new java.util.HashMap<>();
+                java.util.Map<String, java.util.Set<String>>
+                        keysById = new java.util.HashMap<>();
+                java.util.Map<String, String> labelById =
+                        new java.util.HashMap<>();
+                java.util.Map<String, Integer> deferById =
+                        new java.util.HashMap<>();
+                final long noGrowthTimeoutMs = 10L * 60 * 1000;
                 while (gen == installWatcherGen && connected) {
                     try {
                         Thread.sleep(firstCycle ? 5000 : 30000);
@@ -11308,8 +11523,10 @@ public class MainActivity extends Activity {
                             MainActivity.this, ip, 2121);
                     try {
                         ftp.connect();
-                        java.util.Map<String, Long> current =
+                        java.util.Map<String, String> current =
                                 new java.util.HashMap<>();
+                        java.util.Set<String> rootsOk =
+                                new java.util.HashSet<>();
                         for (String root : new String[]{
                                 "/user/app", "/user/patch",
                                 "/mnt/ext0/user/app",
@@ -11318,95 +11535,316 @@ public class MainActivity extends Activity {
                                 for (String name : ftp
                                         .listNames(root)) {
                                     if (name.matches(
-                                            "[A-Z]{4}[0-9]{5}")) {
+                                            "[A-Z]{4}[0-9]{5}")
+                                            && !KnownTitles
+                                                    .isInternalTitle(
+                                                            name)
+                                            && !ignoredIds
+                                                    .contains(name)) {
                                         current.put(root + "/"
-                                                + name, -1L);
+                                                + name, name);
                                     }
                                 }
+                                rootsOk.add(root);
                             } catch (Exception ignored) {}
                         }
-                        if (current.isEmpty()) continue;
-                        // Novos titulos/patches
-                        for (String key : current.keySet()) {
-                            if (!baseline.contains(key)
-                                    && !tracked.containsKey(key)
-                                    && tracked.size() < 3) {
-                                String id = key.substring(
-                                        key.lastIndexOf('/') + 1);
-                                TransferNotifier note =
-                                        new TransferNotifier(
-                                                MainActivity.this,
-                                                "notify_install",
-                                                "install",
-                                                getString(R.string
-                                                        .transfer_detected_title));
-                                note.start(getString(
-                                        R.string.transfer_detected,
-                                        libraryNameOrId(id)));
-                                notes.put(key, note);
-                                tracked.put(key,
-                                        new long[]{-1, 0});
-                                logAction("install",
-                                        "instalacao detectada "
-                                                + "no console: "
-                                                + key);
+                        if (rootsOk.isEmpty()) continue;
+                        // Raiz nunca semeada: tudo que ja existe
+                        // nela entra na base em silencio.
+                        boolean seededNow = false;
+                        for (String root : rootsOk) {
+                            if (!seededRoots.contains(root)) {
+                                seededRoots.add(root);
+                                seededNow = true;
+                                for (String key
+                                        : current.keySet()) {
+                                    if (key.startsWith(
+                                            root + "/")) {
+                                        baseline.add(key);
+                                    }
+                                }
                             }
                         }
-                        // Acompanha crescimento / estabilidade
+                        if (seededNow) {
+                            saveWatcherSet(
+                                    "watcher_baseline_keys",
+                                    baseline);
+                            saveWatcherSet(
+                                    "watcher_seeded_roots",
+                                    seededRoots);
+                            logAction("install",
+                                    "vigia: base semeada em "
+                                            + "silencio com "
+                                            + baseline.size()
+                                            + " pastas existentes");
+                        }
+                        // Pastas novas agrupadas por titulo
+                        java.util.Map<String,
+                                java.util.Set<String>> freshById =
+                                new java.util.HashMap<>();
+                        for (java.util.Map.Entry<String, String> e
+                                : current.entrySet()) {
+                            String key = e.getKey();
+                            String root = key.substring(0,
+                                    key.lastIndexOf('/'));
+                            if (!seededRoots.contains(root)
+                                    || baseline.contains(key)) {
+                                continue;
+                            }
+                            java.util.Set<String> keys =
+                                    freshById.get(e.getValue());
+                            if (keys == null) {
+                                keys = new java.util.HashSet<>();
+                                freshById.put(e.getValue(), keys);
+                            }
+                            keys.add(key);
+                        }
+                        for (java.util.Map.Entry<String,
+                                java.util.Set<String>> e
+                                : freshById.entrySet()) {
+                            String id = e.getKey();
+                            if (tracked.containsKey(id)) {
+                                // Patch/ext0 do mesmo titulo:
+                                // mesma notificacao, sem duplicar.
+                                keysById.get(id).addAll(
+                                        e.getValue());
+                                continue;
+                            }
+                            if (tracked.size() >= 3) continue;
+                            // Sem nome/categoria no param.sfo nao
+                            // e instalacao notificavel (interno/
+                            // residuo ou metadados ainda nao
+                            // escritos): adia alguns ciclos e,
+                            // se nunca ganhar nome, ignora de
+                            // vez (persistido).
+                            String[] meta = readTitleSfo(ftp, id);
+                            String metaName = meta[0];
+                            String metaCat = meta[1];
+                            if (metaName.isEmpty()
+                                    && metaCat.isEmpty()) {
+                                int defer = deferById.containsKey(
+                                        id) ? deferById.get(id)
+                                        + 1 : 1;
+                                deferById.put(id, defer);
+                                if (defer >= 10) {
+                                    ignoredIds.add(id);
+                                    baseline.addAll(
+                                            e.getValue());
+                                    saveWatcherSet(
+                                            "watcher_ignored_ids",
+                                            ignoredIds);
+                                    saveWatcherSet(
+                                            "watcher_baseline_keys",
+                                            baseline);
+                                    logAction("install",
+                                            "vigia: " + id
+                                                    + " sem nome/"
+                                                    + "categoria no "
+                                                    + "param.sfo, "
+                                                    + "ignorado");
+                                }
+                                continue;
+                            }
+                            deferById.remove(id);
+                            if (metaName.isEmpty()) {
+                                try {
+                                    String[] json =
+                                            readTitleJson(ftp, id);
+                                    if (!json[0].isEmpty()) {
+                                        metaName = json[0];
+                                    }
+                                } catch (Exception ignored) {}
+                            }
+                            String label = !metaName.isEmpty()
+                                    ? metaName
+                                    : libraryNameOrId(id);
+                            labelById.put(id, label);
+                            keysById.put(id,
+                                    new java.util.HashSet<>(
+                                            e.getValue()));
+                            TransferNotifier note =
+                                    new TransferNotifier(
+                                            MainActivity.this,
+                                            "notify_install",
+                                            "install",
+                                            getString(R.string
+                                                    .transfer_detected_title_named,
+                                                    label));
+                            note.start(getString(
+                                    R.string.transfer_detected,
+                                    label));
+                            notes.put(id, note);
+                            INSTALL_NOTES.put(id, note);
+                            publishInstallState(id, label, 0, 0,
+                                    coverForId(id));
+                            long now = System
+                                    .currentTimeMillis();
+                            tracked.put(id, new long[]{
+                                    -1, 0, now, now});
+                            logAction("install",
+                                    "instalacao detectada "
+                                            + "no console: "
+                                            + label + " (" + id
+                                            + ") " + e.getValue());
+                        }
+                        // Acompanha crescimento / estabilidade /
+                        // timeout sem crescimento (~10 min, incl.
+                        // tamanho 0/ilegivel): nunca fica preso.
                         java.util.Iterator<java.util.Map.Entry<
                                 String, long[]>> it =
                                 tracked.entrySet().iterator();
                         while (it.hasNext()) {
                             java.util.Map.Entry<String, long[]> e =
                                     it.next();
-                            String key = e.getKey();
-                            String id = key.substring(
-                                    key.lastIndexOf('/') + 1);
-                            if (!current.containsKey(key)) {
-                                TransferNotifier note =
-                                        notes.remove(key);
+                            String id = e.getKey();
+                            String label = labelById.containsKey(
+                                    id) ? labelById.get(id) : id;
+                            java.util.Set<String> keys =
+                                    keysById.get(id);
+                            boolean present = false;
+                            long size = 0;
+                            if (keys != null) {
+                                for (String key : keys) {
+                                    if (!current.containsKey(
+                                            key)) {
+                                        continue;
+                                    }
+                                    present = true;
+                                    try {
+                                        for (FtpClient.Entry entry
+                                                : ftp.listEntries(
+                                                        key)) {
+                                            if (!entry.directory
+                                                    && entry.size
+                                                            > 0) {
+                                                size += entry.size;
+                                            }
+                                        }
+                                    } catch (Exception ignored) {}
+                                }
+                            }
+                            TransferNotifier note = notes.get(id);
+                            if (!present) {
                                 if (note != null) {
                                     note.fail(getString(
                                             R.string
                                                     .transfer_detected_gone,
-                                            id));
+                                            label));
                                 }
                                 logAction("install",
                                         "titulo detectado sumiu: "
-                                                + key);
+                                                + label + " (" + id
+                                                + ")");
+                                if (keys != null) {
+                                    baseline.addAll(keys);
+                                    saveWatcherSet(
+                                            "watcher_baseline_keys",
+                                            baseline);
+                                }
+                                notes.remove(id);
+                                INSTALL_NOTES.remove(id);
+                                INSTALL_STATES.remove(id);
+                                notifyInstallUi();
+                                keysById.remove(id);
+                                labelById.remove(id);
                                 it.remove();
                                 continue;
                             }
-                            long size = 0;
-                            try {
-                                for (FtpClient.Entry entry : ftp
-                                        .listEntries(key)) {
-                                    if (!entry.directory
-                                            && entry.size > 0) {
-                                        size += entry.size;
-                                    }
+                            if (label.equalsIgnoreCase(id)) {
+                                String resolved =
+                                        libraryNameOrId(id);
+                                if (resolved.equalsIgnoreCase(
+                                        id)) {
+                                    try {
+                                        String[] m2 =
+                                                readTitleSfo(
+                                                        ftp, id);
+                                        if (!m2[0].isEmpty()) {
+                                            resolved = m2[0];
+                                        } else {
+                                            String[] j2 =
+                                                    readTitleJson(
+                                                            ftp, id);
+                                            if (!j2[0]
+                                                    .isEmpty()) {
+                                                resolved = j2[0];
+                                            }
+                                        }
+                                    } catch (Exception ignored) {}
                                 }
-                            } catch (Exception ignored) {}
+                                if (!resolved.equalsIgnoreCase(
+                                        id)) {
+                                    label = resolved;
+                                    labelById.put(id, label);
+                                    if (note != null) {
+                                        note.setTitle(getString(
+                                                R.string
+                                                .transfer_detected_title_named,
+                                                label));
+                                    }
+                                    logAction("install",
+                                            "nome resolvido "
+                                                    + "durante "
+                                                    + "instalacao: "
+                                                    + label
+                                                    + " (" + id
+                                                    + ")");
+                                }
+                            }
+                            publishInstallState(id, label,
+                                    Math.max(0, size), 1,
+                                    coverForId(id));
                             long[] state = e.getValue();
-                            TransferNotifier note = notes.get(key);
+                            long now = System
+                                    .currentTimeMillis();
                             if (size > 0 && size == state[0]) {
                                 state[1]++;
                             } else {
+                                if (size != state[0]) {
+                                    state[3] = now;
+                                }
                                 state[0] = size;
                                 state[1] = 0;
                                 if (note != null && size > 0) {
                                     note.indeterminate(getString(
                                             R.string
                                                     .transfer_detected_progress,
-                                            libraryNameOrId(id),
-                                            mb(size)));
+                                            label, mb(size)));
                                 }
                             }
-                            if (size > 0 && state[1] >= 3) {
-                                // Dedupe: se a sincronizacao da
-                                // biblioteca ja avisou este titulo,
-                                // nao repete; senao avisa aqui e
-                                // marca pra biblioteca nao repetir.
+                            boolean stabilized = size > 0
+                                    && state[1] >= 3;
+                            boolean timedOut = !stabilized
+                                    && now - state[3]
+                                            > noGrowthTimeoutMs;
+                            if (timedOut) {
+                                if (note != null) note.cancel();
+                                logAction("install",
+                                        "vigia: " + label + " ("
+                                                + id + ") sem "
+                                                + "crescimento por "
+                                                + "10 min, "
+                                                + "acompanhamento "
+                                                + "encerrado ("
+                                                + mb(Math.max(0,
+                                                        size))
+                                                + " observados)");
+                                if (keys != null) {
+                                    baseline.addAll(keys);
+                                    saveWatcherSet(
+                                            "watcher_baseline_keys",
+                                            baseline);
+                                }
+                                notes.remove(id);
+                                INSTALL_NOTES.remove(id);
+                                INSTALL_STATES.remove(id);
+                                notifyInstallUi();
+                                keysById.remove(id);
+                                labelById.remove(id);
+                                it.remove();
+                                continue;
+                            }
+                            if (stabilized) {
                                 if (note != null
                                         && KnownTitles
                                                 .recentlyNotified(
@@ -11418,18 +11856,29 @@ public class MainActivity extends Activity {
                                     note.finish(getString(
                                             R.string
                                                     .transfer_detected_done,
-                                            libraryNameOrId(id),
-                                            mb(size)));
+                                            label, mb(size)));
                                     KnownTitles.markNotified(
                                             MainActivity.this, id);
                                 }
-                                notes.remove(key);
-                                baseline.add(key);
+                                if (keys != null) {
+                                    baseline.addAll(keys);
+                                    saveWatcherSet(
+                                            "watcher_baseline_keys",
+                                            baseline);
+                                }
                                 logAction("install",
                                         "titulo detectado "
                                                 + "estabilizou: "
-                                                + key + " "
-                                                + mb(size));
+                                                + label + " (" + id
+                                                + ") " + mb(size));
+                                notes.remove(id);
+                                INSTALL_NOTES.remove(id);
+                                publishInstallState(id, label,
+                                        Math.max(0, size), 2,
+                                        coverForId(id));
+                                removeInstallStateLater(id);
+                                keysById.remove(id);
+                                labelById.remove(id);
                                 it.remove();
                                 runOnUiThread(new Runnable() {
                                     @Override public void run() {
@@ -14800,7 +15249,7 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         sb.append("## ").append(getString(R.string.diag_share_title))
                 .append("\n\n");
-        sb.append("- App: HEN Companion v0.18.3 (versionCode 33)\n");
+        sb.append("- App: HEN Companion v0.18.4 (versionCode 34)\n");
         sb.append("- ").append(getString(R.string.report_phone))
                 .append(": ").append(android.os.Build.MANUFACTURER)
                 .append(" ").append(android.os.Build.MODEL)
@@ -14941,6 +15390,48 @@ public class MainActivity extends Activity {
                         .format(new java.util.Date(at))) + "\n";
     }
 
+    /**
+     * Corpo da secao Biblioteca do relatorio: nunca so a data.
+     * Com diagnostico da leitura, ele vai junto do resumo; sem
+     * ele (processo reiniciado, leitura so do cache), resumo do
+     * que se sabe + motivo.
+     */
+    private String libraryReportBody(String libDiag) {
+        StringBuilder out = new StringBuilder();
+        out.append(reportReadingDate("library_reading_at_ms"));
+        int count = prefs.getInt("library_count", 0);
+        int known = KnownTitles.knownIds(this).size();
+        if (!allGames.isEmpty()) {
+            int games = 0, apps = 0;
+            for (GameTitle g : allGames) {
+                if (g.isApp) apps++; else games++;
+            }
+            out.append(getString(R.string.library_counts,
+                    games, apps)).append("\n");
+        } else if (count > 0) {
+            out.append(count).append(" titulo(s) na ultima "
+                    + "leitura/cache\n");
+        }
+        if (known > 0) {
+            out.append("base de titulos conhecidos: ")
+                    .append(known).append("\n");
+        }
+        out.append("sincronizacao automatica: ");
+        int syncMin = librarySyncMinutes();
+        out.append(syncMin == 0 ? "desligada"
+                : "a cada " + syncMin + " min").append("\n");
+        if (libDiag != null && !libDiag.trim().isEmpty()) {
+            out.append(libDiag.trim());
+        } else {
+            out.append(count > 0 || known > 0
+                    ? "(sem diagnostico de leitura completa "
+                            + "nesta sessao; resumo do cache/base)"
+                    : "(biblioteca ainda nao lida nesta "
+                            + "instalacao)");
+        }
+        return out.toString();
+    }
+
     private String buildTechnicalReport() {
         StringBuilder sb = new StringBuilder();
         sb.append(buildDiagnosticText());
@@ -14977,8 +15468,7 @@ public class MainActivity extends Activity {
         }
         appendReportSection(sb, getString(
                 R.string.report_section_library),
-                sanitizeReport(reportReadingDate("library_reading_at_ms")
-                        + libDiag));
+                sanitizeReport(libraryReportBody(libDiag)));
         String troDiag = trophyDiagView == null ? ""
                 : trophyDiagView.getText().toString();
         if (!troDiag.trim().isEmpty()) {

@@ -686,6 +686,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="transfer_saves_done">Save backup done: %1$d file(s), %2$s.</string>
     <string name="transfer_saves_failed">Save backup failed: %1$s</string>
     <string name="transfer_detected_title">Install detected on the PS4</string>
+    <string name="transfer_detected_title_named">%1$s — install detected on the PS4</string>
     <string name="transfer_detected">New title %1$s appearing on the console. Tracking by observed on-disk size (estimate, no official %%).</string>
     <string name="transfer_detected_progress">%1$s · %2$s observed on the PS4 disk (estimate)</string>
     <string name="transfer_detected_done">%1$s stopped growing (%2$s observed). Check the app library and the TV.</string>
@@ -723,4 +724,9 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="settings_library_sync_hint">Library only (light): looks for newly installed titles on the PS4 and notifies with name and cover. Does not scan captures, mods or trophies. Applies with the app open and in background mode, if enabled.</string>
     <string name="settings_library_sync_off">Off</string>
     <string name="settings_library_sync_min">Every %1$d min</string>
+    <string name="home_installing_section">Installing on the PS4</string>
+    <string name="home_install_detected">Detected — tracking the install</string>
+    <string name="home_install_tracking">Installing — tracking by on-disk size</string>
+    <string name="home_install_done">Done — now in your library</string>
+    <string name="home_install_observed">%1$s observed</string>
 </resources>

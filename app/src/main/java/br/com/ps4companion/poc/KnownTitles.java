@@ -44,6 +44,19 @@ public final class KnownTitles {
 
     private KnownTitles() {}
 
+    /**
+     * Titulo interno/do sistema, nunca e instalacao do usuario:
+     * CUSA00001 (placeholder interno que vive em /user/patch sem
+     * estar na biblioteca) e a familia NPXS (shell do sistema).
+     * Nunca notifica, nunca entra na base de conhecidos.
+     */
+    public static boolean isInternalTitle(String id) {
+        if (id == null) return true;
+        String u = id.trim().toUpperCase();
+        return u.isEmpty() || u.equals("CUSA00001")
+                || u.equals("CUSA00000") || u.startsWith("NPXS");
+    }
+
     public static final int KIND_UNKNOWN = 0;
     public static final int KIND_GAME = 1;
     public static final int KIND_APP = 2;
@@ -274,6 +287,7 @@ public final class KnownTitles {
                                     "[A-Z]{4}[0-9]{5}")) {
                         String id = parts[0].trim()
                                 .toUpperCase();
+                        if (isInternalTitle(id)) continue;
                         ids.add(id);
                         // Versao do cache (coluna 5): base
                         // silenciosa p/ detectar patch depois.
@@ -397,7 +411,8 @@ public final class KnownTitles {
             Set<String> currentIds = new HashSet<>();
             Map<String, Entry> byId = new HashMap<>();
             for (Entry e : current) {
-                if (!e.id.isEmpty()) {
+                if (!e.id.isEmpty()
+                        && !isInternalTitle(e.id)) {
                     currentIds.add(e.id);
                     if (!byId.containsKey(e.id)) {
                         byId.put(e.id, e);
@@ -432,9 +447,22 @@ public final class KnownTitles {
             List<Entry> changed = new ArrayList<>();
             Map<String, String> changedFrom =
                     new HashMap<>();
+            java.util.Set<String> deferred =
+                    new java.util.HashSet<>();
             for (Entry e : byId.values()) {
                 if (!known.contains(e.id)) {
-                    fresh.add(e);
+                    // Sem nome do param.sfo (vazio ou o proprio
+                    // ID): pode ser pasta interna/residuo ou
+                    // instalacao ainda sem metadados. Nao
+                    // notifica e nao entra na base agora; se
+                    // ganhar nome numa proxima leitura, avisa
+                    // como novo entao.
+                    if (e.name.isEmpty()
+                            || e.name.equalsIgnoreCase(e.id)) {
+                        deferred.add(e.id);
+                    } else {
+                        fresh.add(e);
+                    }
                 } else {
                     String oldVer = knownVer.get(e.id);
                     if (oldVer != null && !oldVer.isEmpty()
@@ -455,10 +483,19 @@ public final class KnownTitles {
                     versions.put(e.id, e.version);
                 }
             }
+            if (!deferred.isEmpty()) {
+                ActionLog.record(context, "library",
+                        "titulos sem nome do param.sfo "
+                                + "ignorados por ora: "
+                                + join(new ArrayList<>(deferred)));
+                currentIds.removeAll(deferred);
+            }
             if (authoritative) {
                 List<String> removed = new ArrayList<>();
                 for (String id : known) {
-                    if (!currentIds.contains(id)) {
+                    if (!currentIds.contains(id)
+                            && !deferred.contains(id)
+                            && !isInternalTitle(id)) {
                         removed.add(id);
                         versions.remove(id);
                     }
@@ -468,13 +505,21 @@ public final class KnownTitles {
                             "titulos removidos da biblioteca: "
                                     + join(removed));
                 }
-                save(context, currentIds, versions);
+                Set<String> kept = new HashSet<>(currentIds);
+                for (String id : deferred) {
+                    if (known.contains(id)) kept.add(id);
+                }
+                save(context, kept, versions);
             } else {
                 Set<String> merged = new HashSet<>(known);
                 merged.addAll(currentIds);
                 save(context, merged, versions);
             }
             if (!changed.isEmpty()) {
+                for (Entry e : changed) {
+                    MainActivity.onLibraryTitleConfirmed(
+                            e.id, e.label(), e.cover);
+                }
                 notifyChanged(context, changed, changedFrom);
             }
             if (fresh.isEmpty()) return changed.size();
@@ -489,7 +534,11 @@ public final class KnownTitles {
                     toNotify.add(e);
                 }
             }
-            for (Entry e : fresh) markNotified(context, e.id);
+            for (Entry e : fresh) {
+                markNotified(context, e.id);
+                MainActivity.onLibraryTitleConfirmed(
+                        e.id, e.label(), e.cover);
+            }
             if (!toNotify.isEmpty()) {
                 notifyFresh(context, toNotify);
             }

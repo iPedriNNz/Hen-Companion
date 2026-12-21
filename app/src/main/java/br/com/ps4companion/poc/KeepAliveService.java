@@ -347,6 +347,8 @@ public class KeepAliveService extends Service {
                     try {
                         for (String name : ftp.listNames(root)) {
                             if (name.matches("[A-Z]{4}[0-9]{5}")
+                                    && !KnownTitles
+                                            .isInternalTitle(name)
                                     && !patchRoots
                                             .containsKey(name)) {
                                 patchRoots.put(name, root);
@@ -363,6 +365,8 @@ public class KeepAliveService extends Service {
                     try {
                         for (String name : ftp.listNames(root)) {
                             if (!name.matches("[A-Z]{4}[0-9]{5}")
+                                    || KnownTitles
+                                            .isInternalTitle(name)
                                     || !seen.add(name)) {
                                 continue;
                             }

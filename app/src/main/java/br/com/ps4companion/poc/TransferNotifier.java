@@ -160,6 +160,14 @@ public class TransferNotifier {
         post(b);
     }
 
+    /** Atualiza o titulo (nome resolvido durante a instalacao). */
+    public void setTitle(String newTitle) {
+        if (newTitle != null && !newTitle.isEmpty()) {
+            title = newTitle;
+            lastPostMs = 0;
+        }
+    }
+
     /** Texto livre em andamento (ex.: instalando no PS4). */
     public void indeterminate(String body) {
         if (finished) return;
@@ -205,6 +213,61 @@ public class TransferNotifier {
                 .setOngoing(false)
                 .setAutoCancel(true);
         post(b);
+    }
+
+    /**
+     * Limpa notificacoes de progresso travadas de sessao/versao
+     * anterior (ex.: vigia da v0.18.3 preso no CUSA00001 apos
+     * atualizar o app). Na primeira abertura de uma versao nova,
+     * cancela todo progresso ativo do canal de transferencias;
+     * na mesma versao, so o que esta postado ha mais de 15 min
+     * (transferencia viva se reposta sozinha no proximo update).
+     */
+    public static void cancelStaleProgress(Context context) {
+        try {
+            Context app = context.getApplicationContext();
+            NotificationManager nm = (NotificationManager)
+                    app.getSystemService(
+                            Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            SharedPreferences prefs =
+                    app.getSharedPreferences("ps4_companion",
+                            Context.MODE_PRIVATE);
+            int versionCode = 0;
+            try {
+                versionCode = app.getPackageManager()
+                        .getPackageInfo(app.getPackageName(), 0)
+                        .versionCode;
+            } catch (Exception ignored) {}
+            int seen = prefs.getInt(
+                    "notifier_version_code", -1);
+            boolean newVersion = seen != versionCode;
+            long cutoff = System.currentTimeMillis()
+                    - 15L * 60 * 1000;
+            int cancelled = 0;
+            for (android.service.notification
+                    .StatusBarNotification sbn
+                    : nm.getActiveNotifications()) {
+                Notification n = sbn.getNotification();
+                if (n == null || !CHANNEL_PROGRESS.equals(
+                        n.getChannelId())) {
+                    continue;
+                }
+                if (newVersion
+                        || sbn.getPostTime() < cutoff) {
+                    nm.cancel(sbn.getId());
+                    cancelled++;
+                }
+            }
+            prefs.edit().putInt("notifier_version_code",
+                    versionCode).apply();
+            if (cancelled > 0) {
+                ActionLog.record(app, "notify",
+                        "progresso travado de sessao anterior "
+                                + "cancelado: " + cancelled
+                                + " notificacao(oes)");
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** Some sem concluir (ex.: fallback trocou de caminho). */

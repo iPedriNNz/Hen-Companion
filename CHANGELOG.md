@@ -1,5 +1,39 @@
 # Changelog / Relatório de atualização
 
+## v0.18.4 — 2026-12-21
+
+PT: correção urgente do vigia de instalação. Payload 0.5.4 sem
+mudança, instala por cima da v0.18.3.
+
+- Título interno do sistema (CUSA00001, família NPXS) não é mais
+  tratado como instalação nova; base/ignorados do vigia
+  persistidos entre reconexões e atualizações — nada é
+  re-detectado. Primeira varredura de cada raiz semeia as pastas
+  existentes em silêncio.
+- Uma notificação por título (app+patch+ext0), com o **nome** do
+  jogo/app (param.sfo/param.json/biblioteca; código só se o nome
+  for desconhecido, e atualiza quando o nome aparece). Pasta sem
+  nome/categoria não notifica.
+- Timeout de ~10 min sem crescimento cancela o progresso;
+  notificações travadas de versão anterior são limpas ao abrir.
+- Biblioteca confirmou o título instalado → notificação de
+  progresso cancelada na hora, sem duplicar o aviso de novo
+  jogo/app.
+- Card **"Instalando no PS4"** na Home: capa, nome, tamanho
+  observado e estado (detectado/instalando/concluído) ao vivo.
+- Relatório técnico: seção Biblioteca com resumo/motivo e
+  diagnóstico persistido.
+
+EN: urgent install-watcher fix. Payload 0.5.4 unchanged, installs
+over v0.18.3. Internal system titles (CUSA00001/NPXS) are no
+longer treated as new installs; watcher baseline/ignored list
+persist across reconnects/updates; one notification per title
+with its name; ~10 min no-growth timeout; stuck-progress cleanup
+on update; library confirmation cancels the progress
+notification immediately; live "Installing on the PS4" Home card
+(cover, name, observed size, state); Library section of the
+technical report fixed.
+
 ## v0.18.3 — 2026-12-21
 
 PT: sincronização automática da biblioteca com notificação de

@@ -686,6 +686,7 @@ O diagnóstico abaixo mostra os caminhos tentados — manda um print dele se con
     <string name="transfer_saves_done">Backup de saves pronto: %1$d arquivo(s), %2$s.</string>
     <string name="transfer_saves_failed">Backup de saves falhou: %1$s</string>
     <string name="transfer_detected_title">Instalação detectada no PS4</string>
+    <string name="transfer_detected_title_named">%1$s — instalação detectada no PS4</string>
     <string name="transfer_detected">Novo título %1$s aparecendo no console. Acompanhando pelo tamanho observado no disco (estimativa, sem %% oficial).</string>
     <string name="transfer_detected_progress">%1$s · %2$s observados no disco do PS4 (estimativa)</string>
     <string name="transfer_detected_done">%1$s parou de crescer (%2$s observados). Confira na biblioteca do app e na TV.</string>
@@ -723,4 +724,9 @@ O diagnóstico abaixo mostra os caminhos tentados — manda um print dele se con
     <string name="settings_library_sync_hint">Só a biblioteca (leve): procura título novo instalado no PS4 e avisa com nome e capa. Não varre capturas, mods nem troféus. Vale com o app aberto e no segundo plano, se ligado.</string>
     <string name="settings_library_sync_off">Desligado</string>
     <string name="settings_library_sync_min">A cada %1$d min</string>
+    <string name="home_installing_section">Instalando no PS4</string>
+    <string name="home_install_detected">Detectado — acompanhando a instalação</string>
+    <string name="home_install_tracking">Instalando — acompanhando pelo tamanho no disco</string>
+    <string name="home_install_done">Concluído — já aparece na biblioteca</string>
+    <string name="home_install_observed">%1$s observados</string>
 </resources>

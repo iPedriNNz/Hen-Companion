@@ -25,9 +25,13 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**State described in this README: v0.18.0** (versionCode 30,
-payload 0.5.4) — the version in which launching and switching
-games from the phone were validated on a real console.
+**State described in this README: v0.18.1** (versionCode 31,
+payload 0.5.4, payload unchanged). Launching and switching games
+from the phone were validated on a real console in v0.18.0;
+v0.18.1 brings defensive fixes for the two known bugs below
+(**awaiting retest** on the reporters' firmwares), an optional
+keep-in-background mode (off by default) and update checking
+against the official GitHub release. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Download
 
@@ -309,21 +313,21 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 |---|---|---|
 | 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | 🟢 **Tested** on a real console (app v0.18.0 + payload up to 0.5.4; launching and switching games from the phone validated) |
 | 13.02 | GoldHEN v2.4b18.2 | 🟢 **Community-tested** (PS4 Slim; all features working, user report on 2026-12-19) |
-| 12.50 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the app closing when selecting a `.pkg` to transfer (PS4 Slim; see known bugs below); awaiting confirmation and a technical report |
-| 9.00 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the captures screen staying on loading (see known bugs below); awaiting confirmation from other 9.00 users |
+| 12.50 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the app closing when selecting a `.pkg` to transfer (PS4 Slim; see known bugs below); fix attempted in v0.18.1, **awaiting retest** by the reporter |
+| 9.00 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the captures screen staying on loading (see known bugs below); fix attempted in v0.18.1, **awaiting retest** on 9.00 |
 | 13.52 | nexHEN | 🟡 Likely (same FTP 2121/BinLoader 9090/RPI 12800 ports), **not tested** |
 | Others | GoldHEN/nexHEN/others | 🔴 Experimental; unknown banners go into the shareable diagnostic |
 | PS5 | etaHEN | ⚪ Future, only after the PS4 is solid |
 
 **🟢 Tested:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · home Wi-Fi. **By the community:** PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (all features working).
 
-**🟡/🔴 Pending community tests:** other firmwares (including 9.00 and 12.50 confirmation) · nexHEN · PS4 Pro · other phones and Android versions · other GoldHEN versions.
+**🟡/🔴 Pending community tests:** other firmwares (including v0.18.1 retest on 9.00 and 12.50) · nexHEN · PS4 Pro · other phones and Android versions · other GoldHEN versions.
 
-**🐛 Known bugs (awaiting confirmation):**
+**🐛 Known bugs (fix attempted in v0.18.1, awaiting retest):**
 
-- **Firmware 9.00 — captures screen stuck on loading:** 1 user report (2026-12-19) that the gallery stays loading when connected. Not yet **confirmed** by other 9.00 users nor reproduced by the maintainer. If you are on 9.00, tell us in an [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) with the app's technical report — that confirmation is what is missing to investigate and fix it.
+- **Firmware 9.00 — captures screen stuck on loading:** 1 user report (2026-12-19) that the gallery stays loading when connected, with no technical report. v0.18.1 closes the infinite-loading paths (time caps, partial list, visible error with retry), but this is **not yet confirmed** on 9.00 — **awaiting retest**. If you are on 9.00, try v0.18.1 and tell us in an [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) with the app's technical report.
 
-- **Firmware 12.50 — app closes when selecting a `.pkg`:** 1 user report (2026-12-20, PS4 Slim) that the app froze/closed as soon as a `.pkg` was selected for transfer. Not yet **confirmed** by other 12.50 users nor reproduced by the maintainer. If it happens to you, tell us in an [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) with the app's technical report.
+- **Firmware 12.50 — app closes when selecting a `.pkg`:** 1 user report (2026-12-20, PS4 Slim, GoldHEN v2.4b19, Poco F5/Android 15 — [issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1), with a full technical report) that the app closed when selecting a `.pkg` for transfer. v0.18.1 hardens the crash paths when picking/sending the file (visible error + log instead of closing), but this is **not yet confirmed** on the reporter's device — **awaiting retest**. If it happens to you, tell us in an [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) with the app's technical report.
 
 Tested on any of these? Tell us in a [compatibility issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — that is how an item moves from pending to tested, no guessing.
 
@@ -607,13 +611,14 @@ public API, and per-core CPU too, for now. Agreed order: finish
 game launching and installation, publish, then RAM/CPU as the
 cherry on top.
 
-### Future updates via GitHub releases, only on tap
+### Updates via GitHub releases, only on tap
 
-Once the project is published, the agreed update flow is: check
-the latest release on the official GitHub, compare the version,
-download the APK, verify the file, and ask to install over the top
-(same signature, no data loss) — **never without the user tapping
-update**, and only from the official repository.
+Since v0.18.1: the app checks the latest release on the official
+GitHub (once on open, plus a button under More), compares the
+version, downloads the APK only from the official release,
+verifies size and SHA-256, and offers to install over the top
+(same signature, no data loss) — **never without the user
+tapping update**.
 
 ### PS5 only after the PS4 is solid
 
@@ -631,13 +636,11 @@ No date promises — in the project's priority order:
 2. 🌡️ **Temperature in °C/°F**, user's choice.
 3. 📊 **Optional RAM/CPU** (off by default, real readings only)
    and an About tab linking to the project.
-4. 🔄 **Update notice** from the official GitHub release, always
-   with manual installation by the user.
-5. 🗑️ **Remote game uninstall** — near the very end, with
+4. 🗑️ **Remote game uninstall** — near the very end, with
    reinforced confirmations.
-6. 🌐 **Connect from outside home via VPN** on the home network
+5. 🌐 **Connect from outside home via VPN** on the home network
    — last, and never exposing the console to the internet.
-7. ⚪ **Experimental PS5 (etaHEN)** — only after the PS4 is solid.
+6. ⚪ **Experimental PS5 (etaHEN)** — only after the PS4 is solid.
 
 ## Tested it on your console? Found a bug?
 
@@ -650,13 +653,15 @@ The official project does not accept pull requests or commits from third parties
 
 ## App permissions and why
 
-Only four, all tied to working on your network:
+All tied to working on your network and to options you enable yourself:
 
 | Permission | Why |
 |---|---|
 | Internet | Talk to the PS4 on the local network (FTP, remote installer, payload) and measure the phone's internet speed when you tap Measure. There is no project server: nothing leaves your home beyond that test you trigger yourself. |
 | Network / Wi-Fi state | Know whether the phone is on Wi-Fi and find the console on the local network. |
 | Notifications | Game launched/switched, installation, and overheating alerts — on by default, switchable in the app settings. |
+| Background (foreground service) | Only if you enable "keep in background" in settings (**off by default**): a visible notification with a Turn off button while the app monitors game/temperature. Turn it off and it stops. |
+| Install packages | Only requested, with an explanation, when you tap to install an update downloaded from the official GitHub release. The Android installer does the final confirmation; nothing installs by itself. |
 
 No account, no tracking, no ads. The optional payload only runs with your explicit, per-version consent.
 

@@ -460,7 +460,13 @@ public class FtpClient implements Closeable {
             while ((n = in.read(buf)) != -1) {
                 out.write(buf, 0, n);
                 sent += n;
-                if (progress != null) progress.onProgress(sent, totalBytes);
+                if (progress != null) {
+                    try {
+                        progress.onProgress(sent, totalBytes);
+                    } catch (Exception ignored) {
+                        // UI de progresso nunca derruba o envio.
+                    }
+                }
             }
             out.flush();
         } finally {

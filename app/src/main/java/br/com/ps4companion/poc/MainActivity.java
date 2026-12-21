@@ -348,6 +348,8 @@ public class MainActivity extends Activity {
     private volatile boolean capturesScanning = false;
     private volatile boolean capturesDialogOpen = false;
     private volatile int capturesGeneration = 0;
+    private volatile long capturesScanStartedMs = 0;
+    private volatile String capturesLastError = "";
     private String capturesListDiagText = "";
     private String capturesThumbDiagText = "";
     private Dialog capturesDialog;
@@ -523,6 +525,18 @@ public class MainActivity extends Activity {
                 ? savedInstanceState.getInt("current_page", 0) : 0;
         showPage(Math.max(0, Math.min(startPage, pages.size() - 1)));
         refreshProfileHeader();
+        // Segundo plano opcional (desligado por padrao): so
+        // retoma se o usuario ligou nas Configuracoes.
+        if (prefs.getBoolean("keep_alive_background", false)) {
+            KeepAliveService.start(this);
+        }
+        // Atualizacao: confere 1x ao abrir (sem nag: versao
+        // dispensada nao volta; botao manual em Mais).
+        pageHost.postDelayed(new Runnable() {
+            @Override public void run() {
+                checkForUpdate(false);
+            }
+        }, 4000);
         verifyPayloadNow();
         loadCachedLibrary();
         updateLibraryControls();
@@ -1552,13 +1566,22 @@ public class MainActivity extends Activity {
      *  serve a galeria aberta, entao nao espera a galeria
      *  fechar (seria deadlock); espera o usuario largar
      *  video/transferencia/instalacao/velocidade. */
-    private void waitCapturesScanIdle() {
+    /** Espera com teto (45 s): sem teto, uma flag de
+     *  transferencia presa deixava a galeria em "carregando"
+     *  para sempre (relato no firmware 9.00). False = estourou;
+     *  quem chama encerra a varredura com erro visivel. */
+    private boolean waitCapturesScanIdle() {
+        long deadline = System.currentTimeMillis() + 45000;
         while (connected && (videoStreamActive
                 || captureTransferActive || installTransferActive
                 || speedRunning)) {
+            if (System.currentTimeMillis() > deadline) {
+                return false;
+            }
             try { Thread.sleep(700); }
-            catch (InterruptedException e) { return; }
+            catch (InterruptedException e) { return false; }
         }
+        return true;
     }
 
     /** Espera com teto: fila nunca fica em "atualizando"
@@ -4263,8 +4286,34 @@ public class MainActivity extends Activity {
             return;
         }
         if (!background) showCapturesDialog();
-        if (capturesScanning) return;
+        if (capturesScanning) {
+            // Ja ha varredura rodando (ex.: a de segundo plano):
+            // mostra o estado real em vez de fingir um novo
+            // carregamento; o watchdog abaixo avisa se demorar.
+            refreshCapturesStatus();
+            return;
+        }
         capturesScanning = true;
+        capturesScanStartedMs = System.currentTimeMillis();
+        capturesLastError = "";
+        final long scanStartedAt = capturesScanStartedMs;
+        // Watchdog: passou de 90 s, a tela diz que esta demorando
+        // (FTP lento/firmware antigo) em vez de spinner eterno
+        // sem explicacao. Nao mata a varredura: ela tem deadline
+        // proprio e termina com lista ou erro visivel.
+        payloadHandler.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (capturesScanning
+                        && capturesScanStartedMs == scanStartedAt) {
+                    capturesStageText = getString(
+                            R.string.captures_slow);
+                    refreshCapturesStatus();
+                    logAction("captures",
+                            "varredura demorando (>90 s); "
+                                    + "FTP lento ou muitas pastas");
+                }
+            }
+        }, 90000);
         capturesBackground = background;
         // Contagem unica: a tela mostra SO o total ja aplicado
         // (cache) e um status sem numero; a lista nova entra de
@@ -4276,7 +4325,12 @@ public class MainActivity extends Activity {
         }
         Runnable scanTask = new Runnable() {
             @Override public void run() {
-                if (background) waitCapturesScanIdle();
+                // Deadline da varredura inteira: em firmware/FTP
+                // lento cada LIST inexistente pode custar o
+                // timeout de leitura (15 s) e dezenas de raizes
+                // variantes viravam minutos de "carregando".
+                final long scanDeadline = System.currentTimeMillis()
+                        + (background ? 150000 : 100000);
                 final List<Capture> found = new ArrayList<>();
                 final List<Capture> thumbOnly = new ArrayList<>();
                 final StringBuilder diag = new StringBuilder();
@@ -4285,6 +4339,10 @@ public class MainActivity extends Activity {
                 final boolean[] scanFailed = {false};
                 FtpClient ftp = new FtpClient(MainActivity.this, ip, 2121);
                 try {
+                    if (background && !waitCapturesScanIdle()) {
+                        throw new java.io.IOException(
+                                getString(R.string.captures_busy_timeout));
+                    }
                     ftp.connect();
                     List<String> users = new ArrayList<>();
                     try {
@@ -4357,6 +4415,14 @@ public class MainActivity extends Activity {
                     int scanErrors = 0;
                     int officialErrors = 0;
                     for (int ri = 0; ri < roots.size(); ri++) {
+                        if (System.currentTimeMillis()
+                                > scanDeadline) {
+                            diag.append("deadline da varredura"
+                                    + " atingido; lista parcial"
+                                    + " aplicada\n");
+                            scanFailed[0] = true;
+                            break;
+                        }
                         String root = roots.get(ri);
                         capturesStageText = getString(
                                 R.string.captures_stage_list,
@@ -4418,6 +4484,14 @@ public class MainActivity extends Activity {
                     }
                     if (found.isEmpty()) {
                         for (String root : variantRoots) {
+                            if (System.currentTimeMillis()
+                                    > scanDeadline) {
+                                diag.append("deadline nas raizes"
+                                        + " variantes; encerrando"
+                                        + " com erro visivel\n");
+                                scanFailed[0] = true;
+                                break;
+                            }
                             int[] stats = new int[4];
                             int before = found.size();
                             collectCaptures(ftp, root, found,
@@ -4485,13 +4559,19 @@ public class MainActivity extends Activity {
                             .append(String.format(Locale.US, "%.1f",
                                     listMs / 1000.0))
                             .append(" s\n");
-                } catch (Exception e) {
-                    // Timeout/queda de FTP: leitura INCOMPLETA.
-                    // Nunca pode apagar o cache bom anterior.
+                } catch (Throwable e) {
+                    // Timeout/queda de FTP (ou erro inesperado):
+                    // leitura INCOMPLETA, nunca apaga o cache bom
+                    // e nunca derruba o app. Estado de erro
+                    // visivel com botao Atualizar (retry).
                     scanFailed[0] = true;
-                    diag.append(shortError(e)).append('\n');
+                    String msg = e instanceof Exception
+                            ? shortError((Exception) e)
+                            : e.getClass().getSimpleName();
+                    capturesLastError = msg;
+                    diag.append(msg).append('\n');
                     ErrorLog.record(MainActivity.this, "captures",
-                            shortError(e));
+                            msg);
                 } finally {
                     ftp.close();
                     capturesScanning = false;
@@ -4502,6 +4582,11 @@ public class MainActivity extends Activity {
                 final String listDiag = diag.toString().trim();
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
+                        if (scanFailed[0]
+                                && capturesLastError.isEmpty()) {
+                            capturesLastError = getString(
+                                    R.string.captures_partial);
+                        }
                         if (scanFailed[0] || errorsFinal > 0
                                 || (found.isEmpty()
                                         && !capturesCache.isEmpty())) {
@@ -4617,7 +4702,7 @@ public class MainActivity extends Activity {
         List<FtpClient.Entry> entries;
         try {
             entries = ftp.listEntries(dir);
-        } catch (Exception e) {
+        } catch (Throwable e) {
             stats[2]++;
             return; // raiz inexistente entra no diagnóstico como 0
         }
@@ -5128,9 +5213,11 @@ public class MainActivity extends Activity {
     }
 
     private void waitThumbsIdle() {
+        long deadline = System.currentTimeMillis() + 60000;
         while (connected && (videoStreamActive
                 || captureTransferActive || installTransferActive
                 || speedRunning || capturesScanning)) {
+            if (System.currentTimeMillis() > deadline) return;
             try { Thread.sleep(700); }
             catch (InterruptedException e) { return; }
         }
@@ -5200,6 +5287,7 @@ public class MainActivity extends Activity {
             }
         }
         if (capturesStatusView != null) {
+            capturesStatusView.setTextColor(MUTED);
             if (capturesScanning) {
                 capturesStatusView.setVisibility(View.VISIBLE);
                 capturesStatusView.setText(
@@ -5215,6 +5303,14 @@ public class MainActivity extends Activity {
                         R.string.captures_loading_thumbs,
                         thumbsLoadedCount + thumbsFailedCount,
                         capturesCache.size()));
+            } else if (!capturesLastError.isEmpty()) {
+                // Erro visivel + retry (botao Atualizar abaixo),
+                // nunca spinner eterno sem explicacao.
+                capturesStatusView.setVisibility(View.VISIBLE);
+                capturesStatusView.setTextColor(RED);
+                capturesStatusView.setText(getString(
+                        R.string.captures_error_retry,
+                        capturesLastError));
             } else if (capturesCache.isEmpty()) {
                 capturesStatusView.setVisibility(View.VISIBLE);
                 capturesStatusView.setText(
@@ -9512,6 +9608,12 @@ public class MainActivity extends Activity {
                 new Runnable() {
                     @Override public void run() { showSettingsDialog(); }
                 }));
+        card2.addView(moreButton(getString(R.string.update_check),
+                new Runnable() {
+                    @Override public void run() {
+                        checkForUpdate(true);
+                    }
+                }));
         content.addView(card2);
         payloadStatusView2 = text("", 12, MUTED, false);
         payloadStatusView2.setPadding(dp(4), dp(14), dp(4), 0);
@@ -9533,6 +9635,420 @@ public class MainActivity extends Activity {
             @Override public void onClick(View v) { action.run(); }
         });
         return b;
+    }
+
+
+    // ------------------------------------------------ Atualizacao (GitHub)
+    // So release oficial iPedriNNz/Hen-Companion, so por toque
+    // do usuario para baixar/instalar; nunca instala sozinho.
+
+    private volatile boolean updateChecking = false;
+    private volatile boolean updateDownloading = false;
+
+    private String installedVersionName() {
+        try {
+            return getPackageManager().getPackageInfo(
+                    getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "0.18.1";
+        }
+    }
+
+    private static int[] parseVersion(String v) {
+        if (v == null) return new int[]{0, 0, 0};
+        String s = v.trim().toLowerCase(Locale.US);
+        if (s.startsWith("v")) s = s.substring(1);
+        int cut = s.length();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!(Character.isDigit(c) || c == '.')) {
+                cut = i;
+                break;
+            }
+        }
+        s = s.substring(0, cut);
+        String[] parts = s.split("\\.");
+        int[] out = new int[]{0, 0, 0};
+        for (int i = 0; i < Math.min(3, parts.length); i++) {
+            try { out[i] = Integer.parseInt(parts[i]); }
+            catch (Exception ignored) {}
+        }
+        return out;
+    }
+
+    private static int compareVersions(String a, String b) {
+        int[] va = parseVersion(a);
+        int[] vb = parseVersion(b);
+        for (int i = 0; i < 3; i++) {
+            if (va[i] != vb[i]) return va[i] - vb[i];
+        }
+        return 0;
+    }
+
+    private void checkForUpdate(final boolean manual) {
+        if (updateChecking) {
+            if (manual) toast(getString(R.string.update_checking));
+            return;
+        }
+        updateChecking = true;
+        if (manual) toast(getString(R.string.update_checking));
+        executor.execute(new Runnable() {
+            @Override public void run() {
+                String tag = "";
+                String assetName = "";
+                String assetUrl = "";
+                long assetSize = -1;
+                String assetDigest = "";
+                String error = null;
+                java.net.HttpURLConnection conn = null;
+                try {
+                    java.net.URL url = new java.net.URL(
+                            "https://api.github.com/repos/"
+                                    + "iPedriNNz/Hen-Companion"
+                                    + "/releases/latest");
+                    conn = (java.net.HttpURLConnection)
+                            url.openConnection();
+                    conn.setConnectTimeout(8000);
+                    conn.setReadTimeout(8000);
+                    conn.setRequestProperty("Accept",
+                            "application/vnd.github+json");
+                    conn.setRequestProperty("User-Agent",
+                            "HEN-Companion-Android");
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        throw new java.io.IOException(
+                                "GitHub HTTP " + code);
+                    }
+                    String body = new String(readAll(
+                            conn.getInputStream()),
+                            StandardCharsets.UTF_8);
+                    org.json.JSONObject json =
+                            new org.json.JSONObject(body);
+                    tag = json.optString("tag_name", "");
+                    org.json.JSONArray assets =
+                            json.optJSONArray("assets");
+                    if (assets != null) {
+                        for (int i = 0; i < assets.length(); i++) {
+                            org.json.JSONObject a =
+                                    assets.optJSONObject(i);
+                            if (a == null) continue;
+                            String name = a.optString("name", "");
+                            String dl = a.optString(
+                                    "browser_download_url", "");
+                            // So asset .apk da release oficial.
+                            if (name.toLowerCase(Locale.US)
+                                            .endsWith(".apk")
+                                    && dl.startsWith(
+                                            "https://github.com/"
+                                            + "iPedriNNz/"
+                                            + "Hen-Companion/"
+                                            + "releases/download/")) {
+                                assetName = name;
+                                assetUrl = dl;
+                                assetSize = a.optLong("size", -1);
+                                assetDigest = a.optString(
+                                        "digest", "");
+                                break;
+                            }
+                        }
+                    }
+                    if (tag.isEmpty()) {
+                        throw new java.io.IOException(
+                                "release sem tag");
+                    }
+                } catch (Throwable e) {
+                    error = e instanceof Exception
+                            ? shortError((Exception) e)
+                            : e.getClass().getSimpleName();
+                } finally {
+                    if (conn != null) conn.disconnect();
+                    updateChecking = false;
+                }
+                final String fTag = tag;
+                final String fName = assetName;
+                final String fUrl = assetUrl;
+                final long fSize = assetSize;
+                final String fDigest = assetDigest;
+                final String fError = error;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        onUpdateCheckResult(manual, fTag, fName,
+                                fUrl, fSize, fDigest, fError);
+                    }
+                });
+            }
+        });
+    }
+
+    private void onUpdateCheckResult(boolean manual, String tag,
+            final String assetName, final String assetUrl,
+            final long assetSize, final String assetDigest,
+            String error) {
+        String installed = installedVersionName();
+        if (error != null) {
+            logAction("update",
+                    "checagem falhou: " + error);
+            ErrorLog.record(this, "update", error);
+            if (manual) {
+                toast(getString(R.string.update_failed, error));
+            }
+            return;
+        }
+        int cmp = compareVersions(tag, installed);
+        logAction("update", "release oficial " + tag
+                + " · instalada " + installed
+                + (cmp > 0 ? " · atualizacao disponivel"
+                        : " · em dia"));
+        if (cmp <= 0) {
+            if (manual) {
+                toast(getString(R.string.update_uptodate,
+                        installed));
+            }
+            return;
+        }
+        if (!manual && tag.equals(prefs.getString(
+                "update_dismissed_tag", ""))) {
+            return; // dispensada: sem nag
+        }
+        LinearLayout box = column();
+        box.addView(text(getString(R.string.update_available,
+                tag, installed), 15, TEXT, false));
+        box.addView(text(getString(R.string.update_explain),
+                13, MUTED, false));
+        final String fTag = tag;
+        themedDialog(getString(R.string.update_title), box,
+                new String[]{getString(R.string.update_now),
+                        getString(R.string.update_later)},
+                new Runnable[]{new Runnable() {
+                    @Override public void run() {
+                        if (assetUrl.isEmpty()) {
+                            toast(getString(
+                                    R.string.update_no_asset));
+                            logAction("update",
+                                    "release " + fTag
+                                            + " sem APK oficial");
+                            return;
+                        }
+                        downloadUpdate(assetName, assetUrl,
+                                assetSize, assetDigest);
+                    }
+                }, new Runnable() {
+                    @Override public void run() {
+                        prefs.edit().putString(
+                                "update_dismissed_tag", fTag)
+                                .apply();
+                        logAction("update",
+                                "atualizacao " + fTag
+                                        + " dispensada");
+                    }
+                }});
+    }
+
+    private void downloadUpdate(final String assetName,
+            final String assetUrl, final long assetSize,
+            final String assetDigest) {
+        if (updateDownloading) return;
+        updateDownloading = true;
+        final TextView status = text(getString(
+                R.string.update_downloading, assetName),
+                14, TEXT, false);
+        final ProgressBar bar = progressBar(0);
+        LinearLayout box = column();
+        box.addView(status);
+        box.addView(bar);
+        final Dialog dialog = themedDialog(
+                getString(R.string.update_title), box,
+                new String[]{getString(R.string.close)},
+                new Runnable[]{null});
+        logAction("update", "baixando " + assetName
+                + " da release oficial");
+        executor.execute(new Runnable() {
+            @Override public void run() {
+                String error = null;
+                File dest = null;
+                try {
+                    File dir = new File(getCacheDir(), "share");
+                    if (!dir.exists()) dir.mkdirs();
+                    File part = new File(dir,
+                            "hen-companion-update.apk.part");
+                    dest = new File(dir,
+                            "hen-companion-update.apk");
+                    java.net.HttpURLConnection conn =
+                            (java.net.HttpURLConnection)
+                                    new java.net.URL(assetUrl)
+                                            .openConnection();
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(30000);
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setRequestProperty("User-Agent",
+                            "HEN-Companion-Android");
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        throw new java.io.IOException(
+                                "download HTTP " + code);
+                    }
+                    java.security.MessageDigest sha =
+                            java.security.MessageDigest
+                                    .getInstance("SHA-256");
+                    long got = 0;
+                    InputStream in = conn.getInputStream();
+                    FileOutputStream out =
+                            new FileOutputStream(part);
+                    byte[] buf = new byte[65536];
+                    int n;
+                    long lastUi = 0;
+                    while ((n = in.read(buf)) != -1) {
+                        out.write(buf, 0, n);
+                        sha.update(buf, 0, n);
+                        got += n;
+                        long now = System.currentTimeMillis();
+                        if (assetSize > 0
+                                && now - lastUi > 300) {
+                            lastUi = now;
+                            final int pct = (int) Math.min(100,
+                                    got * 100 / assetSize);
+                            runOnUiThread(new Runnable() {
+                                @Override public void run() {
+                                    bar.setIndeterminate(false);
+                                    bar.setMax(100);
+                                    bar.setProgress(pct);
+                                    status.setText(getString(
+                                            R.string
+                                                    .update_downloading_pct,
+                                            pct));
+                                }
+                            });
+                        }
+                    }
+                    out.flush();
+                    out.close();
+                    in.close();
+                    conn.disconnect();
+                    if (assetSize > 0 && got != assetSize) {
+                        throw new java.io.IOException(
+                                "tamanho " + got + " != "
+                                        + assetSize);
+                    }
+                    if (assetDigest != null
+                            && assetDigest.startsWith("sha256:")) {
+                        StringBuilder hex = new StringBuilder();
+                        for (byte b : sha.digest()) {
+                            hex.append(String.format(
+                                    Locale.US, "%02x", b));
+                        }
+                        if (!hex.toString().equalsIgnoreCase(
+                                assetDigest.substring(7))) {
+                            throw new java.io.IOException(
+                                    "SHA-256 nao confere");
+                        }
+                    }
+                    if (dest.exists()) dest.delete();
+                    if (!part.renameTo(dest)) {
+                        throw new java.io.IOException(
+                                "nao consegui finalizar o arquivo");
+                    }
+                    logAction("update", "download verificado: "
+                            + assetName + " (" + mb(got) + ")");
+                } catch (Throwable e) {
+                    error = e instanceof Exception
+                            ? shortError((Exception) e)
+                            : e.getClass().getSimpleName();
+                    ErrorLog.record(MainActivity.this,
+                            "update", error);
+                    logAction("update",
+                            "download falhou: " + error);
+                } finally {
+                    updateDownloading = false;
+                }
+                final String fError = error;
+                final File fDest = dest;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        try { dialog.dismiss(); }
+                        catch (Exception ignored) {}
+                        if (fError != null || fDest == null
+                                || !fDest.exists()) {
+                            toast(getString(
+                                    R.string.update_failed,
+                                    fError == null ? "?"
+                                            : fError));
+                            return;
+                        }
+                        promptInstallUpdate(fDest);
+                    }
+                });
+            }
+        });
+    }
+
+    /** Nunca instala sozinho: explica a permissao e abre o
+     *  instalador do Android so com o toque do usuario. */
+    private void promptInstallUpdate(final File apk) {
+        LinearLayout box = column();
+        box.addView(text(getString(R.string.update_ready),
+                15, TEXT, false));
+        themedDialog(getString(R.string.update_title), box,
+                new String[]{getString(R.string.update_install),
+                        getString(R.string.cancel)},
+                new Runnable[]{new Runnable() {
+                    @Override public void run() {
+                        installUpdateApk(apk);
+                    }
+                }, null});
+    }
+
+    private void installUpdateApk(File apk) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26
+                    && !getPackageManager()
+                            .canRequestPackageInstalls()) {
+                LinearLayout box = column();
+                box.addView(text(getString(
+                        R.string.update_permission_explain),
+                        14, TEXT, false));
+                themedDialog(getString(R.string.update_title),
+                        box,
+                        new String[]{getString(
+                                        R.string.update_open_settings),
+                                getString(R.string.cancel)},
+                        new Runnable[]{new Runnable() {
+                            @Override public void run() {
+                                try {
+                                    Intent i = new Intent(
+                                            android.provider.Settings
+                                                    .ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                            Uri.parse("package:"
+                                                    + getPackageName()));
+                                    startActivity(i);
+                                    logAction("update",
+                                            "permissao de instalar"
+                                                    + " pedida nas"
+                                                    + " configuracoes");
+                                } catch (Exception e) {
+                                    toast(shortError(e));
+                                }
+                            }
+                        }, null});
+                return;
+            }
+            Uri uri = Uri.parse("content://"
+                    + "br.com.ps4companion.poc.share/"
+                    + apk.getName());
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri,
+                    "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+            logAction("update",
+                    "instalador do Android aberto pelo usuario");
+        } catch (Throwable e) {
+            String msg = e instanceof Exception
+                    ? shortError((Exception) e)
+                    : e.getClass().getSimpleName();
+            ErrorLog.record(this, "update", msg);
+            toast(getString(R.string.update_failed, msg));
+        }
     }
 
     /** Configurações rápidas: notificações (abrir jogo /
@@ -9601,6 +10117,42 @@ public class MainActivity extends Activity {
                     }
                 });
         box.addView(notifyOverheat);
+        final CheckBox keepAlive = new CheckBox(this);
+        keepAlive.setText(getString(R.string.settings_keep_alive));
+        keepAlive.setTextColor(TEXT);
+        keepAlive.setTextSize(15);
+        keepAlive.setChecked(prefs.getBoolean(
+                "keep_alive_background", false));
+        keepAlive.setPadding(0, dp(8), 0, dp(8));
+        keepAlive.setOnCheckedChangeListener(
+                new android.widget.CompoundButton
+                        .OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(
+                            android.widget.CompoundButton b,
+                            boolean checked) {
+                        prefs.edit().putBoolean(
+                                "keep_alive_background",
+                                checked).apply();
+                        if (checked) {
+                            ensureNotificationPermission();
+                            KeepAliveService.start(
+                                    MainActivity.this);
+                            logAction("background",
+                                    "segundo plano ligado"
+                                            + " pelo usuario");
+                        } else {
+                            KeepAliveService.stop(
+                                    MainActivity.this);
+                            logAction("background",
+                                    "segundo plano desligado"
+                                            + " pelo usuario");
+                        }
+                    }
+                });
+        box.addView(keepAlive);
+        box.addView(text(getString(
+                R.string.settings_keep_alive_hint), 12, MUTED,
+                false));
         box.addView(text(getString(
                 R.string.settings_overheat_threshold), 13, MUTED,
                 false));
@@ -9698,7 +10250,16 @@ public class MainActivity extends Activity {
                                         notifyInstall.isChecked())
                                 .putBoolean("notify_overheat",
                                         notifyOverheat.isChecked())
+                                .putBoolean("keep_alive_background",
+                                        keepAlive.isChecked())
                                 .apply();
+                        if (keepAlive.isChecked()) {
+                            KeepAliveService.start(
+                                    MainActivity.this);
+                        } else {
+                            KeepAliveService.stop(
+                                    MainActivity.this);
+                        }
                         try {
                             int th = Integer.parseInt(thresholdField
                                     .getText().toString().trim());
@@ -10101,6 +10662,19 @@ public class MainActivity extends Activity {
                             R.string.rpi_failed_fallback, error),
                             YELLOW, 0);
                     uploadPkgFtp(uri, name, size);
+                } catch (Throwable e) {
+                    // Nunca derrubar o app por erro no envio:
+                    // registra, mostra na tela e libera o estado.
+                    String msg = e instanceof Exception
+                            ? shortError((Exception) e)
+                            : e.getClass().getSimpleName();
+                    ErrorLog.record(MainActivity.this,
+                            "install", name + ": " + msg);
+                    logAction("install",
+                            "envio interrompido: " + msg);
+                    installUi(getString(
+                            R.string.upload_failed, msg),
+                            RED, -1);
                 } finally {
                     installTransferActive = false;
                 }
@@ -10374,10 +10948,10 @@ public class MainActivity extends Activity {
                 MUTED, 0);
         String error = null;
         FtpClient ftp = new FtpClient(MainActivity.this, ip, 2121);
+        InputStream in = null;
         try {
             ftp.connect();
-            InputStream in = getContentResolver()
-                    .openInputStream(uri);
+            in = getContentResolver().openInputStream(uri);
             if (in == null) {
                 throw new java.io.IOException(
                         getString(R.string.open_file_failed));
@@ -10400,10 +10974,19 @@ public class MainActivity extends Activity {
                             }
                         }
                     });
-            in.close();
-        } catch (Exception e) {
-            error = friendlyError(e, getString(R.string.pkg_hint));
+        } catch (Throwable e) {
+            // SecurityException do provedor, OOM, provedor
+            // morto (MIUI/HyperOS) etc.: vira erro visivel e
+            // log, nunca crash sem registro (issue #1).
+            error = e instanceof Exception
+                    ? friendlyError((Exception) e,
+                            getString(R.string.pkg_hint))
+                    : e.getClass().getSimpleName();
+            ErrorLog.record(MainActivity.this, "install",
+                    name + ": " + error);
         } finally {
+            try { if (in != null) in.close(); }
+            catch (Exception ignored) {}
             ftp.close();
         }
         if (error != null) {
@@ -11003,11 +11586,36 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        try {
+            handleActivityResult(requestCode, resultCode, data);
+        } catch (Throwable e) {
+            // Seletor de arquivos nunca derruba o app (issue #1:
+            // crash ao selecionar .pkg sem erro registrado).
+            String msg = e instanceof Exception
+                    ? shortError((Exception) e)
+                    : e.getClass().getSimpleName();
+            ErrorLog.record(this, "picker", msg);
+            logAction("picker", "falha ao abrir arquivo: " + msg);
+            toast(getString(R.string.pick_file_failed, msg));
+        }
+    }
+
+    private void handleActivityResult(int requestCode,
+            int resultCode, Intent data) {
         if (resultCode != RESULT_OK || data == null) {
             return;
         }
         if (requestCode == REQ_PICK_PKG) {
             if (data.getData() != null) {
+                // Permissao persistente quando o provedor oferece:
+                // transferencia longa nao perde o acesso ao
+                // arquivo se o sistema reciclar o processo.
+                try {
+                    getContentResolver()
+                            .takePersistableUriPermission(
+                                    data.getData(),
+                                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored) {}
                 String[] info = fileInfo(data.getData());
                 uploadPkg(data.getData(), info[0],
                         parseLong(info[1]));
@@ -11064,10 +11672,20 @@ public class MainActivity extends Activity {
                     size = cursor.getLong(sizeIdx);
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Throwable ignored) {
+            // Provedor morto/sem permissao: nome generico e
+            // tamanho desconhecido; quem abre o stream trata.
         } finally {
-            if (cursor != null) cursor.close();
+            try { if (cursor != null) cursor.close(); }
+            catch (Exception ignored) {}
         }
+        if (name == null || name.trim().isEmpty()) {
+            name = getString(R.string.file_fallback);
+        }
+        // Nome seguro para STOR/HTTP: sem separador de caminho
+        // nem controle (nome estranho quebrava o comando FTP).
+        name = name.replaceAll("[\\/\\r\\n\\t]", "_").trim();
+        if (name.isEmpty()) name = getString(R.string.file_fallback);
         return new String[]{name, String.valueOf(size)};
     }
 
@@ -12819,7 +13437,7 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         sb.append("## ").append(getString(R.string.diag_share_title))
                 .append("\n\n");
-        sb.append("- App: HEN Companion v0.18.0 (versionCode 30)\n");
+        sb.append("- App: HEN Companion v0.18.1 (versionCode 31)\n");
         String fw = !payloadFirmware.isEmpty() ? payloadFirmware
                 : prefs.getString("last_firmware", "");
         sb.append("- Firmware: ").append(fw.isEmpty()

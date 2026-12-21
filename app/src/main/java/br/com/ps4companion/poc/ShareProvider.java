@@ -43,6 +43,7 @@ public class ShareProvider extends ContentProvider {
             String lower = name.toLowerCase(java.util.Locale.US);
             if (lower.endsWith(".mp4")) return "video/mp4";
             if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+            if (lower.endsWith(".apk")) return "application/vnd.android.package-archive";
         }
         return "image/png";
     }

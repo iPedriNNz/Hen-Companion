@@ -24,9 +24,13 @@ opcional**, de código aberto, que vive só na memória do console
 > não distribui, hospeda nem linka jogos ou qualquer conteúdo
 > protegido, e não embute binários de terceiros.
 
-**Estado descrito neste README: v0.18.0** (versionCode 30, payload
-0.5.4) — a versão em que abrir e trocar de jogo pelo celular foram
-validados em console real.
+**Estado descrito neste README: v0.18.1** (versionCode 31, payload
+0.5.4, sem mudança no payload). Abrir e trocar de jogo pelo celular
+foram validados em console real na v0.18.0; a v0.18.1 traz correções
+defensivas para os dois bugs conhecidos abaixo (**aguardando reteste**
+nos firmwares de quem relatou), opção de manter o app em segundo
+plano (desligada por padrão) e verificação de atualização pela
+release oficial do GitHub. Ver [CHANGELOG.md](CHANGELOG.md).
 
 ## Download
 
@@ -296,21 +300,21 @@ Legenda: 🟢 testado em console real · 🟡 provável, aguardando teste · �
 |---|---|---|
 | 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | 🟢 **Testado** em console real (app v0.18.0 + payload até 0.5.4; abrir e trocar de jogo pelo celular validados) |
 | 13.02 | GoldHEN v2.4b18.2 | 🟢 **Testado pela comunidade** (PS4 Slim; todos os recursos funcionando, relato de usuário em 19/12/2026) |
-| 12.50 | GoldHEN | 🟡 **Parcial** — app conecta, mas há 1 relato de o app fechar ao selecionar um `.pkg` para transferir (PS4 Slim; ver bugs conhecidos abaixo); aguardando confirmação e relatório técnico |
-| 9.00 | GoldHEN | 🟡 **Parcial** — app conecta, mas há 1 relato de tela de capturas ficando em carregamento (ver bugs conhecidos abaixo); aguardando confirmação de outros usuários no 9.00 |
+| 12.50 | GoldHEN | 🟡 **Parcial** — app conecta, mas há 1 relato de o app fechar ao selecionar um `.pkg` para transferir (PS4 Slim; ver bugs conhecidos abaixo); correção tentada na v0.18.1, **aguardando reteste** de quem relatou |
+| 9.00 | GoldHEN | 🟡 **Parcial** — app conecta, mas há 1 relato de tela de capturas ficando em carregamento (ver bugs conhecidos abaixo); correção tentada na v0.18.1, **aguardando reteste** no 9.00 |
 | 13.52 | nexHEN | 🟡 Provável (mesmas portas FTP 2121/BinLoader 9090/RPI 12800), **não testado** |
 | Outros | GoldHEN/nexHEN/outros | 🔴 Experimental; banner desconhecido vai para o diagnóstico compartilhável |
 | PS5 | etaHEN | ⚪ Futuro, só depois do PS4 redondo |
 
 **🟢 Testados:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · Wi-Fi doméstico. **Pela comunidade:** PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (todos os recursos funcionando).
 
-**🟡/🔴 Pendentes de teste da comunidade:** outros firmwares (inclusive confirmação do 9.00 e do 12.50) · nexHEN · PS4 Pro · outros celulares e versões do Android · outras versões do GoldHEN.
+**🟡/🔴 Pendentes de teste da comunidade:** outros firmwares (inclusive reteste da v0.18.1 no 9.00 e no 12.50) · nexHEN · PS4 Pro · outros celulares e versões do Android · outras versões do GoldHEN.
 
-**🐛 Bugs conhecidos (aguardando confirmação):**
+**🐛 Bugs conhecidos (correção tentada na v0.18.1, aguardando reteste):**
 
-- **Firmware 9.00 — tela de capturas em carregamento:** 1 relato de usuário (19/12/2026) de que a galeria fica carregando ao conectar. Ainda **não confirmado** por outros usuários no 9.00 nem reproduzido pelo mantenedor. Se você está no 9.00, conta pra gente numa [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) com o relatório técnico do app — é a confirmação que falta pra investigar e corrigir.
+- **Firmware 9.00 — tela de capturas em carregamento:** 1 relato de usuário (19/12/2026) de que a galeria fica carregando ao conectar, sem relatório técnico. A v0.18.1 fecha os caminhos de carregamento infinito (teto de tempo, lista parcial, erro visível com tentar de novo), mas isso **ainda não foi confirmado** no 9.00 — está **aguardando reteste**. Se você está no 9.00, testa a v0.18.1 e conta pra gente numa [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) com o relatório técnico do app.
 
-- **Firmware 12.50 — app fecha ao selecionar `.pkg`:** 1 relato de usuário (20/12/2026, PS4 Slim) de que o aplicativo travou/fechou assim que um `.pkg` foi selecionado para transferir. Ainda **não confirmado** por outros usuários no 12.50 nem reproduzido pelo mantenedor. Se acontecer com você, conta pra gente numa [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) com o relatório técnico do app.
+- **Firmware 12.50 — app fecha ao selecionar `.pkg`:** 1 relato de usuário (20/12/2026, PS4 Slim, GoldHEN v2.4b19, Poco F5/Android 15 — [issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1), com relatório técnico completo) de que o aplicativo fechou ao selecionar um `.pkg` para transferir. A v0.18.1 blinda os caminhos de crash ao pegar/enviar o arquivo (erro visível + log em vez de fechar), mas **ainda não foi confirmado** no aparelho de quem relatou — está **aguardando reteste**. Se acontecer com você, conta pra gente numa [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) com o relatório técnico do app.
 
 Testou em algum desses? Conta pra gente numa [issue de compatibilidade](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — é assim que um item sai do pendente e entra no testado, sem chute.
 
@@ -584,13 +588,13 @@ API pública, e CPU por núcleo também por agora. Ordem combinada:
 fechar abrir jogo e instalação, publicar, depois RAM/CPU como
 cereja.
 
-### Atualização futura via release do GitHub, só com toque
+### Atualização via release do GitHub, só com toque
 
-Quando o projeto estiver publicado, a atualização combinada é:
-consultar a última release no GitHub oficial, comparar a versão,
-baixar o APK, conferir o arquivo e pedir para instalar por cima
-(mesma assinatura, sem perder dados) — **nunca sem o toque do
-usuário em atualizar**, e só do repositório oficial.
+Desde a v0.18.1: o app consulta a última release no GitHub
+oficial (1x ao abrir e pelo botão em Mais), compara a versão,
+baixa o APK só da release oficial, confere tamanho e SHA-256 e
+oferece instalar por cima (mesma assinatura, sem perder dados) —
+**nunca sem o toque do usuário em atualizar**.
 
 ### PS5 só depois do PS4 redondo
 
@@ -608,13 +612,11 @@ Sem promessa de data — na ordem de prioridade do projeto:
 2. 🌡️ **Temperatura em °C/°F** à escolha do usuário.
 3. 📊 **RAM/CPU opcionais** (desligados por padrão, só com
    leitura real) e aba Sobre com link do projeto.
-4. 🔄 **Aviso de atualização** pela release oficial do GitHub,
-   sempre com instalação manual pelo usuário.
-5. 🗑️ **Desinstalar jogo remotamente** — bem no final, com
+4. 🗑️ **Desinstalar jogo remotamente** — bem no final, com
    confirmações reforçadas.
-6. 🌐 **Conectar de fora de casa via VPN** na rede doméstica —
+5. 🌐 **Conectar de fora de casa via VPN** na rede doméstica —
    por último, e nunca expondo o console à internet.
-7. ⚪ **PS5 (etaHEN) experimental** — só depois do PS4 redondo.
+6. ⚪ **PS5 (etaHEN) experimental** — só depois do PS4 redondo.
 
 ## Testou no seu console? Achou um bug?
 
@@ -627,13 +629,15 @@ O projeto oficial não aceita pull request nem commit de terceiros (o porquê es
 
 ## Permissões do app e por quê
 
-Só quatro, todas ligadas ao funcionamento na tua rede:
+Todas ligadas ao funcionamento na tua rede e às opções que tu mesmo liga:
 
 | Permissão | Por quê |
 |---|---|
 | Internet | Conversar com o PS4 na rede local (FTP, instalador remoto, payload) e medir a velocidade da internet do celular quando tu tocar em Medir. Não há servidor do projeto: nada sai da tua casa além desse teste que tu mesmo dispara. |
 | Estado da rede / Wi-Fi | Saber se o celular está no Wi-Fi e procurar o console na rede local. |
 | Notificações | Avisar jogo aberto/trocado, instalação e superaquecimento — ligadas por padrão, desligáveis nas configurações do app. |
+| Segundo plano (foreground service) | Só se tu ligar a opção "manter em segundo plano" nas configurações (**desligada por padrão**): notificação visível com botão Desligar enquanto o app monitora jogo/temperatura. Desligou, parou. |
+| Instalar pacotes | Só é pedida, com explicação, quando tu toca em instalar uma atualização baixada da release oficial do GitHub. O instalador do Android faz a confirmação final; nada instala sozinho. |
 
 Sem conta, sem rastreamento, sem anúncios. O payload opcional só roda com o teu consentimento explícito, por versão.
 

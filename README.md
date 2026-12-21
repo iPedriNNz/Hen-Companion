@@ -49,11 +49,20 @@ aberto e conectado, uma checagem leve no intervalo configurado
 nas Configurações (desligado/1/2/5/10 min, padrão 1 min; só a
 biblioteca, sem varrer capturas/mods/troféus) detecta título
 novo instalado no console e notifica com nome e capa (uma vez
-por título); com o segundo plano ligado, a checagem roda no
+por título, distinguindo jogo de app: "Novo jogo instalado" /
+"Novo app instalado"); a base guarda também a versão de cada
+título, então patch instalado por cima de patch gera aviso
+"Jogo atualizado: v1.05 → v1.06" (ou "App atualizado"); com o segundo plano ligado, a checagem roda no
 mesmo intervalo mesmo com o app minimizado. A base de títulos
 conhecidos fica salva no celular, então a primeira sincronização
 não gera spam e jogo instalado com o app fechado aparece como
-novo na próxima leitura. O relatório técnico ganhou modelo do
+novo na próxima leitura. Ao abrir/conectar, o app confere atualização antes de enviar o
+payload e pergunta se quer atualizar ou continuar; antes de
+baixar/instalar a atualização, encerra limpo as conexões com o
+PS4 (QUIT no FTP, vigia/polling parados) para não deixar sessão
+fantasma no servidor do GoldHEN, e a conexão ao abrir tem
+retry com backoff e re-descoberta automática se o IP salvo não
+responder. O relatório técnico ganhou modelo do
 celular, versão do Android, estado da bateria e do segundo plano.
 Ver [CHANGELOG.md](CHANGELOG.md).
 

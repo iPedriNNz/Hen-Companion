@@ -3,7 +3,7 @@
 ## v0.18.3 — 2026-12-21
 
 PT: sincronização automática da biblioteca com notificação de
-título novo. Payload 0.5.4 sem mudança, instala por cima da
+título novo e de jogo/app atualizado (patch). Payload 0.5.4 sem mudança, instala por cima da
 v0.18.2.
 
 - **Novo na biblioteca:** a base de títulos conhecidos fica
@@ -28,11 +28,33 @@ v0.18.2.
   biblioteca conhecida e checa em ~5 s, sem engolir instalação
   que termina logo ao conectar; vigia e biblioteca não
   notificam o mesmo título duas vezes.
+- **Jogo/app atualizado:** a base guarda a versão de cada
+  título (APP_VER, prioridade patch > app.db > param.sfo).
+  Versão mudou numa sincronização (automática, manual ou
+  segundo plano) gera uma notificação "Jogo atualizado:
+  v1.05 → v1.06" / "App atualizado" com nome e capa; título
+  novo distingue "Novo jogo instalado" de "Novo app
+  instalado". Versão aparecendo onde era vazia entra em
+  silêncio e leitura que falha nunca apaga a versão conhecida.
+- **Atualização antes do payload:** ao abrir/conectar, checagem
+  rápida (redirect, timeout curto; offline segue normal) e, se
+  houver versão nova não dispensada, diálogo "atualizar agora
+  ou continuar sem atualizar?" — o payload automático só é
+  enviado depois da decisão; escolhendo atualizar, ele não é
+  enviado nesta sessão.
+- **Sem sessão fantasma no FTP:** antes de baixar/instalar a
+  atualização, o app encerra limpo as conexões com o PS4
+  (QUIT nas sessões FTP abertas, vigia/polling/segundo plano
+  parados). Ao abrir, a conexão tem sonda fresca com retry
+  (3 tentativas, backoff), estado "reconectando..." visível e
+  re-descoberta automática se o IP salvo não responder — sem
+  precisar desligar/ligar o FTP no console.
 - **Relatório técnico:** ganhou modelo do celular, versão do
   Android, estado da bateria (liberado/restrito) e segundo
   plano ligado/desligado.
 
-EN: automatic library sync with new-title notifications.
+EN: automatic library sync with new-title and updated
+game/app (patch) notifications.
 Payload 0.5.4 unchanged, installs over v0.18.2.
 
 - **New in your library:** the known-titles baseline is stored
@@ -58,6 +80,27 @@ Payload 0.5.4 unchanged, installs over v0.18.2.
   known library and checks within ~5 s, so an install finishing
   right after connecting is not swallowed; watcher and library
   never notify the same title twice.
+- **Updated game/app:** the baseline stores each title's
+  version (APP_VER, patch > app.db > param.sfo priority). A
+  version change on any sync (automatic, manual or background)
+  raises one "Game updated: v1.05 → v1.06" / "App updated"
+  notification with name and cover; new titles distinguish
+  "New game installed" from "New app installed". A version
+  appearing where it was empty is stored silently and a failed
+  read never erases the known version.
+- **Update before payload:** on open/connect, a quick check
+  (redirect, short timeout; offline just proceeds) and, if a
+  new non-dismissed version exists, an "update now or continue
+  without updating?" dialog — the automatic payload is only
+  sent after the decision; choosing to update skips it for
+  this session.
+- **No ghost FTP session:** before downloading/installing an
+  update, the app cleanly closes the PS4 connections (QUIT on
+  open FTP sessions, watcher/polling/background stopped). On
+  open, connecting uses a fresh probe with retry (3 attempts,
+  backoff), a visible "reconnecting..." state and automatic
+  rediscovery if the saved IP does not answer — no need to
+  toggle FTP on the console.
 - **Technical report:** now includes phone model, Android
   version, battery state (unrestricted/restricted) and
   background mode on/off.

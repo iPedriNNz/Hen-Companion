@@ -540,13 +540,15 @@ public class MainActivity extends Activity {
         if (prefs.getBoolean("keep_alive_background", false)) {
             KeepAliveService.start(this);
         }
-        // Atualizacao: confere 1x ao abrir (sem nag: versao
-        // dispensada nao volta; botao manual em Mais).
+        // Atualizacao ANTES do payload: checagem rapida ao
+        // abrir; havendo versao nova (nao dispensada), pergunta
+        // atualizar ou continuar; o payload automatico espera a
+        // decisao. Offline/erro: segue normal, sem travar.
         pageHost.postDelayed(new Runnable() {
             @Override public void run() {
-                checkForUpdate(false);
+                ensureUpdateGate(null);
             }
-        }, 4000);
+        }, 1200);
         verifyPayloadNow();
         loadCachedLibrary();
         // Base de titulos conhecidos (aviso de novo na
@@ -1784,7 +1786,45 @@ public class MainActivity extends Activity {
         });
     }
 
+    private volatile boolean connectInProgress = false;
+    private boolean autoRediscoveryDone = false;
+
+    /**
+     * Encerramento limpo de tudo que fala com o PS4, antes de
+     * atualizar o app: vigia/polling param, segundo plano para,
+     * sessoes FTP abertas recebem QUIT (sem sessao fantasma no
+     * servidor do GoldHEN) e o estado conectado e limpo.
+     * Payload no console nao e morto (vive na memoria dele);
+     * so paramos de sondar.
+     */
+    private void disconnectAll(final String reason) {
+        logAction("connect", "encerrando conexoes com o PS4: "
+                + reason);
+        installWatcherGen++;
+        librarySyncHandler.removeCallbacks(librarySyncRunnable);
+        libraryAutoSyncStarted = false;
+        payloadHandler.removeCallbacks(payloadPollRunnable);
+        payloadPolling = false;
+        try { KeepAliveService.stop(this); }
+        catch (Throwable ignored) {}
+        connected = false;
+        searching = false;
+        updateConnectionUi();
+        refreshPayloadStatusUi();
+        executor.execute(new Runnable() {
+            @Override public void run() {
+                int closed = FtpClient.closeAll();
+                logAction("connect", "sessoes FTP encerradas "
+                        + "com QUIT: " + closed);
+            }
+        });
+    }
+
     private void connectAndLoadProfile() {
+        connectAndLoadProfile(1);
+    }
+
+    private void connectAndLoadProfile(final int attempt) {
         String typed = ipField != null ? ipField.getText().toString().trim() : "";
         final String ip = typed.isEmpty() ? ip() : typed;
         if (ip.isEmpty()) {
@@ -1793,9 +1833,20 @@ public class MainActivity extends Activity {
             homeStatusView.setTextColor(RED);
             return;
         }
+        if (connectInProgress) return;
+        connectInProgress = true;
         prefs.edit().putString("ip", ip).apply();
+        searching = true;
+        updateConnectionUi();
         homeStatusView.setTextColor(MUTED);
-        homeStatusView.setText(getString(R.string.connecting_to, ip));
+        homeStatusView.setText(attempt > 1
+                ? getString(R.string.reconnecting_attempt,
+                        ip, attempt, 3)
+                : getString(R.string.connecting_to, ip));
+        if (attempt > 1) {
+            logAction("connect", "reconectando ao PS4, "
+                    + "tentativa " + attempt + "/3");
+        }
 
         executor.execute(new Runnable() {
             @Override public void run() {
@@ -1847,6 +1898,13 @@ public class MainActivity extends Activity {
                             }
                             onConnectedPayload();
                             startConsoleInstallWatcher();
+                            startLibraryAutoSync();
+                            if (prefs.getBoolean(
+                                    "keep_alive_background",
+                                    false)) {
+                                KeepAliveService.start(
+                                        MainActivity.this);
+                            }
                             // Segundo plano de baixa prioridade:
                             // mods/capturas logo apos conectar
                             // (payload ativo tambem dispara, sem
@@ -1875,14 +1933,50 @@ public class MainActivity extends Activity {
                 final boolean success = ok;
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
-                        homeStatusView.setText(msg);
-                        homeStatusView.setTextColor(c == GREEN ? TEXT : RED);
-                        if (!success) {
-                            connected = false;
-                            searching = false;
+                        connectInProgress = false;
+                        if (success) {
+                            autoRediscoveryDone = false;
+                            homeStatusView.setText(msg);
+                            homeStatusView.setTextColor(TEXT);
+                            updateConnectionUi();
+                            refreshProfileHeader();
+                            return;
                         }
+                        // Sonda fresca falhou: retry com backoff
+                        // (sessao fantasma/servidor ocupado apos
+                        // update costuma liberar em segundos).
+                        if (attempt < 3) {
+                            searching = true;
+                            homeStatusView.setTextColor(MUTED);
+                            homeStatusView.setText(getString(
+                                    R.string.reconnecting_attempt,
+                                    ip, attempt + 1, 3));
+                            updateConnectionUi();
+                            pageHost.postDelayed(new Runnable() {
+                                @Override public void run() {
+                                    connectAndLoadProfile(
+                                            attempt + 1);
+                                }
+                            }, attempt * 1500L);
+                            return;
+                        }
+                        connected = false;
+                        searching = false;
+                        logAction("connect", "conexao falhou "
+                                + "apos 3 tentativas");
+                        homeStatusView.setText(msg);
+                        homeStatusView.setTextColor(RED);
                         updateConnectionUi();
                         refreshProfileHeader();
+                        // IP salvo nao respondeu: re-descoberta
+                        // automatica uma vez (IP pode ter mudado).
+                        if (!autoRediscoveryDone) {
+                            autoRediscoveryDone = true;
+                            logAction("connect", "re-descoberta "
+                                    + "automatica apos falha "
+                                    + "no IP salvo");
+                            discoverPs4();
+                        }
                     }
                 });
             }
@@ -4101,7 +4195,9 @@ public class MainActivity extends Activity {
                     // Parada precoce: achou um (ou cancelou), nenhum
                     // endereço novo é testado.
                     if (!stopScan.get() && !discoveryCancelled.get()
-                            && isGoldHenFtp(candidate)) {
+                            && (candidate.equals(saved)
+                                    ? isGoldHenFtpRetry(candidate)
+                                    : isGoldHenFtp(candidate))) {
                         boolean first;
                         synchronized (found) {
                             first = found.isEmpty();
@@ -4161,8 +4257,8 @@ public class MainActivity extends Activity {
     private boolean isGoldHenFtp(String ip) {
         Socket socket = new Socket();
         try {
-            socket.connect(new InetSocketAddress(ip, 2121), 300);
-            socket.setSoTimeout(500);
+            socket.connect(new InetSocketAddress(ip, 2121), 600);
+            socket.setSoTimeout(900);
             byte[] buf = new byte[128];
             int n = socket.getInputStream().read(buf);
             if (n <= 0) return false;
@@ -4173,6 +4269,25 @@ public class MainActivity extends Activity {
         } finally {
             try { socket.close(); } catch (Exception ignored) {}
         }
+    }
+
+    /** IP salvo: 3 sondas com backoff curto (servidor ocupado
+     *  apos update pode demorar a responder o banner). */
+    private boolean isGoldHenFtpRetry(String ip) {
+        for (int i = 0; i < 3; i++) {
+            if (isGoldHenFtp(ip)) return true;
+            if (stopScanFlag()) return false;
+            try { Thread.sleep(600L * (i + 1)); }
+            catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private boolean stopScanFlag() {
+        return discoveryCancelled.get();
     }
 
     private String localSubnetBase() {
@@ -7875,7 +7990,11 @@ public class MainActivity extends Activity {
                                 new java.util.ArrayList<>();
                         for (GameTitle g : found) {
                             entries.add(new KnownTitles.Entry(
-                                    g.id, g.name, g.cover));
+                                    g.id, g.name, g.cover,
+                                    g.version, g.isApp
+                                            ? KnownTitles.KIND_APP
+                                            : KnownTitles
+                                                    .KIND_GAME));
                         }
                         KnownTitles.diffAndNotify(
                                 MainActivity.this, entries, true);
@@ -8172,6 +8291,28 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    /** APP_VER do patch numa raiz conhecida (leitura minima). */
+    private String readPatchVersionAt(FtpClient ftp,
+                                      String root, String id) {
+        for (String path : new String[]{
+                root + "/" + id + "/sce_sys/param.sfo",
+                root + "/" + id + "/param.sfo"}) {
+            try {
+                java.util.Map<String, String> map =
+                        SfoParser.parse(ftp.download(path,
+                                512 * 1024));
+                for (String key : new String[]{"APP_VER",
+                        "APP_VERSION"}) {
+                    String v = map.get(key);
+                    if (v != null && !v.trim().isEmpty()) {
+                        return v.trim();
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        return "";
+    }
 
     /** APP_VER do patch instalado (/user/patch/<id>), ou "". */
     private String readPatchVersion(FtpClient ftp, String id) {
@@ -9700,6 +9841,14 @@ public class MainActivity extends Activity {
     // do usuario para baixar/instalar; nunca instala sozinho.
 
     private volatile boolean updateChecking = false;
+    // Gate de atualizacao antes do payload (sessao): checagem
+    // rapida ao abrir/conectar; payload automatico so depois da
+    // decisao. Manual (reenviar/abrir jogo) nao passa pelo gate.
+    private boolean updateGateResolved = false;
+    private boolean updateGateInProgress = false;
+    private boolean updateChosenThisSession = false;
+    private final java.util.List<Runnable> pendingAfterUpdateGate =
+            new java.util.ArrayList<>();
     private volatile boolean updateDownloading = false;
 
     private String installedVersionName() {
@@ -9742,6 +9891,148 @@ public class MainActivity extends Activity {
         return 0;
     }
 
+    /**
+     * Gate: garante a pergunta de atualizacao antes do payload
+     * automatico. proceed roda depois da decisao (ou na hora,
+     * se ja resolvido/sem update/offline). Se o usuario escolher
+     * atualizar, proceed NAO roda nesta sessao (payload nao e
+     * enviado; reenvio manual continua disponivel).
+     */
+    private void ensureUpdateGate(final Runnable proceed) {
+        if (updateChosenThisSession) {
+            logAction("update", "payload automatico segurado: "
+                    + "atualizacao escolhida nesta sessao");
+            return;
+        }
+        if (updateGateResolved) {
+            if (proceed != null) proceed.run();
+            return;
+        }
+        if (proceed != null) pendingAfterUpdateGate.add(proceed);
+        if (updateGateInProgress) return;
+        updateGateInProgress = true;
+        executor.execute(new Runnable() {
+            @Override public void run() {
+                String tag = "";
+                String assetName = "";
+                String assetUrl = "";
+                String error = null;
+                try {
+                    String[] redirect =
+                            checkUpdateViaRedirect(3500);
+                    tag = redirect[0];
+                    assetName = redirect[1];
+                    assetUrl = redirect[2];
+                } catch (Throwable e) {
+                    error = e instanceof Exception
+                            ? shortError((Exception) e)
+                            : e.getClass().getSimpleName();
+                }
+                final String fTag = tag;
+                final String fName = assetName;
+                final String fUrl = assetUrl;
+                final String fError = error;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        onUpdateGateResult(fTag, fName, fUrl,
+                                fError);
+                    }
+                });
+            }
+        });
+    }
+
+    private void resolveUpdateGate(boolean runPending) {
+        updateGateInProgress = false;
+        updateGateResolved = true;
+        java.util.List<Runnable> pending =
+                new java.util.ArrayList<>(
+                        pendingAfterUpdateGate);
+        pendingAfterUpdateGate.clear();
+        if (runPending) {
+            for (Runnable r : pending) r.run();
+        }
+    }
+
+    private void onUpdateGateResult(final String tag,
+            final String assetName, final String assetUrl,
+            String error) {
+        String installed = installedVersionName();
+        if (error != null || tag == null || tag.isEmpty()) {
+            logAction("update", "checagem rapida antes do "
+                    + "payload falhou (" + error
+                    + "); seguindo normal");
+            resolveUpdateGate(true);
+            return;
+        }
+        prefs.edit().putLong("update_last_check_ms",
+                System.currentTimeMillis()).apply();
+        if (compareVersions(tag, installed) <= 0) {
+            logAction("update", "checagem rapida antes do "
+                    + "payload: em dia (" + installed + ")");
+            resolveUpdateGate(true);
+            return;
+        }
+        if (tag.equals(prefs.getString(
+                "update_dismissed_tag", ""))) {
+            logAction("update", "atualizacao " + tag
+                    + " dispensada antes; seguindo sem "
+                    + "perguntar");
+            resolveUpdateGate(true);
+            return;
+        }
+        logAction("update", "atualizacao " + tag
+                + " disponivel; perguntando antes do payload");
+        LinearLayout box = column();
+        box.addView(text(getString(
+                R.string.update_gate_body, tag, installed),
+                15, TEXT, false));
+        box.addView(text(getString(R.string.update_explain),
+                13, MUTED, false));
+        Dialog dialog = themedDialog(
+                getString(R.string.update_gate_title, tag), box,
+                new String[]{
+                        getString(R.string.update_gate_now),
+                        getString(
+                                R.string.update_gate_continue)},
+                new Runnable[]{new Runnable() {
+                    @Override public void run() {
+                        updateChosenThisSession = true;
+                        logAction("update", "usuario escolheu "
+                                + "atualizar para " + tag
+                                + "; payload nao enviado "
+                                + "nesta sessao");
+                        resolveUpdateGate(false);
+                        downloadUpdate(tag, assetName, assetUrl,
+                                -1, "");
+                    }
+                }, new Runnable() {
+                    @Override public void run() {
+                        prefs.edit().putString(
+                                "update_dismissed_tag", tag)
+                                .apply();
+                        logAction("update", "usuario escolheu "
+                                + "continuar sem atualizar ("
+                                + tag + " dispensada)");
+                        resolveUpdateGate(true);
+                    }
+                }});
+        dialog.setOnCancelListener(
+                new android.content.DialogInterface
+                        .OnCancelListener() {
+                    @Override public void onCancel(
+                            android.content.DialogInterface d) {
+                        prefs.edit().putString(
+                                "update_dismissed_tag", tag)
+                                .apply();
+                        logAction("update", "dialogo de "
+                                + "atualizacao fechado; "
+                                + "continuando sem atualizar");
+                        resolveUpdateGate(true);
+                    }
+                });
+    }
+
     private void checkForUpdate(final boolean manual) {
         if (updateChecking) {
             if (manual) toast(getString(R.string.update_checking));
@@ -9772,7 +10063,7 @@ public class MainActivity extends Activity {
                     // página releases/latest redireciona pra
                     // releases/tag/vX.Y.Z. Sem limite de 60/h da
                     // API sem login (que devolvia HTTP 403).
-                    String[] redirect = checkUpdateViaRedirect();
+                    String[] redirect = checkUpdateViaRedirect(8000);
                     tag = redirect[0];
                     assetName = redirect[1];
                     assetUrl = redirect[2];
@@ -9830,7 +10121,8 @@ public class MainActivity extends Activity {
      *  hen-companion-<tag>.apk. Tamanho/digest desconhecidos
      *  neste caminho: a verificação é pacote + versão +
      *  assinatura antes de oferecer instalar. */
-    private String[] checkUpdateViaRedirect() throws Exception {
+    private String[] checkUpdateViaRedirect(int timeoutMs)
+            throws Exception {
         java.net.HttpURLConnection conn = null;
         try {
             java.net.URL url = new java.net.URL(
@@ -9838,8 +10130,8 @@ public class MainActivity extends Activity {
                             + "/releases/latest");
             conn = (java.net.HttpURLConnection)
                     url.openConnection();
-            conn.setConnectTimeout(8000);
-            conn.setReadTimeout(8000);
+            conn.setConnectTimeout(timeoutMs);
+            conn.setReadTimeout(timeoutMs);
             conn.setInstanceFollowRedirects(false);
             conn.setRequestProperty("User-Agent",
                     "HEN-Companion-Android");
@@ -10018,6 +10310,9 @@ public class MainActivity extends Activity {
             final String assetDigest) {
         if (updateDownloading) return;
         updateDownloading = true;
+        // Antes de baixar/oferecer instalar: encerra limpo as
+        // conexoes com o PS4 (sem sessao fantasma no GoldHEN).
+        disconnectAll("atualizacao do app");
         final TextView status = text(getString(
                 R.string.update_downloading, assetName),
                 14, TEXT, false);
@@ -10240,9 +10535,19 @@ public class MainActivity extends Activity {
                         getString(R.string.cancel)},
                 new Runnable[]{new Runnable() {
                     @Override public void run() {
+                        disconnectAll("abrir instalador");
                         installUpdateApk(apk);
                     }
-                }, null});
+                }, new Runnable() {
+                    @Override public void run() {
+                        // Cancelou a instalacao: reconecta.
+                        logAction("update", "instalacao "
+                                + "cancelada; reconectando");
+                        if (!ip().isEmpty()) {
+                            connectAndLoadProfile();
+                        }
+                    }
+                }});
     }
 
     private void installUpdateApk(File apk) {
@@ -10812,6 +11117,9 @@ public class MainActivity extends Activity {
                 try {
                     java.util.Set<String> ids =
                             new java.util.HashSet<>();
+                    java.util.Map<String, String> patchRoots =
+                            new java.util.HashMap<>();
+                    boolean versionChanged = false;
                     FtpClient ftp = new FtpClient(
                             MainActivity.this, ip, 2121);
                     try {
@@ -10829,6 +11137,62 @@ public class MainActivity extends Activity {
                                 }
                             } catch (Exception ignored) {}
                         }
+                        for (String root : new String[]{
+                                "/user/patch",
+                                "/mnt/ext0/user/patch"}) {
+                            try {
+                                for (String name : ftp
+                                        .listNames(root)) {
+                                    if (name.matches(
+                                            "[A-Z]{4}[0-9]{5}")
+                                            && !patchRoots
+                                                    .containsKey(
+                                                            name)) {
+                                        patchRoots.put(name,
+                                                root);
+                                    }
+                                }
+                            } catch (Exception ignored) {}
+                        }
+                        // Patch de titulo conhecido: APP_VER
+                        // minimo (so quem tem pasta de patch).
+                        // Mudou vs base -> reler biblioteca,
+                        // que notifica a versao nova uma vez.
+                        java.util.Map<String, String> knownVer =
+                                KnownTitles.knownVersions(
+                                        MainActivity.this);
+                        for (java.util.Map.Entry<String,
+                                String> e
+                                : patchRoots.entrySet()) {
+                            String oldVer =
+                                    knownVer.get(e.getKey());
+                            if (oldVer == null
+                                    || oldVer.isEmpty()) {
+                                continue;
+                            }
+                            String pv = readPatchVersionAt(
+                                    ftp, e.getValue(),
+                                    e.getKey());
+                            if (!pv.isEmpty()
+                                    && KnownTitles
+                                            .compareVersion(
+                                                    oldVer, pv)
+                                            != 0) {
+                                versionChanged = true;
+                                logAction("library",
+                                        "sincronizacao "
+                                                + "automatica: "
+                                                + "versao mudou "
+                                                + e.getKey()
+                                                + " v" + oldVer
+                                                + " -> v"
+                                                + KnownTitles
+                                                .normalizeVersion(
+                                                        pv)
+                                                + ", relendo");
+                                break;
+                            }
+                        }
                     } finally {
                         ftp.close();
                     }
@@ -10840,7 +11204,8 @@ public class MainActivity extends Activity {
                     java.util.Set<String> known =
                             KnownTitles.knownIds(
                                     MainActivity.this);
-                    if (!ids.equals(known)) {
+                    if (versionChanged
+                            || !ids.equals(known)) {
                         logAction("library",
                                 "sincronizacao automatica: "
                                         + "biblioteca mudou ("
@@ -15599,7 +15964,11 @@ public class MainActivity extends Activity {
                                 payloadRespondingVersion =
                                         status.version;
                             }
-                            maybeSendPayloadThenPoll();
+                            ensureUpdateGate(new Runnable() {
+                                @Override public void run() {
+                                    maybeSendPayloadThenPoll();
+                                }
+                            });
                         } else {
                             applyPayloadStatus(status);
                             refreshPayloadStatusUi();
@@ -15611,6 +15980,16 @@ public class MainActivity extends Activity {
     }
 
     private void onConnectedPayload() {
+        // Atualizacao primeiro: consentimento/envio automatico
+        // so depois da decisao do gate.
+        ensureUpdateGate(new Runnable() {
+            @Override public void run() {
+                onConnectedPayloadAfterUpdateGate();
+            }
+        });
+    }
+
+    private void onConnectedPayloadAfterUpdateGate() {
         if (payloadOff()) {
             refreshPayloadStatusUi();
             return;

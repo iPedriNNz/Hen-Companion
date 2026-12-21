@@ -8,7 +8,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 
@@ -35,20 +37,40 @@ public final class KnownTitles {
             "known_titles_baseline";
     private static final String KEY_NOTIFIED =
             "new_title_notified";
+    private static final String KEY_VERSIONS =
+            "known_title_versions";
     private static final long DEDUPE_MS = 30L * 60 * 1000;
     private static final Object LOCK = new Object();
 
     private KnownTitles() {}
 
+    public static final int KIND_UNKNOWN = 0;
+    public static final int KIND_GAME = 1;
+    public static final int KIND_APP = 2;
+
     public static final class Entry {
         public final String id;
         public final String name;
         public final Bitmap cover;
+        public final String version;
+        public final int kind;
 
         public Entry(String id, String name, Bitmap cover) {
+            this(id, name, cover, "");
+        }
+
+        public Entry(String id, String name, Bitmap cover,
+                     String version) {
+            this(id, name, cover, version, KIND_UNKNOWN);
+        }
+
+        public Entry(String id, String name, Bitmap cover,
+                     String version, int kind) {
             this.id = id == null ? "" : id.trim().toUpperCase();
             this.name = name == null ? "" : name.trim();
             this.cover = cover;
+            this.version = normalizeVersion(version);
+            this.kind = kind;
         }
 
         /** Nome real quando conhecido; CUSA so como ultimo recurso. */
@@ -56,6 +78,67 @@ public final class KnownTitles {
             return !name.isEmpty()
                     && !name.equalsIgnoreCase(id) ? name : id;
         }
+    }
+
+    /**
+     * Jogo ou app, mesma regra da biblioteca: correcao manual
+     * manda; prefixos/nomes conhecidos de app; categoria gd/bd
+     * = jogo, outra categoria = app; sem categoria, CUSA = jogo
+     * e o resto = app. Sem nome nem categoria e ID fora do
+     * padrao, KIND_UNKNOWN (texto neutro).
+     */
+    public static int classify(Context context, String id,
+                               String category, String name) {
+        String upperId = id == null ? ""
+                : id.trim().toUpperCase();
+        if (upperId.isEmpty()) return KIND_UNKNOWN;
+        SharedPreferences p = prefs(context);
+        java.util.Set<String> ovApp = p.getStringSet(
+                "cat_override_app", null);
+        java.util.Set<String> ovGame = p.getStringSet(
+                "cat_override_game", null);
+        if (ovApp != null && ovApp.contains(upperId)) {
+            return KIND_APP;
+        }
+        if (ovGame != null && ovGame.contains(upperId)) {
+            return KIND_GAME;
+        }
+        String[] appPrefixes = {"PSBX", "LSOI", "EHP", "APOL",
+                "BREW", "CHTM", "NPXS", "PKGI", "HBRE", "ITEM",
+                "ORBIS", "REACT", "DEBUG", "PS4X", "GOLD",
+                "WEBR", "FTP"};
+        for (String pre : appPrefixes) {
+            if (upperId.startsWith(pre)) return KIND_APP;
+        }
+        if (upperId.equals("CUSA01015")) return KIND_APP;
+        String n = name == null ? ""
+                : name.toLowerCase(java.util.Locale.US);
+        String[] appNames = {"youtube", "netflix", "spotify",
+                "twitch", "disney+", "hbo max", "prime video",
+                "crunchyroll", "cloud gaming",
+                "plugin installer", "ehpit", "pkg store",
+                "homebrew", "apollo", "cheats", "file manager",
+                "media player", "web browser", "store installer",
+                "theme installer", "save mounter", "ftp server"};
+        for (String a : appNames) {
+            if (n.contains(a)) return KIND_APP;
+        }
+        if (n.endsWith(" store") || n.contains(" store ")) {
+            return KIND_APP;
+        }
+        String cat = category == null ? ""
+                : category.trim().toLowerCase(
+                        java.util.Locale.US);
+        if (cat.equals("gd") || cat.equals("bd")) {
+            return KIND_GAME;
+        }
+        if (!cat.isEmpty()) return KIND_APP;
+        if (n.isEmpty()
+                && !upperId.matches("[A-Z]{4}[0-9]{5}")) {
+            return KIND_UNKNOWN;
+        }
+        return upperId.startsWith("CUSA")
+                ? KIND_GAME : KIND_APP;
     }
 
     private static SharedPreferences prefs(Context context) {
@@ -75,18 +158,81 @@ public final class KnownTitles {
         return out;
     }
 
+    /** Versoes conhecidas por titulo (APP_VER da biblioteca). */
+    public static Map<String, String> knownVersions(
+            Context context) {
+        Map<String, String> out = new HashMap<>();
+        String raw = prefs(context).getString(KEY_VERSIONS, "");
+        if (raw != null) {
+            for (String part : raw.split(";")) {
+                int eq = part.indexOf('=');
+                if (eq <= 0) continue;
+                String id = part.substring(0, eq).trim()
+                        .toUpperCase();
+                String ver = normalizeVersion(
+                        part.substring(eq + 1));
+                if (!id.isEmpty() && !ver.isEmpty()) {
+                    out.put(id, ver);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** "01.09"/"v1.09" -> "1.09"; vazio continua vazio. */
+    public static String normalizeVersion(String v) {
+        if (v == null) return "";
+        String n = v.trim();
+        if (n.startsWith("v") || n.startsWith("V")) {
+            n = n.substring(1).trim();
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("0*(\\d+)\\.(\\d+)").matcher(n);
+        if (m.matches()) return m.group(1) + "." + m.group(2);
+        return n;
+    }
+
+    /** Compara versoes numericas por segmento; <0, 0, >0. */
+    public static int compareVersion(String a, String b) {
+        String[] pa = normalizeVersion(a).split("[^0-9]+");
+        String[] pb = normalizeVersion(b).split("[^0-9]+");
+        int len = Math.max(pa.length, pb.length);
+        for (int i = 0; i < len; i++) {
+            long va = i < pa.length && !pa[i].isEmpty()
+                    ? Long.parseLong(pa[i]) : 0;
+            long vb = i < pb.length && !pb[i].isEmpty()
+                    ? Long.parseLong(pb[i]) : 0;
+            if (va != vb) return va < vb ? -1 : 1;
+        }
+        return 0;
+    }
+
     public static boolean hasBaseline(Context context) {
         return prefs(context).getBoolean(KEY_BASELINE, false);
     }
 
     private static void save(Context context, Set<String> ids) {
+        save(context, ids, knownVersions(context));
+    }
+
+    private static void save(Context context, Set<String> ids,
+                             Map<String, String> versions) {
         StringBuilder sb = new StringBuilder();
         for (String id : ids) {
             if (sb.length() > 0) sb.append(',');
             sb.append(id);
         }
+        StringBuilder vs = new StringBuilder();
+        for (String id : ids) {
+            String ver = versions == null ? null
+                    : versions.get(id);
+            if (ver == null || ver.isEmpty()) continue;
+            if (vs.length() > 0) vs.append(';');
+            vs.append(id).append('=').append(ver);
+        }
         prefs(context).edit()
                 .putString(KEY_IDS, sb.toString())
+                .putString(KEY_VERSIONS, vs.toString())
                 .putBoolean(KEY_BASELINE, true)
                 .apply();
     }
@@ -99,7 +245,10 @@ public final class KnownTitles {
      */
     public static void seedFromLibraryCache(Context context) {
         synchronized (LOCK) {
-            if (hasBaseline(context)) return;
+            if (hasBaseline(context)
+                    && !knownVersions(context).isEmpty()) {
+                return;
+            }
             try {
                 File meta = new File(context.getFilesDir(),
                         "library_cache.txt");
@@ -114,6 +263,8 @@ public final class KnownTitles {
                 }
                 in.close();
                 Set<String> ids = new HashSet<>();
+                Map<String, String> versions =
+                        new HashMap<>();
                 String content = new String(out.toByteArray(),
                         StandardCharsets.UTF_8);
                 for (String line : content.split("\n")) {
@@ -121,15 +272,56 @@ public final class KnownTitles {
                     if (parts.length >= 1
                             && parts[0].trim().matches(
                                     "[A-Z]{4}[0-9]{5}")) {
-                        ids.add(parts[0].trim().toUpperCase());
+                        String id = parts[0].trim()
+                                .toUpperCase();
+                        ids.add(id);
+                        // Versao do cache (coluna 5): base
+                        // silenciosa p/ detectar patch depois.
+                        // Generica 1.00 sem confirmacao nao entra.
+                        if (parts.length >= 5) {
+                            String ver = normalizeVersion(
+                                    parts[4]);
+                            if (!ver.isEmpty()
+                                    && !ver.equals("1.00")
+                                    && !ver.equals("1.0")
+                                    && !ver.equals("0.00")) {
+                                versions.put(id, ver);
+                            }
+                        }
                     }
                 }
                 if (!ids.isEmpty()) {
-                    save(context, ids);
-                    ActionLog.record(context, "library",
-                            "base de titulos conhecidos criada "
-                                    + "do cache local: "
-                                    + ids.size() + " titulos");
+                    if (hasBaseline(context)) {
+                        // Base ja existia sem versoes (upgrade):
+                        // completa do cache, sem mexer nos IDs.
+                        Set<String> known = knownIds(context);
+                        Map<String, String> fill =
+                                new HashMap<>();
+                        for (Map.Entry<String, String> e
+                                : versions.entrySet()) {
+                            if (known.contains(e.getKey())) {
+                                fill.put(e.getKey(),
+                                        e.getValue());
+                            }
+                        }
+                        if (!fill.isEmpty()) {
+                            save(context, known, fill);
+                            ActionLog.record(context,
+                                    "library",
+                                    "versoes conhecidas "
+                                            + "completadas do "
+                                            + "cache local: "
+                                            + fill.size()
+                                            + " titulos");
+                        }
+                    } else {
+                        save(context, ids, versions);
+                        ActionLog.record(context, "library",
+                                "base de titulos conhecidos "
+                                        + "criada do cache "
+                                        + "local: " + ids.size()
+                                        + " titulos");
+                    }
                 }
             } catch (Throwable ignored) {}
         }
@@ -203,12 +395,25 @@ public final class KnownTitles {
         synchronized (LOCK) {
             seedFromLibraryCache(context);
             Set<String> currentIds = new HashSet<>();
+            Map<String, Entry> byId = new HashMap<>();
             for (Entry e : current) {
-                if (!e.id.isEmpty()) currentIds.add(e.id);
+                if (!e.id.isEmpty()) {
+                    currentIds.add(e.id);
+                    if (!byId.containsKey(e.id)) {
+                        byId.put(e.id, e);
+                    }
+                }
             }
             if (currentIds.isEmpty()) return 0;
             if (!hasBaseline(context)) {
-                save(context, currentIds);
+                Map<String, String> versions =
+                        new HashMap<>();
+                for (Entry e : byId.values()) {
+                    if (!e.version.isEmpty()) {
+                        versions.put(e.id, e.version);
+                    }
+                }
+                save(context, currentIds, versions);
                 ActionLog.record(context, "library",
                         "base de titulos conhecidos criada na "
                                 + "primeira sincronizacao: "
@@ -217,11 +422,37 @@ public final class KnownTitles {
                 return 0;
             }
             Set<String> known = knownIds(context);
+            Map<String, String> knownVer =
+                    knownVersions(context);
             List<Entry> fresh = new ArrayList<>();
-            for (Entry e : current) {
-                if (!e.id.isEmpty() && !known.contains(e.id)
-                        && !containsId(fresh, e.id)) {
+            // Mudanca de versao: conhecido, versao antiga e nova
+            // nao-vazias e diferentes. Versao aparecendo onde era
+            // vazia entra em silencio; leitura vazia nunca apaga
+            // nem avisa.
+            List<Entry> changed = new ArrayList<>();
+            Map<String, String> changedFrom =
+                    new HashMap<>();
+            for (Entry e : byId.values()) {
+                if (!known.contains(e.id)) {
                     fresh.add(e);
+                } else {
+                    String oldVer = knownVer.get(e.id);
+                    if (oldVer != null && !oldVer.isEmpty()
+                            && !e.version.isEmpty()
+                            && compareVersion(oldVer,
+                                    e.version) != 0) {
+                        changed.add(e);
+                        changedFrom.put(e.id, oldVer);
+                    }
+                }
+            }
+            // Nova base de versoes: leitura nao-vazia manda;
+            // vazia mantem a conhecida.
+            Map<String, String> versions =
+                    new HashMap<>(knownVer);
+            for (Entry e : byId.values()) {
+                if (!e.version.isEmpty()) {
+                    versions.put(e.id, e.version);
                 }
             }
             if (authoritative) {
@@ -229,6 +460,7 @@ public final class KnownTitles {
                 for (String id : known) {
                     if (!currentIds.contains(id)) {
                         removed.add(id);
+                        versions.remove(id);
                     }
                 }
                 if (!removed.isEmpty()) {
@@ -236,13 +468,16 @@ public final class KnownTitles {
                             "titulos removidos da biblioteca: "
                                     + join(removed));
                 }
-                save(context, currentIds);
+                save(context, currentIds, versions);
             } else {
                 Set<String> merged = new HashSet<>(known);
                 merged.addAll(currentIds);
-                save(context, merged);
+                save(context, merged, versions);
             }
-            if (fresh.isEmpty()) return 0;
+            if (!changed.isEmpty()) {
+                notifyChanged(context, changed, changedFrom);
+            }
+            if (fresh.isEmpty()) return changed.size();
             List<Entry> toNotify = new ArrayList<>();
             for (Entry e : fresh) {
                 if (recentlyNotified(context, e.id)) {
@@ -258,7 +493,7 @@ public final class KnownTitles {
             if (!toNotify.isEmpty()) {
                 notifyFresh(context, toNotify);
             }
-            return fresh.size();
+            return fresh.size() + changed.size();
         }
     }
 
@@ -279,6 +514,57 @@ public final class KnownTitles {
         return sb.toString();
     }
 
+    private static void notifyChanged(Context context,
+            List<Entry> changed,
+            Map<String, String> changedFrom) {
+        if (changed.size() <= 3) {
+            for (Entry e : changed) {
+                String from = changedFrom.get(e.id);
+                boolean upgrade = compareVersion(from,
+                        e.version) < 0;
+                ActionLog.record(context, "library",
+                        (upgrade ? "atualizado: "
+                                : "versao alterada: ")
+                                + e.label() + " (" + e.id
+                                + ") v" + from + " -> v"
+                                + e.version);
+                int titleRes = upgrade
+                        ? e.kind == KIND_GAME
+                        ? R.string.library_updated_game_title
+                        : e.kind == KIND_APP
+                        ? R.string.library_updated_app_title
+                        : R.string.library_updated_title
+                        : e.kind == KIND_GAME
+                        ? R.string.library_changed_game_title
+                        : e.kind == KIND_APP
+                        ? R.string.library_changed_app_title
+                        : R.string.library_changed_title;
+                TransferNotifier note = new TransferNotifier(
+                        context, "notify_install", "library",
+                        context.getString(titleRes));
+                note.finish(context.getString(
+                        R.string.library_updated_body,
+                        e.label(), from, e.version), e.cover);
+            }
+        } else {
+            List<String> parts = new ArrayList<>();
+            for (Entry e : changed) {
+                parts.add(e.label() + " v"
+                        + changedFrom.get(e.id) + " -> v"
+                        + e.version);
+            }
+            ActionLog.record(context, "library",
+                    changed.size() + " titulos com versao "
+                            + "alterada: " + join(parts));
+            TransferNotifier note = new TransferNotifier(
+                    context, "notify_install", "library",
+                    context.getString(
+                            R.string.library_updated_many_title,
+                            changed.size()));
+            note.finish(join(parts), changed.get(0).cover);
+        }
+    }
+
     private static void notifyFresh(Context context,
                                     List<Entry> fresh) {
         if (fresh.size() <= 3) {
@@ -288,8 +574,11 @@ public final class KnownTitles {
                                 + " (" + e.id + ")");
                 TransferNotifier note = new TransferNotifier(
                         context, "notify_install", "library",
-                        context.getString(
-                                R.string.library_new_title));
+                        context.getString(e.kind == KIND_GAME
+                                ? R.string.library_new_game_title
+                                : e.kind == KIND_APP
+                                ? R.string.library_new_app_title
+                                : R.string.library_new_title));
                 note.finish(context.getString(
                         R.string.library_new_body, e.label()),
                         e.cover);

@@ -50,10 +50,19 @@ automatically: with the app open and connected, a light check
 at the interval set in Settings (off/1/2/5/10 min, default
 1 min; library only, no captures/mods/trophies scan) detects a
 newly installed title on the console and notifies with name and
-cover (once per title); with background mode on, the check runs
+cover (once per title, telling games from apps: "New game
+installed" / "New app installed"); the baseline also stores
+each title's version, so a patch installed over a patch raises
+"Game updated: v1.05 → v1.06" (or "App updated"); with background mode on, the check runs
 at the same interval even with the app minimized. The known-titles baseline is stored on the
 phone, so the first sync raises no spam and a game installed
-while the app was closed shows up as new on the next read. The
+while the app was closed shows up as new on the next read. On open/connect, the app checks for an update before sending
+the payload and asks whether to update or continue; before
+downloading/installing an update it cleanly closes the PS4
+connections (FTP QUIT, watcher/polling stopped) so no ghost
+session is left on the GoldHEN FTP server, and connecting on
+open retries with backoff and auto-rediscovers if the saved IP
+does not answer. The
 technical report now includes phone model, Android version,
 battery state and background mode state.
 See [CHANGELOG.md](CHANGELOG.md).

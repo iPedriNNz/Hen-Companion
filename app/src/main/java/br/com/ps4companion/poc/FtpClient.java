@@ -63,6 +63,24 @@ public class FtpClient implements Closeable {
             new java.util.concurrent.Semaphore(2, true);
     private boolean gateHeld = false;
 
+    /** Clientes abertos agora, p/ encerramento limpo em massa
+     *  (antes de atualizar o app: sessao fantasma no FTP do
+     *  GoldHEN fazia o console sumir ate desligar/ligar o FTP). */
+    private static final java.util.Set<FtpClient> OPEN =
+            java.util.Collections.synchronizedSet(
+                    new java.util.HashSet<FtpClient>());
+
+    /** Fecha TODAS as sessoes FTP abertas com QUIT. Retorna
+     *  quantas estavam abertas. Chamar fora da UI. */
+    public static int closeAll() {
+        java.util.List<FtpClient> copy;
+        synchronized (OPEN) {
+            copy = new java.util.ArrayList<>(OPEN);
+        }
+        for (FtpClient c : copy) c.close();
+        return copy.size();
+    }
+
     private static final int CONNECT_TIMEOUT_MS = 4000;
     private static final int READ_TIMEOUT_MS = 15000;
 
@@ -124,6 +142,7 @@ public class FtpClient implements Closeable {
             throw new IOException(context.getString(R.string.ftp_login_refused, code));
         }
         command("TYPE I");
+        OPEN.add(this);
     }
 
     /** Lista nomes de entradas de um diretório (só o nome, sem caminho). */
@@ -613,18 +632,25 @@ public class FtpClient implements Closeable {
 
     @Override
     public void close() {
-        if (gateHeld) {
-            gateHeld = false;
-            GATE.release();
-        }
+        OPEN.remove(this);
         try {
             if (control != null && !control.isClosed()) {
                 try {
-                    writer.write("QUIT\r\n".getBytes(StandardCharsets.UTF_8));
+                    // QUIT gracioso: espera curta pelo 221 p/ o
+                    // servidor liberar a sessao (sem isso, sessao
+                    // fantasma ocupa slot no FTP do GoldHEN).
+                    control.setSoTimeout(700);
+                    writer.write("QUIT\r\n".getBytes(
+                            StandardCharsets.UTF_8));
                     writer.flush();
+                    if (reader != null) reader.readLine();
                 } catch (Exception ignored) {}
                 control.close();
             }
         } catch (IOException ignored) {}
+        if (gateHeld) {
+            gateHeld = false;
+            GATE.release();
+        }
     }
 }

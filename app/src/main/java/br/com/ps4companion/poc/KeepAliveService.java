@@ -239,6 +239,7 @@ public class KeepAliveService extends Service {
     // arquivo que a MainActivity grava: id \t nome \t ...).
     // Só cai pro title ID se o jogo não estiver no cache.
     private Map<String, String> libraryNames;
+    private Map<String, String> libraryCategories;
     private long libraryNamesMtime = -1;
 
     private String resolveGameLabel(String titleId,
@@ -266,6 +267,7 @@ public class KeepAliveService extends Service {
             if (libraryNames == null
                     || mtime != libraryNamesMtime) {
                 Map<String, String> map = new HashMap<>();
+                Map<String, String> cats = new HashMap<>();
                 FileInputStream in = new FileInputStream(meta);
                 java.io.ByteArrayOutputStream out =
                         new java.io.ByteArrayOutputStream();
@@ -286,9 +288,15 @@ public class KeepAliveService extends Service {
                                     parts[0].trim())) {
                         map.put(parts[0].trim().toUpperCase(),
                                 parts[1].trim());
+                        if (parts.length >= 4) {
+                            cats.put(parts[0].trim()
+                                    .toUpperCase(),
+                                    parts[3].trim());
+                        }
                     }
                 }
                 libraryNames = map;
+                libraryCategories = cats;
                 libraryNamesMtime = mtime;
             }
             String name = libraryNames.get(
@@ -297,6 +305,14 @@ public class KeepAliveService extends Service {
         } catch (Throwable ignored) {
             return "";
         }
+    }
+
+    private String libraryCategoryFor(String titleId) {
+        libraryNameFor(titleId); // garante cache carregado
+        if (libraryCategories == null) return "";
+        String cat = libraryCategories.get(
+                titleId.toUpperCase());
+        return cat == null ? "" : cat;
     }
 
     /**
@@ -319,9 +335,25 @@ public class KeepAliveService extends Service {
             if (!KnownTitles.hasBaseline(this)) return;
             java.util.Set<String> known =
                     KnownTitles.knownIds(this);
+            java.util.Map<String, String> knownVer =
+                    KnownTitles.knownVersions(this);
             FtpClient ftp = new FtpClient(this, ip.trim(), 2121);
             try {
                 ftp.connect();
+                java.util.Map<String, String> patchRoots =
+                        new java.util.HashMap<>();
+                for (String root : new String[]{"/user/patch",
+                        "/mnt/ext0/user/patch"}) {
+                    try {
+                        for (String name : ftp.listNames(root)) {
+                            if (name.matches("[A-Z]{4}[0-9]{5}")
+                                    && !patchRoots
+                                            .containsKey(name)) {
+                                patchRoots.put(name, root);
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }
                 java.util.List<KnownTitles.Entry> entries =
                         new java.util.ArrayList<>();
                 java.util.Set<String> seen =
@@ -334,18 +366,57 @@ public class KeepAliveService extends Service {
                                     || !seen.add(name)) {
                                 continue;
                             }
+                            // Versao minima: APP_VER do patch,
+                            // so de quem tem pasta de patch.
+                            String patchVer = patchRoots
+                                    .containsKey(name)
+                                    ? readPatchVersionAt(ftp,
+                                            patchRoots.get(name),
+                                            name)
+                                    : "";
                             if (known.contains(name)) {
-                                entries.add(new KnownTitles.Entry(
-                                        name,
-                                        libraryNameFor(name),
-                                        null));
+                                String oldVer =
+                                        knownVer.get(name);
+                                boolean changed =
+                                        oldVer != null
+                                        && !oldVer.isEmpty()
+                                        && !patchVer.isEmpty()
+                                        && KnownTitles
+                                                .compareVersion(
+                                                        oldVer,
+                                                        patchVer)
+                                                != 0;
+                                String label =
+                                        libraryNameFor(name);
+                                entries.add(
+                                        new KnownTitles.Entry(
+                                                name, label,
+                                                changed
+                                                ? resolveNewTitleCover(
+                                                        ftp, name)
+                                                : null,
+                                                patchVer,
+                                                KnownTitles.classify(
+                                                        this, name,
+                                                        libraryCategoryFor(
+                                                                name),
+                                                        label)));
                             } else {
-                                entries.add(new KnownTitles.Entry(
-                                        name,
-                                        resolveNewTitleName(ftp,
-                                                name),
-                                        resolveNewTitleCover(ftp,
-                                                name)));
+                                String[] meta =
+                                        resolveNewTitleMeta(ftp,
+                                                name);
+                                String ver = !patchVer.isEmpty()
+                                        ? patchVer : meta[2];
+                                entries.add(
+                                        new KnownTitles.Entry(
+                                                name, meta[0],
+                                                resolveNewTitleCover(
+                                                        ftp, name),
+                                                ver,
+                                                KnownTitles.classify(
+                                                        this, name,
+                                                        meta[1],
+                                                        meta[0])));
                             }
                         }
                     } catch (Exception ignored) {}
@@ -364,7 +435,10 @@ public class KeepAliveService extends Service {
         }
     }
 
-    private String resolveNewTitleName(FtpClient ftp, String id) {
+    private String[] resolveNewTitleMeta(FtpClient ftp, String id) {
+        String title = "";
+        String category = "";
+        String version = "";
         for (String path : new String[]{
                 "/user/appmeta/" + id + "/param.sfo",
                 "/system_data/priv/appmeta/" + id
@@ -383,7 +457,47 @@ public class KeepAliveService extends Service {
                         ? new String[]{"TITLE_09", "TITLE",
                                 "TITLE_01"}
                         : new String[]{"TITLE_01", "TITLE"};
-                for (String key : preferred) {
+                if (title.isEmpty()) {
+                    for (String key : preferred) {
+                        String v = map.get(key);
+                        if (v != null && !v.trim().isEmpty()) {
+                            title = v.trim();
+                            break;
+                        }
+                    }
+                }
+                if (category.isEmpty()
+                        && map.get("CATEGORY") != null) {
+                    category = map.get("CATEGORY").trim();
+                }
+                if (version.isEmpty()) {
+                    for (String key : new String[]{"APP_VER",
+                            "APP_VERSION"}) {
+                        String v = map.get(key);
+                        if (v != null && !v.trim().isEmpty()) {
+                            version = v.trim();
+                            break;
+                        }
+                    }
+                }
+                if (!title.isEmpty() && !category.isEmpty()
+                        && !version.isEmpty()) break;
+            } catch (Exception ignored) {}
+        }
+        return new String[]{title, category, version};
+    }
+
+    /** APP_VER do patch numa raiz conhecida (leitura minima). */
+    private String readPatchVersionAt(FtpClient ftp,
+                                      String root, String id) {
+        for (String path : new String[]{
+                root + "/" + id + "/sce_sys/param.sfo",
+                root + "/" + id + "/param.sfo"}) {
+            try {
+                Map<String, String> map = SfoParser.parse(
+                        ftp.download(path, 512 * 1024));
+                for (String key : new String[]{"APP_VER",
+                        "APP_VERSION"}) {
                     String v = map.get(key);
                     if (v != null && !v.trim().isEmpty()) {
                         return v.trim();

@@ -14,6 +14,11 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -173,12 +178,10 @@ public class KeepAliveService extends Service {
                 return;
             }
             StringBuilder text = new StringBuilder();
-            if (status.titleName != null
-                    && !status.titleName.isEmpty()) {
-                text.append(status.titleName);
-            } else if (status.titleId != null
-                    && !status.titleId.isEmpty()) {
-                text.append(status.titleId);
+            String gameLabel = resolveGameLabel(
+                    status.titleId, status.titleName);
+            if (!gameLabel.isEmpty()) {
+                text.append(gameLabel);
             } else {
                 text.append(getString(
                         R.string.keepalive_connected));
@@ -191,6 +194,73 @@ public class KeepAliveService extends Service {
             maybeOverheat(prefs, hot);
         } catch (Throwable ignored) {
             // Segundo plano nunca derruba o app.
+        }
+    }
+
+
+    // Nome do jogo pra notificação: o payload nem sempre manda
+    // title_name (e às vezes manda o próprio CUSA), então resolve
+    // pelo cache local da biblioteca (library_cache.txt, mesmo
+    // arquivo que a MainActivity grava: id \t nome \t ...).
+    // Só cai pro title ID se o jogo não estiver no cache.
+    private Map<String, String> libraryNames;
+    private long libraryNamesMtime = -1;
+
+    private String resolveGameLabel(String titleId,
+            String titleName) {
+        if (titleName != null && !titleName.trim().isEmpty()
+                && !titleName.trim().equalsIgnoreCase(
+                        titleId == null ? "" : titleId.trim())
+                && !titleName.trim().matches(
+                        "[A-Z]{4}[0-9]{5}(_00)?")) {
+            return titleName.trim();
+        }
+        if (titleId == null || titleId.trim().isEmpty()) {
+            return "";
+        }
+        String name = libraryNameFor(titleId.trim());
+        return name.isEmpty() ? titleId.trim() : name;
+    }
+
+    private String libraryNameFor(String titleId) {
+        try {
+            File meta = new File(getFilesDir(),
+                    "library_cache.txt");
+            if (!meta.exists()) return "";
+            long mtime = meta.lastModified();
+            if (libraryNames == null
+                    || mtime != libraryNamesMtime) {
+                Map<String, String> map = new HashMap<>();
+                FileInputStream in = new FileInputStream(meta);
+                java.io.ByteArrayOutputStream out =
+                        new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+                in.close();
+                String content = new String(out.toByteArray(),
+                        StandardCharsets.UTF_8);
+                for (String line : content.split("\n")) {
+                    String[] parts = line.split("\t", -1);
+                    if (parts.length >= 2
+                            && !parts[0].isEmpty()
+                            && !parts[1].trim().isEmpty()
+                            && !parts[1].trim().equalsIgnoreCase(
+                                    parts[0].trim())) {
+                        map.put(parts[0].trim().toUpperCase(),
+                                parts[1].trim());
+                    }
+                }
+                libraryNames = map;
+                libraryNamesMtime = mtime;
+            }
+            String name = libraryNames.get(
+                    titleId.toUpperCase());
+            return name == null ? "" : name;
+        } catch (Throwable ignored) {
+            return "";
         }
     }
 

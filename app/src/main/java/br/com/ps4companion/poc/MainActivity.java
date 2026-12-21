@@ -15069,8 +15069,15 @@ public class MainActivity extends Activity {
             finishMonitoredSession();
             if (!titleId.isEmpty()) {
                 monitoredTitleId = titleId;
-                monitoredTitleName = status.titleName.isEmpty()
-                        ? resolveTitleName(titleId) : status.titleName;
+                // Payload nem sempre manda o nome (às vezes
+                // manda o próprio CUSA): resolve pela biblioteca.
+                monitoredTitleName = (status.titleName.isEmpty()
+                        || status.titleName.trim()
+                                .equalsIgnoreCase(titleId)
+                        || status.titleName.trim().matches(
+                                "[A-Z]{4}[0-9]{5}(_00)?"))
+                        ? resolveTitleName(titleId)
+                        : status.titleName;
                 monitoredSinceMs = System.currentTimeMillis();
                 new PlaytimeNotifier(this).showNowPlaying(
                         monitoredTitleName, "0 min");

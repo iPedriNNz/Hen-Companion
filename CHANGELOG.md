@@ -25,6 +25,13 @@ mudança, instala por cima da v0.18.4.
   (diff antes de gravar o cache; base não nasce do cache já
   com o título novo; reinstalação não é suprimida pelo dedupe
   de evento anterior). Tamanho 0/ilegível não renova timeout.
+- Arquivo pequeno/homebrew sem nome legível não some mais:
+  adiado na 1ª leitura, avisado pelo código se continuar
+  presente (ou se estiver em `/user/app`).
+- Conclusão de instalação dispara releitura da biblioteca
+  (UI/cache) na hora; refresh durante leitura/transferência
+  é agendado, não descartado. Checagem leve (só LIST
+  app/patch) com duração no relatório técnico.
 
 EN: fixes from the real v0.18.4 test. Payload 0.5.4 unchanged.
 Background notification no longer stuck on "Waiting for
@@ -36,7 +43,12 @@ with a completion notice (name + cover). Errors always notify
 (10 min no-growth timeout, 15 min hard cap, vanished folder,
 failed FTP read) with name and reason. Tracked installs persist
 and reconcile on reopen. Manual library refresh notifies like
-the automatic one.
+the automatic one. Small/homebrew titles without a readable
+name are notified by code instead of being ignored forever;
+install completion triggers an immediate library re-read
+(UI/cache) and refreshes during reads/transfers are queued,
+not dropped. Light check (LIST app/patch only) duration is
+reported in the technical report.
 
 ## v0.18.4 — 2026-12-21
 

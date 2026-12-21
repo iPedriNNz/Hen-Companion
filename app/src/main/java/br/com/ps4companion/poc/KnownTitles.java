@@ -39,6 +39,8 @@ public final class KnownTitles {
             "new_title_notified";
     private static final String KEY_VERSIONS =
             "known_title_versions";
+    private static final String KEY_DEFERRED =
+            "known_title_deferred";
     private static final long DEDUPE_MS = 30L * 60 * 1000;
     private static final Object LOCK = new Object();
 
@@ -418,6 +420,29 @@ public final class KnownTitles {
         return false;
     }
 
+    /** Titulo sem nome ja adiado numa leitura anterior? */
+    private static boolean deferredSeenBefore(
+            Context context, String id) {
+        String raw = prefs(context).getString(KEY_DEFERRED, "");
+        if (raw == null) return false;
+        for (String part : raw.split(",")) {
+            if (part.trim().equalsIgnoreCase(id)) return true;
+        }
+        return false;
+    }
+
+    private static void saveDeferred(Context context,
+                                     Set<String> deferred) {
+        StringBuilder sb = new StringBuilder();
+        for (String id : deferred) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(id);
+        }
+        prefs(context).edit()
+                .putString(KEY_DEFERRED, sb.toString())
+                .apply();
+    }
+
     /**
      * Compara a leitura atual com a base e notifica os novos.
      * authoritative=true (leitura completa da biblioteca): a base
@@ -485,8 +510,17 @@ public final class KnownTitles {
                     // notifica e nao entra na base agora; se
                     // ganhar nome numa proxima leitura, avisa
                     // como novo entao.
-                    if (e.name.isEmpty()
-                            || e.name.equalsIgnoreCase(e.id)) {
+                    if ((e.name.isEmpty()
+                            || e.name.equalsIgnoreCase(e.id))
+                            && !deferredSeenBefore(context,
+                                    e.id)) {
+                        // 1a vez sem nome: adia (metadados
+                        // podem estar sendo escritos). Se
+                        // continuar presente na proxima
+                        // leitura, e titulo real instalado
+                        // (arquivo pequeno/homebrew sem nome
+                        // legivel) e avisa com o codigo em
+                        // vez de sumir para sempre.
                         deferred.add(e.id);
                     } else {
                         fresh.add(e);
@@ -518,6 +552,7 @@ public final class KnownTitles {
                                 + join(new ArrayList<>(deferred)));
                 currentIds.removeAll(deferred);
             }
+            saveDeferred(context, deferred);
             if (authoritative) {
                 List<String> removed = new ArrayList<>();
                 for (String id : known) {

@@ -7672,6 +7672,36 @@ public class MainActivity extends Activity {
      * + 2 de param.json + 1 SIZE + capa, além do app.db inteiro —
      * e tudo isso só começava depois da varredura de perfil.
      */
+    // Refresh pedido durante leitura em andamento nao se
+    // perde: fica pendente e roda ao terminar (era um caminho
+    // p/ titulo concluido nao aparecer na biblioteca).
+    private volatile boolean libraryRefreshPending = false;
+    private volatile String libraryRefreshReason = "";
+
+    /** Rele a biblioteca e atualiza UI/cache; se ja estiver
+     *  lendo, agenda para logo apos. Loga o motivo. */
+    private void requestLibraryRefresh(final String reason) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (!connected) return;
+                if (libraryLoading || installTransferActive
+                        || captureTransferActive) {
+                    libraryRefreshPending = true;
+                    libraryRefreshReason = reason;
+                    logAction("library",
+                            "atualizacao da biblioteca "
+                                    + "agendada (" + reason
+                                    + "): leitura/transferencia "
+                                    + "em andamento");
+                    return;
+                }
+                logAction("library",
+                        "atualizando biblioteca: " + reason);
+                loadLibrary(false);
+            }
+        });
+    }
+
     private void loadLibrary(final boolean force) {
         if (android.os.Looper.myLooper()
                 != android.os.Looper.getMainLooper()) {
@@ -7993,6 +8023,11 @@ public class MainActivity extends Activity {
                         if (err != null) {
                             libraryStatus.setTextColor(RED);
                             libraryStatus.setText(getString(R.string.library_read_failed, err));
+                            if (libraryRefreshPending) {
+                                libraryRefreshPending = false;
+                                requestLibraryRefresh(
+                                        libraryRefreshReason);
+                            }
                             return;
                         }
                         allGames.clear();
@@ -8061,6 +8096,11 @@ public class MainActivity extends Activity {
                                     .apply();
                         }
                         updateLibraryControls();
+                        if (libraryRefreshPending) {
+                            libraryRefreshPending = false;
+                            requestLibraryRefresh(
+                                    libraryRefreshReason);
+                        }
                     }
                 });
             }
@@ -11131,6 +11171,7 @@ public class MainActivity extends Activity {
     }
 
     private void libraryLightCheck() {
+        final long lightStartMs = System.currentTimeMillis();
         if (!connected || ip().isEmpty() || libraryLoading
                 || libraryLightCheckRunning
                 || installTransferActive
@@ -11237,6 +11278,11 @@ public class MainActivity extends Activity {
                     java.util.Set<String> known =
                             KnownTitles.knownIds(
                                     MainActivity.this);
+                    long lightMs = System.currentTimeMillis()
+                            - lightStartMs;
+                    prefs.edit().putLong(
+                            "library_light_check_ms", lightMs)
+                            .apply();
                     if (versionChanged
                             || !ids.equals(known)) {
                         logAction("library",
@@ -11245,16 +11291,9 @@ public class MainActivity extends Activity {
                                         + known.size() + " -> "
                                         + ids.size()
                                         + "), relendo");
-                        runOnUiThread(new Runnable() {
-                            @Override public void run() {
-                                if (connected
-                                        && !libraryLoading
-                                        && !installTransferActive
-                                        && !captureTransferActive) {
-                                    loadLibrary(false);
-                                }
-                            }
-                        });
+                        requestLibraryRefresh(
+                                "sincronizacao automatica "
+                                        + "detectou mudanca");
                     }
                 } catch (Exception e) {
                     logAction("library",
@@ -11712,6 +11751,11 @@ public class MainActivity extends Activity {
                                         saveWatcherSet(
                                                 "watcher_baseline_keys",
                                                 baseline);
+                                        requestLibraryRefresh(
+                                                "instalacao "
+                                                        + "reconciliada "
+                                                        + "na reabertura: "
+                                                        + rlabel);
                                         logAction("install",
                                                 "vigia: " + rlabel
                                                         + " (" + rid
@@ -11816,7 +11860,28 @@ public class MainActivity extends Activity {
                                         id) ? deferById.get(id)
                                         + 1 : 1;
                                 deferById.put(id, defer);
-                                if (defer >= 10) {
+                                boolean inAppFolder = false;
+                                for (String k : e.getValue()) {
+                                    if (k.contains("/app/")) {
+                                        inAppFolder = true;
+                                    }
+                                }
+                                if (inAppFolder && defer >= 3) {
+                                    // Pasta em /user/app e
+                                    // titulo real mesmo sem
+                                    // nome legivel (arquivo
+                                    // pequeno/homebrew):
+                                    // acompanha com o codigo
+                                    // em vez de ignorar p/
+                                    // sempre; nome resolve
+                                    // depois se aparecer.
+                                    logAction("install",
+                                            "vigia: " + id
+                                                    + " sem nome "
+                                                    + "legivel, "
+                                                    + "acompanhando "
+                                                    + "pelo codigo");
+                                } else if (defer >= 10) {
                                     ignoredIds.add(id);
                                     baseline.addAll(
                                             e.getValue());
@@ -11832,8 +11897,11 @@ public class MainActivity extends Activity {
                                                     + "categoria no "
                                                     + "param.sfo, "
                                                     + "ignorado");
+                                    continue;
+                                } else if (!(inAppFolder
+                                        && defer >= 3)) {
+                                    continue;
                                 }
-                                continue;
                             }
                             deferById.remove(id);
                             if (metaName.isEmpty()) {
@@ -11987,6 +12055,12 @@ public class MainActivity extends Activity {
                                 }
                                 notes.remove(id);
                                 INSTALL_NOTES.remove(id);
+                                // "Ja esta na biblioteca" tem
+                                // que refletir na UI/cache:
+                                // rele mesmo se ja conhecido.
+                                requestLibraryRefresh(
+                                        "instalacao concluida: "
+                                                + doneLabel);
                                 publishInstallState(id, doneLabel,
                                         0, 2, cov);
                                 removeInstallStateLater(id);
@@ -12189,14 +12263,9 @@ public class MainActivity extends Activity {
                                 it.remove();
                                 saveWatcherTracked(tracked,
                                         labelById);
-                                runOnUiThread(new Runnable() {
-                                    @Override public void run() {
-                                        if (connected
-                                                && !libraryLoading) {
-                                            loadLibrary(false);
-                                        }
-                                    }
-                                });
+                                requestLibraryRefresh(
+                                        "instalacao estabilizou: "
+                                                + label);
                             }
                         }
                     } catch (Exception e) {
@@ -15757,6 +15826,13 @@ public class MainActivity extends Activity {
         if (known > 0) {
             out.append("base de titulos conhecidos: ")
                     .append(known).append("\n");
+        }
+        long lightMs = prefs.getLong(
+                "library_light_check_ms", -1);
+        if (lightMs >= 0) {
+            out.append("ultima checagem leve (so LIST "
+                    + "app/patch): ").append(lightMs)
+                    .append(" ms\n");
         }
         out.append("sincronizacao automatica: ");
         int syncMin = librarySyncMinutes();

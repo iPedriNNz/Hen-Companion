@@ -1,0 +1,235 @@
+package br.com.ps4companion.poc;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.os.Build;
+
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Notificacoes de transferencia na area de notificacoes:
+ * progresso em andamento (silencioso, canal proprio) e
+ * conclusao/falha (canal padrao do app), sempre respeitando
+ * a preferencia do usuario (ligada por padrao). Toque abre
+ * o app. Atualizacoes com freio para nao virar spam.
+ */
+public class TransferNotifier {
+
+    private static final AtomicInteger NEXT_ID =
+            new AtomicInteger(4400);
+    private static final String CHANNEL_PROGRESS =
+            "hen_companion_transfers";
+    private static final String CHANNEL_DONE = "hen_companion";
+
+    private final Context context;
+    private final String prefKey;
+    private final String area;
+    private final int id;
+    private String title;
+    private long startMs;
+    private long startBytes = -1;
+    private long lastPostMs;
+    private int lastPct = -1;
+    private boolean finished;
+
+    public TransferNotifier(Context context, String prefKey,
+                            String area, String title) {
+        this.context = context.getApplicationContext();
+        this.prefKey = prefKey;
+        this.area = area;
+        this.title = title;
+        this.id = NEXT_ID.incrementAndGet();
+        this.startMs = System.currentTimeMillis();
+    }
+
+    private boolean enabled() {
+        SharedPreferences prefs = context.getSharedPreferences(
+                "ps4_companion", Context.MODE_PRIVATE);
+        return prefs.getBoolean(prefKey, true);
+    }
+
+    private NotificationManager manager() {
+        return (NotificationManager) context.getSystemService(
+                Context.NOTIFICATION_SERVICE);
+    }
+
+    private void ensureChannels(NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        nm.createNotificationChannel(new NotificationChannel(
+                CHANNEL_PROGRESS,
+                context.getString(R.string.notify_channel_transfers),
+                NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(
+                CHANNEL_DONE,
+                context.getString(R.string.notify_channel_app),
+                NotificationManager.IMPORTANCE_DEFAULT));
+    }
+
+    private Notification.Builder builder(String channel) {
+        Notification.Builder b = Build.VERSION.SDK_INT
+                >= Build.VERSION_CODES.O
+                ? new Notification.Builder(context, channel)
+                : new Notification.Builder(context);
+        Intent open = new Intent(context, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        b.setSmallIcon(R.drawable.ic_stat_hen)
+                .setContentTitle(title)
+                .setContentIntent(PendingIntent.getActivity(
+                        context, id, open, flags))
+                .setOnlyAlertOnce(true);
+        return b;
+    }
+
+    private void post(Notification.Builder b) {
+        if (!enabled()) return;
+        try {
+            NotificationManager nm = manager();
+            if (nm == null) return;
+            ensureChannels(nm);
+            nm.notify(id, b.build());
+        } catch (Exception ignored) {}
+    }
+
+    /** Inicio: notificacao em andamento indeterminada. */
+    public void start(String body) {
+        if (finished) return;
+        startMs = System.currentTimeMillis();
+        lastPostMs = startMs;
+        ActionLog.record(context, area,
+                "notificacao de transferencia iniciada: " + title);
+        Notification.Builder b = builder(CHANNEL_PROGRESS);
+        b.setContentText(body)
+                .setProgress(0, 0, true)
+                .setOngoing(true)
+                .setAutoCancel(false);
+        post(b);
+    }
+
+    /** Progresso com % / MB / velocidade / ETA quando da. */
+    public void progress(long done, long total) {
+        if (finished || done < 0) return;
+        long now = System.currentTimeMillis();
+        int pct = total > 0
+                ? (int) Math.min(100, done * 100 / total) : -1;
+        if (now - lastPostMs < 1000 && pct == lastPct) return;
+        if (now - lastPostMs < 500) return;
+        lastPostMs = now;
+        lastPct = pct;
+        if (startBytes < 0) {
+            startBytes = done;
+            startMs = now;
+        }
+        StringBuilder body = new StringBuilder();
+        if (pct >= 0) body.append(pct).append("% · ");
+        body.append(mb(done));
+        if (total > 0) body.append(" / ").append(mb(total));
+        long elapsed = now - startMs;
+        if (elapsed > 2000 && done > startBytes) {
+            double speed = (done - startBytes) * 1000.0 / elapsed;
+            if (speed > 1024) {
+                body.append(" · ").append(mb((long) speed))
+                        .append("/s");
+                if (total > done) {
+                    long etaSec = (long) ((total - done) / speed);
+                    body.append(" · ").append(context.getString(
+                            R.string.transfer_eta, etaLabel(etaSec)));
+                }
+            }
+        }
+        Notification.Builder b = builder(CHANNEL_PROGRESS);
+        b.setContentText(body.toString())
+                .setOngoing(true)
+                .setAutoCancel(false);
+        if (total > 0) {
+            b.setProgress(100, Math.max(0, pct), false);
+        } else {
+            b.setProgress(0, 0, true);
+        }
+        post(b);
+    }
+
+    /** Texto livre em andamento (ex.: instalando no PS4). */
+    public void indeterminate(String body) {
+        if (finished) return;
+        long now = System.currentTimeMillis();
+        if (now - lastPostMs < 2000) return;
+        lastPostMs = now;
+        Notification.Builder b = builder(CHANNEL_PROGRESS);
+        b.setContentText(body)
+                .setProgress(0, 0, true)
+                .setOngoing(true)
+                .setAutoCancel(false);
+        post(b);
+    }
+
+    public void finish(String body) { finish(body, null); }
+
+    public void finish(String body, Bitmap cover) {
+        if (finished) return;
+        finished = true;
+        ActionLog.record(context, area,
+                "notificacao de conclusao: " + title);
+        Notification.Builder b = builder(CHANNEL_DONE);
+        b.setContentText(body)
+                .setProgress(0, 0, false)
+                .setOngoing(false)
+                .setAutoCancel(true);
+        if (cover != null) {
+            b.setLargeIcon(cover);
+            b.setStyle(new Notification.BigPictureStyle()
+                    .bigPicture(cover).setSummaryText(body));
+        }
+        post(b);
+    }
+
+    public void fail(String body) {
+        if (finished) return;
+        finished = true;
+        ActionLog.record(context, area,
+                "notificacao de falha: " + title);
+        Notification.Builder b = builder(CHANNEL_DONE);
+        b.setContentText(body)
+                .setProgress(0, 0, false)
+                .setOngoing(false)
+                .setAutoCancel(true);
+        post(b);
+    }
+
+    /** Some sem concluir (ex.: fallback trocou de caminho). */
+    public void cancel() {
+        finished = true;
+        try {
+            NotificationManager nm = manager();
+            if (nm != null) nm.cancel(id);
+        } catch (Exception ignored) {}
+    }
+
+    private String etaLabel(long sec) {
+        if (sec < 60) return sec + "s";
+        if (sec < 3600) return (sec / 60) + "min";
+        return (sec / 3600) + "h" + ((sec % 3600) / 60) + "min";
+    }
+
+    static String mb(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024) + " KB";
+        if (bytes < 1024L * 1024 * 1024) {
+            return String.format(Locale.US, "%.1f MB",
+                    bytes / (1024.0 * 1024.0));
+        }
+        return String.format(Locale.US, "%.2f GB",
+                bytes / (1024.0 * 1024.0 * 1024.0));
+    }
+}

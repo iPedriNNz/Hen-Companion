@@ -569,7 +569,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="go_more">⋯  More tools</string>
     <string name="settings_title">Settings</string>
     <string name="settings_notify_launch">Notify when opening a game, with cover (success or failure)</string>
-    <string name="settings_notify_install">Notify installs (.pkg sent/started)</string>
+    <string name="settings_notify_install">Notify transfers and installs started by the app</string>
     <string name="settings_notify_hint">Notifications come from the app itself, on this phone. Turning them off does not affect the PS4.</string>
     <string name="notify_channel_app">HEN Companion</string>
     <string name="open_on_ps4">▶  Open on PS4</string>
@@ -664,4 +664,25 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="update_permission_explain">To update outside the store, Android asks for permission for this app to install packages. Open settings, allow it only for HEN Companion, then come back here to install.</string>
     <string name="update_open_settings">Open settings</string>
     <string name="update_failed">Update failed: %1$s</string>
+    <string name="notify_channel_transfers">Transfers</string>
+    <string name="transfer_eta">~%1$s left</string>
+    <string name="transfer_sending_pkg">Sending %1$s to the PS4…</string>
+    <string name="transfer_pkg_sent">%1$s sent to the PS4 (/data/pkg). Install it from the console Package Installer.</string>
+    <string name="transfer_pkg_failed">Failed to send %1$s: %2$s</string>
+    <string name="transfer_installing">Installing %1$s on the PS4…</string>
+    <string name="transfer_install_done">%1$s installed on the PS4.</string>
+    <string name="transfer_install_unknown">%1$s: the PS4 downloaded the file; check the TV to confirm the install finished.</string>
+    <string name="transfer_install_failed">Install of %1$s not confirmed: %2$s</string>
+    <string name="transfer_downloading">Downloading %1$s from the PS4…</string>
+    <string name="transfer_download_done">%1$s downloaded to the phone.</string>
+    <string name="transfer_download_failed">Failed to download %1$s: %2$s</string>
+    <string name="transfer_saves">Save backup</string>
+    <string name="transfer_saves_progress">Downloading saves from the PS4… %1$d of %2$d files</string>
+    <string name="transfer_saves_done">Save backup done: %1$d file(s), %2$s.</string>
+    <string name="transfer_saves_failed">Save backup failed: %1$s</string>
+    <string name="transfer_detected_title">Install detected on the PS4</string>
+    <string name="transfer_detected">New title %1$s appearing on the console. Tracking by observed on-disk size (estimate, no official %%).</string>
+    <string name="transfer_detected_progress">%1$s · %2$s observed on the PS4 disk (estimate)</string>
+    <string name="transfer_detected_done">%1$s stopped growing (%2$s observed). Check the app library and the TV.</string>
+    <string name="transfer_detected_gone">%1$s disappeared from the console before finishing.</string>
 </resources>

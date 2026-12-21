@@ -569,7 +569,7 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="go_more">⋯  Más herramientas</string>
     <string name="settings_title">Configuración</string>
     <string name="settings_notify_launch">Notificar al abrir un juego, con portada (éxito o fallo)</string>
-    <string name="settings_notify_install">Notificar instalación (.pkg enviado/iniciada)</string>
+    <string name="settings_notify_install">Notificar transferencias e instalaciones iniciadas por la app</string>
     <string name="settings_notify_hint">Las notificaciones son de la propia app, en este celular. Desactivarlas no afecta al PS4.</string>
     <string name="notify_channel_app">HEN Companion</string>
     <string name="open_on_ps4">▶  Abrir en el PS4</string>
@@ -664,4 +664,25 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="update_permission_explain">Para actualizar fuera de la tienda, Android pide permiso para que esta app instale paquetes. Abre los ajustes, permítelo solo para HEN Companion y vuelve aquí para instalar.</string>
     <string name="update_open_settings">Abrir ajustes</string>
     <string name="update_failed">La actualización falló: %1$s</string>
+    <string name="notify_channel_transfers">Transferencias</string>
+    <string name="transfer_eta">faltan ~%1$s</string>
+    <string name="transfer_sending_pkg">Enviando %1$s a la PS4…</string>
+    <string name="transfer_pkg_sent">%1$s enviado a la PS4 (/data/pkg). Instálalo desde el Package Installer de la consola.</string>
+    <string name="transfer_pkg_failed">Error al enviar %1$s: %2$s</string>
+    <string name="transfer_installing">Instalando %1$s en la PS4…</string>
+    <string name="transfer_install_done">%1$s instalado en la PS4.</string>
+    <string name="transfer_install_unknown">%1$s: la PS4 descargó el archivo; confirma en la TV si la instalación terminó.</string>
+    <string name="transfer_install_failed">Instalación de %1$s no confirmada: %2$s</string>
+    <string name="transfer_downloading">Descargando %1$s de la PS4…</string>
+    <string name="transfer_download_done">%1$s descargado en el teléfono.</string>
+    <string name="transfer_download_failed">Error al descargar %1$s: %2$s</string>
+    <string name="transfer_saves">Copia de saves</string>
+    <string name="transfer_saves_progress">Descargando saves de la PS4… %1$d de %2$d archivos</string>
+    <string name="transfer_saves_done">Copia de saves lista: %1$d archivo(s), %2$s.</string>
+    <string name="transfer_saves_failed">La copia de saves falló: %1$s</string>
+    <string name="transfer_detected_title">Instalación detectada en la PS4</string>
+    <string name="transfer_detected">Nuevo título %1$s apareciendo en la consola. Seguimiento por tamaño observado en disco (estimación, sin %% oficial).</string>
+    <string name="transfer_detected_progress">%1$s · %2$s observados en el disco de la PS4 (estimación)</string>
+    <string name="transfer_detected_done">%1$s dejó de crecer (%2$s observados). Revisa la biblioteca de la app y la TV.</string>
+    <string name="transfer_detected_gone">%1$s desapareció de la consola antes de terminar.</string>
 </resources>

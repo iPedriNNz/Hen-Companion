@@ -25,13 +25,24 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**State described in this README: v0.18.1** (versionCode 31,
+**State described in this README: v0.18.2** (versionCode 32,
 payload 0.5.4, payload unchanged). Launching and switching games
 from the phone were validated on a real console in v0.18.0;
 v0.18.1 brings defensive fixes for the two known bugs below
 (**awaiting retest** on the reporters' firmwares), an optional
 keep-in-background mode (off by default) and update checking
-against the official GitHub release. See [CHANGELOG.md](CHANGELOG.md).
+against the official GitHub release. v0.18.2 adds transfer
+notifications in the Android notification area: progress and
+completion/failure for installs and downloads **started by the
+app** (.pkg via RPI with task progress when RPI reports it, .pkg
+via FTP with %/MB/speed, captures, files and save backups
+downloaded to the phone). With the app open and connected, it
+also detects an install/download started directly on the console
+(new folder under `/user/app` or `/user/patch`) and tracks it by
+observed on-disk size — a labeled estimate with no official %,
+because the PS4 exposes neither the total nor a task API; an
+install done while the app is closed raises no notification.
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Download
 

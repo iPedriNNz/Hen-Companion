@@ -1832,6 +1832,7 @@ public class MainActivity extends Activity {
                                 loadTrophies();
                             }
                             onConnectedPayload();
+                            startConsoleInstallWatcher();
                             // Segundo plano de baixa prioridade:
                             // mods/capturas logo apos conectar
                             // (payload ativo tambem dispara, sem
@@ -6665,6 +6666,10 @@ public class MainActivity extends Activity {
         logAction("captures", (share ? "compartilhar " : "baixar ")
                 + capture.name);
         captureTransferActive = true;
+        final TransferNotifier transfer = new TransferNotifier(
+                this, "notify_install", "captures", capture.name);
+        transfer.start(getString(
+                R.string.transfer_downloading, capture.name));
         final String ip = ip();
         LinearLayout box = column();
         final TextView status = text(getString(
@@ -6698,6 +6703,7 @@ public class MainActivity extends Activity {
                             new FtpClient.ProgressListener() {
                                 @Override public void onProgress(
                                         final long sent, final long total) {
+                                    transfer.progress(sent, total);
                                     runOnUiThread(new Runnable() {
                                         @Override public void run() {
                                             if (total > 0) {
@@ -6729,6 +6735,15 @@ public class MainActivity extends Activity {
                 final String err = error;
                 final File out = dest;
                 captureTransferActive = false;
+                if (err != null || out == null) {
+                    transfer.fail(getString(
+                            R.string.transfer_download_failed,
+                            capture.name, err == null ? "" : err));
+                } else {
+                    transfer.finish(getString(
+                            R.string.transfer_download_done,
+                            capture.name));
+                }
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         progress.dismiss();
@@ -7317,6 +7332,12 @@ public class MainActivity extends Activity {
                 Locale.US).format(new java.util.Date());
         final File baseDir = new File(savesBackupBase(), stamp);
         toast(getString(R.string.saves_backup_start));
+        final TransferNotifier transfer = new TransferNotifier(
+                this, "notify_install", "saves",
+                getString(R.string.transfer_saves));
+        transfer.start(getString(
+                R.string.transfer_saves_progress, 0,
+                0));
         executor.execute(new Runnable() {
             @Override public void run() {
                 int filesDone = 0;
@@ -7346,6 +7367,9 @@ public class MainActivity extends Activity {
                                     g.userId + "/" + g.titleId + "/" + file[1]);
                             bytesDone += ftp.downloadToFile(file[0], dest, null);
                             filesDone++;
+                            transfer.indeterminate(getString(
+                                    R.string.transfer_saves_progress,
+                                    filesDone, filesTotal));
                             final int d = filesDone;
                             final int t = filesTotal;
                             if (d % 5 == 0 || d == t) {
@@ -7363,6 +7387,14 @@ public class MainActivity extends Activity {
                     ftp.close();
                 }
                 final String err = error;
+                if (err != null) {
+                    transfer.fail(getString(
+                            R.string.transfer_saves_failed, err));
+                } else {
+                    transfer.finish(getString(
+                            R.string.transfer_saves_done,
+                            filesDone, mb(bytesDone)));
+                }
                 final int doneSnapshot = filesDone;
                 final long bytesSnapshot = bytesDone;
                 runOnUiThread(new Runnable() {
@@ -9650,7 +9682,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(
                     getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.18.1";
+            return "0.18.2";
         }
     }
 
@@ -10336,10 +10368,22 @@ public class MainActivity extends Activity {
                                             ? "hen_companion_alerts"
                                             : "hen_companion")
                             : new android.app.Notification.Builder(this);
+            Intent openApp = new Intent(this, MainActivity.class);
+            openApp.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int piFlags = android.app.PendingIntent
+                    .FLAG_UPDATE_CURRENT;
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                piFlags |= android.app.PendingIntent
+                        .FLAG_IMMUTABLE;
+            }
             builder.setSmallIcon(R.drawable.ic_stat_hen)
                     .setContentTitle(title)
                     .setContentText(body)
+                    .setContentIntent(android.app.PendingIntent
+                            .getActivity(this, id, openApp, piFlags))
                     .setAutoCancel(true);
+            logAction("notify", title + ": " + body);
             if (high) {
                 builder.setPriority(
                         android.app.Notification.PRIORITY_HIGH);
@@ -10353,6 +10397,188 @@ public class MainActivity extends Activity {
             }
             nm.notify(id, builder.build());
         } catch (Exception ignored) {}
+    }
+
+
+    // --------------------------------- Instalacao iniciada no console
+    // Sem payload novo e sem API oficial de tarefas do PS4: o
+    // que da para observar de verdade via FTP e pasta nova em
+    // /user/app/<ID> (ou /user/patch/<ID>) aparecendo e
+    // crescendo enquanto o app esta aberto e conectado.
+    // Progresso = bytes observados no disco, rotulado como
+    // estimativa, SEM % (total e desconhecido). Conclusao =
+    // tamanho estavel por ~90s. Instalacao feita com o app
+    // fechado entra na linha de base e nao gera aviso.
+    private volatile int installWatcherGen = 0;
+
+    private void startConsoleInstallWatcher() {
+        final int gen = ++installWatcherGen;
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                java.util.Set<String> baseline = null;
+                java.util.Map<String, long[]> tracked =
+                        new java.util.HashMap<>();
+                java.util.Map<String, TransferNotifier> notes =
+                        new java.util.HashMap<>();
+                while (gen == installWatcherGen && connected) {
+                    try { Thread.sleep(30000); }
+                    catch (InterruptedException e) { return; }
+                    if (gen != installWatcherGen || !connected) {
+                        return;
+                    }
+                    if (!prefs.getBoolean("notify_install", true)
+                            || libraryLoading
+                            || installTransferActive
+                            || captureTransferActive) {
+                        continue;
+                    }
+                    String ip = ip();
+                    if (ip.isEmpty()) continue;
+                    FtpClient ftp = new FtpClient(
+                            MainActivity.this, ip, 2121);
+                    try {
+                        ftp.connect();
+                        java.util.Map<String, Long> current =
+                                new java.util.HashMap<>();
+                        for (String root : new String[]{
+                                "/user/app", "/user/patch",
+                                "/mnt/ext0/user/app",
+                                "/mnt/ext0/user/patch"}) {
+                            try {
+                                for (String name : ftp
+                                        .listNames(root)) {
+                                    if (name.matches(
+                                            "[A-Z]{4}[0-9]{5}")) {
+                                        current.put(root + "/"
+                                                + name, -1L);
+                                    }
+                                }
+                            } catch (Exception ignored) {}
+                        }
+                        if (current.isEmpty()) continue;
+                        if (baseline == null) {
+                            baseline = new java.util.HashSet<>(
+                                    current.keySet());
+                            logAction("install",
+                                    "vigia de instalacao no "
+                                            + "console: linha de "
+                                            + "base com "
+                                            + baseline.size()
+                                            + " titulos");
+                            continue;
+                        }
+                        // Novos titulos/patches
+                        for (String key : current.keySet()) {
+                            if (!baseline.contains(key)
+                                    && !tracked.containsKey(key)
+                                    && tracked.size() < 3) {
+                                String id = key.substring(
+                                        key.lastIndexOf('/') + 1);
+                                TransferNotifier note =
+                                        new TransferNotifier(
+                                                MainActivity.this,
+                                                "notify_install",
+                                                "install",
+                                                getString(R.string
+                                                        .transfer_detected_title));
+                                note.start(getString(
+                                        R.string.transfer_detected,
+                                        id));
+                                notes.put(key, note);
+                                tracked.put(key,
+                                        new long[]{-1, 0});
+                                logAction("install",
+                                        "instalacao detectada "
+                                                + "no console: "
+                                                + key);
+                            }
+                        }
+                        // Acompanha crescimento / estabilidade
+                        java.util.Iterator<java.util.Map.Entry<
+                                String, long[]>> it =
+                                tracked.entrySet().iterator();
+                        while (it.hasNext()) {
+                            java.util.Map.Entry<String, long[]> e =
+                                    it.next();
+                            String key = e.getKey();
+                            String id = key.substring(
+                                    key.lastIndexOf('/') + 1);
+                            if (!current.containsKey(key)) {
+                                TransferNotifier note =
+                                        notes.remove(key);
+                                if (note != null) {
+                                    note.fail(getString(
+                                            R.string
+                                                    .transfer_detected_gone,
+                                            id));
+                                }
+                                logAction("install",
+                                        "titulo detectado sumiu: "
+                                                + key);
+                                it.remove();
+                                continue;
+                            }
+                            long size = 0;
+                            try {
+                                for (FtpClient.Entry entry : ftp
+                                        .listEntries(key)) {
+                                    if (!entry.directory
+                                            && entry.size > 0) {
+                                        size += entry.size;
+                                    }
+                                }
+                            } catch (Exception ignored) {}
+                            long[] state = e.getValue();
+                            TransferNotifier note = notes.get(key);
+                            if (size > 0 && size == state[0]) {
+                                state[1]++;
+                            } else {
+                                state[0] = size;
+                                state[1] = 0;
+                                if (note != null && size > 0) {
+                                    note.indeterminate(getString(
+                                            R.string
+                                                    .transfer_detected_progress,
+                                            id, mb(size)));
+                                }
+                            }
+                            if (size > 0 && state[1] >= 3) {
+                                if (note != null) {
+                                    note.finish(getString(
+                                            R.string
+                                                    .transfer_detected_done,
+                                            id, mb(size)));
+                                }
+                                notes.remove(key);
+                                baseline.add(key);
+                                logAction("install",
+                                        "titulo detectado "
+                                                + "estabilizou: "
+                                                + key + " "
+                                                + mb(size));
+                                it.remove();
+                                runOnUiThread(new Runnable() {
+                                    @Override public void run() {
+                                        if (connected
+                                                && !libraryLoading) {
+                                            loadLibrary(false);
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    } catch (Exception e) {
+                        logAction("install",
+                                "vigia de instalacao falhou: "
+                                        + shortError(e));
+                    } finally {
+                        ftp.close();
+                    }
+                }
+            }
+        });
+        t.setDaemon(true);
+        t.start();
     }
 
     // -------------------------------------------------- Abrir jogo
@@ -10675,6 +10901,11 @@ public class MainActivity extends Activity {
                     installUi(getString(
                             R.string.upload_failed, msg),
                             RED, -1);
+                    new TransferNotifier(MainActivity.this,
+                            "notify_install", "install", name)
+                            .fail(getString(
+                                    R.string.transfer_pkg_failed,
+                                    name, msg));
                 } finally {
                     installTransferActive = false;
                 }
@@ -10808,27 +11039,250 @@ public class MainActivity extends Activity {
         logAction("install", "RPI aceitou " + name);
         installUi(getString(R.string.rpi_install_started),
                 GREEN, 0);
-        notifyUser("notify_install", getString(R.string.install),
-                getString(R.string.rpi_install_started),
-                4303, coverForPkgName(name));
-        // Serve ate o PS4 baixar tudo (com teto generoso);
-        // depois uma graca curta e fecha o servidor local.
+        TransferNotifier transfer = new TransferNotifier(
+                this, "notify_install", "install", name);
+        transfer.start(getString(
+                R.string.transfer_installing, name));
+        // task_id da resposta do /api/install (API do RPI do
+        // flatz): com ele da para acompanhar o progresso real
+        // via /api/get_task_progress. Sem task_id ou sem
+        // resposta legivel, cai para o servido local e texto
+        // honesto de "confira na TV" — nunca inventa conclusao.
+        long taskId = parseRpiTaskId(resp);
+        logAction("install", "RPI task_id="
+                + (taskId >= 0 ? String.valueOf(taskId)
+                        : "ausente"));
+        boolean installConfirmed = false;
+        boolean installFailed = false;
+        String failDetail = "";
         long deadline = System.currentTimeMillis()
                 + 6L * 60 * 60 * 1000;
+        long lastPoll = 0;
+        int pollsWithoutProgress = 0;
+        int fullPolls = 0;
+        long lastServedSeen = -1;
+        long lastChangeMs = System.currentTimeMillis();
         while (System.currentTimeMillis() < deadline) {
-            if (size > 0 && served[0] >= size) break;
-            installUi(getString(R.string.rpi_serving, name,
-                    mb(served[0])), MUTED,
-                    size > 0 ? (int) (served[0] * 100 / size)
-                            : 0);
+            long now = System.currentTimeMillis();
+            if (taskId >= 0 && now - lastPoll >= 3000) {
+                lastPoll = now;
+                long[] prog = pollRpiProgress(ip, taskId);
+                if (prog != null) {
+                    // prog: transferred, total, state
+                    // state: 0 rodando, 1 concluido, 2 falha
+                    if (prog[2] == 1) {
+                        installConfirmed = true;
+                        break;
+                    }
+                    if (prog[2] == 2) {
+                        installFailed = true;
+                        failDetail = "RPI";
+                        break;
+                    }
+                    if (prog[1] > 0 && prog[0] >= prog[1]) {
+                        fullPolls++;
+                    }
+                    if (prog[1] > 0) {
+                        transfer.progress(prog[0], prog[1]);
+                        installUi(getString(
+                                R.string.rpi_serving, name,
+                                mb(prog[0])), MUTED,
+                                (int) Math.min(100,
+                                        prog[0] * 100 / prog[1]));
+                        if (prog[0] >= prog[1]) {
+                            // Baixou tudo; instalacao pode
+                            // seguir no console sem o celular.
+                            transfer.indeterminate(getString(
+                                    R.string.transfer_installing,
+                                    name));
+                        }
+                    } else {
+                        transfer.indeterminate(getString(
+                                R.string.transfer_installing, name));
+                    }
+                } else {
+                    pollsWithoutProgress++;
+                    if (pollsWithoutProgress == 3) {
+                        logAction("install",
+                                "RPI sem progresso legivel; "
+                                        + "acompanhando pelo "
+                                        + "arquivo servido");
+                    }
+                    transfer.progress(served[0], size);
+                }
+            } else if (taskId < 0) {
+                transfer.progress(served[0], size);
+                installUi(getString(R.string.rpi_serving, name,
+                        mb(served[0])), MUTED,
+                        size > 0 ? (int) (served[0] * 100 / size)
+                                : 0);
+            }
+            // Sem task_id: serviu tudo = fim do nosso alcance.
+            // Com task_id: continua ate o RPI confirmar, mas
+            // nao segura o servidor alem do necessario.
+            if (taskId < 0 && size > 0 && served[0] >= size) {
+                break;
+            }
+            if (taskId >= 0 && size > 0 && served[0] >= size
+                    && pollsWithoutProgress >= 10) {
+                break;
+            }
+            // Baixou tudo e o RPI nao confirma o fim em ~30s
+            // de consultas: encerra honesto ("confira na TV")
+            // em vez de segurar notificacao por horas.
+            if (fullPolls >= 10) break;
+            if (served[0] != lastServedSeen) {
+                lastServedSeen = served[0];
+                lastChangeMs = System.currentTimeMillis();
+            } else if (System.currentTimeMillis() - lastChangeMs
+                    > 15L * 60 * 1000) {
+                logAction("install",
+                        "RPI sem avanco por 15 min; encerrando "
+                                + "acompanhamento");
+                break;
+            }
             try { Thread.sleep(2000); }
             catch (InterruptedException ignored) { break; }
         }
-        try { Thread.sleep(10000); }
+        try { Thread.sleep(3000); }
         catch (InterruptedException ignored) {}
         try { server.close(); } catch (Exception ignored) {}
-        logAction("install", "arquivo servido ao RPI: " + name);
+        logAction("install", "arquivo servido ao RPI: " + name
+                + (installConfirmed ? "; instalacao confirmada"
+                        : installFailed ? "; RPI relatou falha"
+                        : "; conclusao nao confirmada"));
+        if (installFailed) {
+            transfer.fail(getString(
+                    R.string.transfer_install_failed,
+                    name, failDetail));
+            installUi(getString(
+                    R.string.transfer_install_failed,
+                    name, failDetail), RED, -1);
+        } else if (installConfirmed) {
+            transfer.finish(getString(
+                    R.string.transfer_install_done, name),
+                    coverForPkgName(name));
+            installUi(getString(
+                    R.string.transfer_install_done, name),
+                    GREEN, 100);
+        } else {
+            transfer.finish(getString(
+                    R.string.transfer_install_unknown, name),
+                    coverForPkgName(name));
+            installUi(getString(
+                    R.string.transfer_install_unknown, name),
+                    TEXT, 100);
+        }
         return null;
+    }
+
+    /** task_id numerico da resposta do RPI, ou -1. */
+    private long parseRpiTaskId(String resp) {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("\"task_id\"\\s*:\\s*\"?(-?\\d+)")
+                    .matcher(resp == null ? "" : resp);
+            if (m.find()) return Long.parseLong(m.group(1));
+        } catch (Exception ignored) {}
+        return -1;
+    }
+
+    private long jsonLong(String body, String... keys) {
+        for (String key : keys) {
+            try {
+                java.util.regex.Matcher m = java.util.regex.Pattern
+                        .compile("\"" + key
+                                + "\"\\s*:\\s*(-?\\d+)")
+                        .matcher(body);
+                if (m.find()) return Long.parseLong(m.group(1));
+            } catch (Exception ignored) {}
+        }
+        return -1;
+    }
+
+    /**
+     * Progresso da tarefa no RPI (POST /api/get_task_progress).
+     * Retorna {transferido, total, estado} com estado 0
+     * rodando / 1 concluido / 2 falha, ou null se a resposta
+     * nao for legivel. Parse defensivo: aceita os nomes de
+     * campo conhecidos e qualquer falha vira null + log.
+     */
+    private long[] pollRpiProgress(String ip, long taskId) {
+        Socket socket = new Socket();
+        try {
+            socket.connect(new InetSocketAddress(ip, 12800), 3000);
+            socket.setSoTimeout(5000);
+            String json = "{\"task_id\":" + taskId + "}";
+            OutputStream out = socket.getOutputStream();
+            String req = "POST /api/get_task_progress HTTP/1.0"
+                    + "\r\nHost: " + ip
+                    + "\r\nContent-Type: application/json"
+                    + "\r\nContent-Length: "
+                    + json.getBytes(StandardCharsets.UTF_8).length
+                    + "\r\n\r\n" + json;
+            out.write(req.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            ByteArrayOutputStream body = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            InputStream in = socket.getInputStream();
+            while ((n = in.read(buf)) != -1) {
+                body.write(buf, 0, n);
+                if (body.size() > 65536) break;
+            }
+            String resp = body.toString("UTF-8");
+            int split = resp.indexOf("\r\n\r\n");
+            String payload = split >= 0
+                    ? resp.substring(split + 4) : resp;
+            if (payload.contains("\"error\"")
+                    && !payload.contains("\"transferred\"")
+                    && !payload.contains("\"length\"")) {
+                // Tarefa sumiu: em geral = terminou e foi
+                // removida da lista do RPI.
+                logAction("install",
+                        "RPI: tarefa nao encontrada no progresso");
+                return new long[]{0, 0, 1};
+            }
+            long transferred = jsonLong(payload,
+                    "transferred_total", "transferred",
+                    "downloaded", "bytes_transferred");
+            long total = jsonLong(payload,
+                    "length_total", "length", "total",
+                    "size", "bytes_total");
+            long errorCode = jsonLong(payload,
+                    "error_code", "errorCode");
+            long state = 0;
+            String lower = payload.toLowerCase(Locale.US);
+            if (errorCode > 0 || lower.contains("\"failed\"")
+                    || lower.contains("\"error\":true")) {
+                state = 2;
+            } else if (lower.contains("\"finished\"")
+                    || lower.contains("\"completed\"")
+                    || lower.contains("\"done\"")
+                    || (total > 0 && transferred >= total
+                            && (lower.contains("preparing_percent")
+                                    ? jsonLong(payload,
+                                            "preparing_percent")
+                                            >= 100
+                                    : true)
+                            && jsonLong(payload,
+                                    "local_copy_percent") != 0
+                            && jsonLong(payload,
+                                    "local_copy_percent") >= 100)) {
+                state = 1;
+            }
+            if (transferred < 0 && total < 0 && state == 0) {
+                return null;
+            }
+            return new long[]{Math.max(0, transferred),
+                    Math.max(0, total), state};
+        } catch (Exception e) {
+            logAction("install", "RPI progresso ilegivel: "
+                    + shortError(e));
+            return null;
+        } finally {
+            try { socket.close(); } catch (Exception ignored) {}
+        }
     }
 
     /** Serve o .pkg uma vez, respeitando Range e HEAD. */
@@ -10946,6 +11400,10 @@ public class MainActivity extends Activity {
         }
         installUi(getString(R.string.sending_pkg, name),
                 MUTED, 0);
+        TransferNotifier transfer = new TransferNotifier(
+                this, "notify_install", "install", name);
+        transfer.start(getString(
+                R.string.transfer_sending_pkg, name));
         String error = null;
         FtpClient ftp = new FtpClient(MainActivity.this, ip, 2121);
         InputStream in = null;
@@ -10962,6 +11420,7 @@ public class MainActivity extends Activity {
                         @Override
                         public void onProgress(long sent,
                                                long total) {
+                            transfer.progress(sent, total);
                             long now = System.currentTimeMillis();
                             if (total > 0
                                     && now - lastUi[0] > 250) {
@@ -10994,14 +11453,15 @@ public class MainActivity extends Activity {
                     RED, -1);
             logAction("install", name
                     + " falhou no FTP: " + error);
+            transfer.fail(getString(
+                    R.string.transfer_pkg_failed, name, error));
         } else {
             installUi(getString(R.string.pkg_sent, name),
                     TEXT, 100);
             logAction("install", "enviado via FTP: " + name);
-            notifyUser("notify_install",
-                    getString(R.string.install),
-                    getString(R.string.pkg_sent, name),
-                    4304, coverForPkgName(name));
+            transfer.finish(getString(
+                    R.string.transfer_pkg_sent, name),
+                    coverForPkgName(name));
         }
     }
 
@@ -12097,6 +12557,10 @@ public class MainActivity extends Activity {
             fmStatusView.setText(getString(R.string.files_downloading,
                     entry.name, ""));
         }
+        final TransferNotifier transfer = new TransferNotifier(
+                this, "notify_install", "ftp", entry.name);
+        transfer.start(getString(
+                R.string.transfer_downloading, entry.name));
         executor.execute(new Runnable() {
             @Override public void run() {
                 String error = null;
@@ -12107,6 +12571,7 @@ public class MainActivity extends Activity {
                             new FtpClient.ProgressListener() {
                                 @Override public void onProgress(
                                         final long sent, final long total) {
+                                    transfer.progress(sent, total);
                                     runOnUiThread(new Runnable() {
                                         @Override public void run() {
                                             if (fmStatusView != null) {
@@ -12127,6 +12592,15 @@ public class MainActivity extends Activity {
                     ftp.close();
                 }
                 final String err = error;
+                if (err != null) {
+                    transfer.fail(getString(
+                            R.string.transfer_download_failed,
+                            entry.name, err));
+                } else {
+                    transfer.finish(getString(
+                            R.string.transfer_download_done,
+                            entry.name));
+                }
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
                         if (fmStatusView != null) {
@@ -12277,6 +12751,12 @@ public class MainActivity extends Activity {
                 executor.execute(new Runnable() {
                     @Override public void run() {
                         String error = null;
+                        TransferNotifier transfer =
+                                new TransferNotifier(
+                                        MainActivity.this,
+                                        "notify_install", "ftp", name);
+                        transfer.start(getString(
+                                R.string.transfer_sending_pkg, name));
                         FtpClient ftp = new FtpClient(
                                 MainActivity.this, ip(), 2121);
                         try {
@@ -12289,6 +12769,7 @@ public class MainActivity extends Activity {
                                         @Override public void onProgress(
                                                 final long sent,
                                                 final long total) {
+                                            transfer.progress(sent, total);
                                             runOnUiThread(new Runnable() {
                                                 @Override public void run() {
                                                     if (fmStatusView != null) {
@@ -12309,6 +12790,14 @@ public class MainActivity extends Activity {
                             ftp.close();
                         }
                         final String err = error;
+                        if (err != null) {
+                            transfer.fail(getString(
+                                    R.string.transfer_pkg_failed,
+                                    name, err));
+                        } else {
+                            transfer.finish(getString(
+                                    R.string.transfer_pkg_sent, name));
+                        }
                         runOnUiThread(new Runnable() {
                             @Override public void run() {
                                 toast(err == null
@@ -13437,7 +13926,7 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         sb.append("## ").append(getString(R.string.diag_share_title))
                 .append("\n\n");
-        sb.append("- App: HEN Companion v0.18.1 (versionCode 31)\n");
+        sb.append("- App: HEN Companion v0.18.2 (versionCode 32)\n");
         String fw = !payloadFirmware.isEmpty() ? payloadFirmware
                 : prefs.getString("last_firmware", "");
         sb.append("- Firmware: ").append(fw.isEmpty()

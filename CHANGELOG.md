@@ -1,5 +1,51 @@
 # Changelog / Relatório de atualização
 
+## v0.18.2 — 2026-12-21
+
+PT: notificações de transferência na área de notificações do
+Android. Payload 0.5.4 sem mudança, instala por cima da v0.18.1.
+
+- **Instalações/downloads iniciados pelo app:** progresso em
+  andamento (%, MB, velocidade/ETA quando dá) e notificação de
+  conclusão ou falha — .pkg via RPI acompanhando a tarefa
+  (`task_id` + `get_task_progress`, parse defensivo; sem resposta
+  legível, texto honesto de conferir na TV), .pkg via FTP
+  ("enviado pro PS4" ≠ instalado), capturas, arquivos FTP e
+  backup de saves baixados pro celular. Respeita o interruptor de
+  notificações de transferências/instalações (ligado por padrão);
+  toque abre o app.
+- **Instalação/download iniciado direto no console:** com o app
+  aberto e conectado, pasta nova em `/user/app` ou `/user/patch`
+  gera notificação de detecção e acompanhamento pelo tamanho
+  observado no disco, rotulado como estimativa e **sem %** (o PS4
+  não expõe total nem API de tarefas; nada é inventado).
+  Conclusão quando o tamanho estabiliza (~90s) e a biblioteca
+  atualiza. Instalação feita com o app fechado não gera aviso.
+- Notificações existentes (jogo aberto com capa, superaquecimento,
+  segundo plano) conferidas: canais próprios, toque abre o app.
+
+EN: transfer notifications in the Android notification area.
+Payload 0.5.4 unchanged, installs over v0.18.1.
+
+- **Installs/downloads started by the app:** ongoing progress
+  (%, MB, speed/ETA when available) plus completion/failure
+  notification — .pkg via RPI tracking the task (`task_id` +
+  `get_task_progress`, defensive parsing; no readable reply means
+  honest "check the TV" wording), .pkg via FTP ("sent to the PS4"
+  ≠ installed), captures, FTP files and save backups downloaded
+  to the phone. Respects the transfer/install notification switch
+  (on by default); tap opens the app.
+- **Install/download started directly on the console:** with the
+  app open and connected, a new folder under `/user/app` or
+  `/user/patch` raises a detection notification and is tracked by
+  observed on-disk size, labeled as an estimate with **no %**
+  (the PS4 exposes neither a total nor a task API; nothing is
+  invented). Completion when the size is stable (~90s), then the
+  library refreshes. Installs done while the app is closed raise
+  no notification.
+- Existing notifications (game opened with cover, overheat,
+  background service) checked: proper channels, tap opens the app.
+
 ## v0.18.1 — 2026-12-21
 
 PT: atualização de correções defensivas + duas opções novas. Payload

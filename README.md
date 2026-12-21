@@ -24,13 +24,23 @@ opcional**, de código aberto, que vive só na memória do console
 > não distribui, hospeda nem linka jogos ou qualquer conteúdo
 > protegido, e não embute binários de terceiros.
 
-**Estado descrito neste README: v0.18.1** (versionCode 31, payload
+**Estado descrito neste README: v0.18.2** (versionCode 32, payload
 0.5.4, sem mudança no payload). Abrir e trocar de jogo pelo celular
 foram validados em console real na v0.18.0; a v0.18.1 traz correções
 defensivas para os dois bugs conhecidos abaixo (**aguardando reteste**
 nos firmwares de quem relatou), opção de manter o app em segundo
 plano (desligada por padrão) e verificação de atualização pela
-release oficial do GitHub. Ver [CHANGELOG.md](CHANGELOG.md).
+release oficial do GitHub. A v0.18.2 adiciona notificações de
+transferência na área de notificações do Android: progresso e
+conclusão/falha de instalações e downloads **iniciados pelo app**
+(.pkg via RPI com progresso da tarefa quando o RPI informa, .pkg
+via FTP com %/MB/velocidade, capturas, arquivos e backup de saves
+baixados pro celular). Com o app aberto e conectado, ela também
+detecta instalação/download iniciado direto no console (pasta nova
+em `/user/app` ou `/user/patch`) e acompanha pelo tamanho observado
+no disco — estimativa rotulada, sem % oficial, porque o PS4 não
+expõe o total nem uma API de tarefas; instalação feita com o app
+fechado não gera aviso. Ver [CHANGELOG.md](CHANGELOG.md).
 
 ## Download
 

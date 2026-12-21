@@ -11624,13 +11624,22 @@ public class MainActivity extends Activity {
                                 new java.util.HashMap<>();
                         java.util.Set<String> rootsOk =
                                 new java.util.HashSet<>();
+                        java.util.Map<String,
+                                java.util.Set<String>> rawByRoot =
+                                new java.util.HashMap<>();
                         for (String root : new String[]{
                                 "/user/app", "/user/patch",
                                 "/mnt/ext0/user/app",
                                 "/mnt/ext0/user/patch"}) {
                             try {
+                                java.util.Set<String> rawNames =
+                                        new java.util.HashSet<>();
                                 for (String name : ftp
                                         .listNames(root)) {
+                                    if (name.matches(
+                                            "[A-Z]{4}[0-9]{5}")) {
+                                        rawNames.add(name);
+                                    }
                                     if (name.matches(
                                             "[A-Z]{4}[0-9]{5}")
                                             && !KnownTitles
@@ -11643,6 +11652,7 @@ public class MainActivity extends Activity {
                                     }
                                 }
                                 rootsOk.add(root);
+                                rawByRoot.put(root, rawNames);
                             } catch (Exception ignored) {}
                         }
                         if (rootsOk.isEmpty()) continue;
@@ -11674,6 +11684,73 @@ public class MainActivity extends Activity {
                                             + "silencio com "
                                             + baseline.size()
                                             + " pastas existentes");
+                        }
+                        // Poda: pasta que sumiu de raiz que
+                        // respondeu sai da baseline (e ID
+                        // ignorado que sumiu de todas as
+                        // raizes sai dos ignorados) p/
+                        // reinstalacao ser evento novo.
+                        // Raiz sem resposta nao poda nada.
+                        java.util.List<String> prunedKeys =
+                                new java.util.ArrayList<>();
+                        for (String key : baseline) {
+                            int slash = key.lastIndexOf('/');
+                            if (slash <= 0) continue;
+                            String kroot = key.substring(
+                                    0, slash);
+                            String kid = key.substring(
+                                    slash + 1);
+                            java.util.Set<String> raw =
+                                    rawByRoot.get(kroot);
+                            if (raw != null
+                                    && !raw.contains(kid)
+                                    && !tracked.containsKey(
+                                            kid)) {
+                                prunedKeys.add(key);
+                            }
+                        }
+                        if (!prunedKeys.isEmpty()) {
+                            baseline.removeAll(prunedKeys);
+                            saveWatcherSet(
+                                    "watcher_baseline_keys",
+                                    baseline);
+                            logAction("install",
+                                    "vigia: pastas removidas "
+                                            + "da base "
+                                            + "(reinstalacao "
+                                            + "sera detectada): "
+                                            + prunedKeys);
+                        }
+                        if (!ignoredIds.isEmpty()
+                                && rootsOk.size() == 4) {
+                            java.util.List<String> prunedIds =
+                                    new java.util.ArrayList<>();
+                            for (String iid : ignoredIds) {
+                                boolean present = false;
+                                for (java.util.Set<String> raw
+                                        : rawByRoot.values()) {
+                                    if (raw.contains(iid)) {
+                                        present = true;
+                                    }
+                                }
+                                if (!present) {
+                                    prunedIds.add(iid);
+                                }
+                            }
+                            if (!prunedIds.isEmpty()) {
+                                ignoredIds.removeAll(
+                                        prunedIds);
+                                saveWatcherSet(
+                                        "watcher_ignored_ids",
+                                        ignoredIds);
+                                logAction("install",
+                                        "vigia: titulos "
+                                                + "ignorados "
+                                                + "removidos "
+                                                + "(sumiram do "
+                                                + "console): "
+                                                + prunedIds);
+                            }
                         }
                         ftpFailCycles[0] = 0;
                         // Reconcilia acompanhamentos de sessao

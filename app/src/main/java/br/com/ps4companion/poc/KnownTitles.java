@@ -561,6 +561,9 @@ public final class KnownTitles {
                             && !isInternalTitle(id)) {
                         removed.add(id);
                         versions.remove(id);
+                        // Desinstalou: reinstalar e evento
+                        // novo, dedupe antigo nao suprime.
+                        clearNotified(context, id);
                     }
                 }
                 if (!removed.isEmpty()) {
@@ -608,8 +611,12 @@ public final class KnownTitles {
                     toNotify.add(e);
                 }
             }
-            for (Entry e : fresh) {
+            for (Entry e : toNotify) {
+                // So marca quem foi avisado: suprimido pelo
+                // dedupe nao renova a janela de 30 min.
                 markNotified(context, e.id);
+            }
+            for (Entry e : fresh) {
                 MainActivity.onLibraryTitleConfirmed(
                         e.id, e.label(), e.cover);
             }

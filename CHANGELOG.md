@@ -32,6 +32,11 @@ mudança, instala por cima da v0.18.4.
   (UI/cache) na hora; refresh durante leitura/transferência
   é agendado, não descartado. Checagem leve (só LIST
   app/patch) com duração no relatório técnico.
+- Desinstalar e reinstalar avisa de novo: pasta que some de
+  raiz que respondeu sai da base do vigia (título ignorado
+  que some do console sai dos ignorados); remoção da
+  biblioteca limpa o dedupe de 30 min e aviso suprimido
+  não renova a janela.
 
 EN: fixes from the real v0.18.4 test. Payload 0.5.4 unchanged.
 Background notification no longer stuck on "Waiting for
@@ -48,7 +53,11 @@ name are notified by code instead of being ignored forever;
 install completion triggers an immediate library re-read
 (UI/cache) and refreshes during reads/transfers are queued,
 not dropped. Light check (LIST app/patch only) duration is
-reported in the technical report.
+reported in the technical report. Uninstalling and
+reinstalling notifies again: vanished folders are pruned
+from the watcher baseline (ignored titles that leave the
+console are un-ignored), library removal clears the 30 min
+dedupe, and a suppressed notice no longer renews it.
 
 ## v0.18.4 — 2026-12-21
 

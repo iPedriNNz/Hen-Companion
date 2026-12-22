@@ -109,6 +109,7 @@ public class TransferNotifier {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
         b.setSmallIcon(R.drawable.ic_stat_hen)
+                .setLargeIcon(HcIcon.bitmap())
                 .setContentTitle(title)
                 .setContentIntent(PendingIntent.getActivity(
                         context, id, open, flags))

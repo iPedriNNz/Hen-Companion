@@ -644,6 +644,9 @@ O diagnóstico abaixo mostra os caminhos tentados — manda um print dele se con
     <string name="keepalive_no_payload">PS4 sem resposta do payload (confere o GoldHEN)</string>
     <string name="keepalive_connected">Conectado ao PS4</string>
     <string name="keepalive_stop">Desligar</string>
+    <string name="keepalive_connected_title">HEN Companion conectado</string>
+    <string name="now_game_title">Jogando agora: %1$s</string>
+    <string name="now_app_title">No app agora: %1$s</string>
     <string name="pick_file_failed">Não consegui abrir esse arquivo (%1$s). Tenta de novo ou escolhe outro.</string>
     <string name="captures_error_retry">Erro ao ler as capturas: %1$s. Toca em Atualizar capturas para tentar de novo.</string>
     <string name="captures_partial">leitura parcial (tempo esgotado)</string>

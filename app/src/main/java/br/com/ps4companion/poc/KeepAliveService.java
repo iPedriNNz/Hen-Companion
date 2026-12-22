@@ -116,15 +116,24 @@ public class KeepAliveService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        lastText = getString(R.string.keepalive_waiting);
+        // A persistente absorve o "jogando agora": mata a
+        // notificacao separada pra nao duplicar.
+        new PlaytimeNotifier(this).clear();
+        lastText = "";
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(NOTIFICATION_ID,
-                        buildNotification(lastText),
+                        buildNotification(
+                                getString(R.string.keepalive_title),
+                                getString(
+                                        R.string.keepalive_waiting)),
                         ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
             } else {
                 startForeground(NOTIFICATION_ID,
-                        buildNotification(lastText));
+                        buildNotification(
+                                getString(R.string.keepalive_title),
+                                getString(
+                                        R.string.keepalive_waiting)));
             }
         } catch (Exception e) {
             ErrorLog.record(this, "background",
@@ -137,8 +146,8 @@ public class KeepAliveService extends Service {
         // serviço, a notificação é repostada aqui e a sondagem
         // retoma; a sessão vem do SessionTracker persistido.
         lastText = "";
-        updateNotification(getString(
-                R.string.keepalive_waiting));
+        updateNotification(getString(R.string.keepalive_title),
+                getString(R.string.keepalive_waiting));
         if (!running) {
             running = true;
             handler.post(pollRunnable);
@@ -215,16 +224,19 @@ public class KeepAliveService extends Service {
                     && System.currentTimeMillis() - mainMs
                             < 90000;
             if (ip == null || ip.isEmpty()) {
-                updateNotification(getString(
-                        R.string.keepalive_waiting));
+                updateNotification(
+                        getString(R.string.keepalive_title),
+                        getString(R.string.keepalive_waiting));
                 return;
             }
             if (!payloadAllowed) {
                 if (mainRecent) {
                     showSharedConnected(prefs);
                 } else {
-                    updateNotification(getString(
-                            R.string.keepalive_waiting));
+                    updateNotification(
+                            getString(R.string.keepalive_title),
+                            getString(
+                                    R.string.keepalive_waiting));
                 }
                 return;
             }
@@ -255,14 +267,18 @@ public class KeepAliveService extends Service {
                 if (mainRecent) {
                     showSharedConnected(prefs);
                 } else {
-                    updateNotification(getString(
-                            R.string.keepalive_no_payload));
+                    updateNotification(
+                            getString(R.string.keepalive_title),
+                            getString(
+                                    R.string.keepalive_no_payload));
                 }
                 return;
             }
             StringBuilder text = new StringBuilder();
             String gameLabel = resolveGameLabel(
                     status.titleId, status.titleName);
+            String title = getString(
+                    R.string.keepalive_connected_title);
             // Sessão persistida: mesmo jogo após o processo
             // morrer continua do início salvo (não zera);
             // trocado/fechado fecha na última observação.
@@ -271,22 +287,32 @@ public class KeepAliveService extends Service {
                             : status.titleId.trim(),
                     gameLabel);
             if (!gameLabel.isEmpty()) {
-                text.append(gameLabel);
+                loadCover(status.titleId);
+                int kind = KnownTitles.classify(this,
+                        status.titleId,
+                        libraryCategoryFor(
+                                status.titleId == null ? ""
+                                        : status.titleId.trim()),
+                        gameLabel);
+                title = getString(kind == KnownTitles.KIND_APP
+                        ? R.string.now_app_title
+                        : R.string.now_game_title, gameLabel);
                 if (sessionElapsed >= 0) {
-                    text.append(" · ").append(getString(
+                    text.append(getString(
                             R.string.now_playing_elapsed,
                             sessionElapsed / 60000));
                 }
-            } else {
-                text.append(getString(
-                        R.string.keepalive_connected));
             }
             int hot = Math.max(status.tempC, status.socTempC);
             if (hot >= 0) {
-                text.append(" \u00b7 ").append(
-                        TempUnit.format(this, hot));
+                if (text.length() > 0) text.append(" \u00b7 ");
+                text.append(TempUnit.format(this, hot));
             }
-            updateNotification(text.toString());
+            if (text.length() == 0) {
+                text.append(getString(
+                        R.string.keepalive_connected));
+            }
+            updateNotification(title, text.toString());
             maybeOverheat(prefs, hot);
         } catch (Throwable ignored) {
             // Segundo plano nunca derruba o app.
@@ -296,14 +322,12 @@ public class KeepAliveService extends Service {
 
     private void showSharedConnected(
             SharedPreferences prefs) {
-        StringBuilder text = new StringBuilder(getString(
-                R.string.keepalive_connected));
         int temp = prefs.getInt("main_temp_c", -1);
-        if (temp >= 0) {
-            text.append(" \u00b7 ").append(
-                    TempUnit.format(this, temp));
-        }
-        updateNotification(text.toString());
+        String body = temp >= 0
+                ? TempUnit.format(this, temp)
+                : getString(R.string.keepalive_connected);
+        updateNotification(getString(
+                R.string.keepalive_connected_title), body);
     }
 
     // Nome do jogo pra notificação: o payload nem sempre manda
@@ -311,6 +335,8 @@ public class KeepAliveService extends Service {
     // pelo cache local da biblioteca (library_cache.txt, mesmo
     // arquivo que a MainActivity grava: id \t nome \t ...).
     // Só cai pro title ID se o jogo não estiver no cache.
+    private String coverTitleId = "";
+    private android.graphics.Bitmap coverBitmap;
     private Map<String, String> libraryNames;
     private Map<String, String> libraryCategories;
     private long libraryNamesMtime = -1;
@@ -329,6 +355,28 @@ public class KeepAliveService extends Service {
         }
         String name = libraryNameFor(titleId.trim());
         return name.isEmpty() ? titleId.trim() : name;
+    }
+
+    /** Capa em cache local (covers/<id>.png, gravada pela
+     *  biblioteca); sem capa, a notificacao usa o HC colorido. */
+    private void loadCover(String titleId) {
+        String id = titleId == null ? "" : titleId.trim();
+        if (id.equals(coverTitleId)) return;
+        coverTitleId = id;
+        coverBitmap = null;
+        if (id.isEmpty()) return;
+        try {
+            java.io.File f = new java.io.File(getFilesDir(),
+                    "covers/" + id + ".png");
+            if (f.exists()) {
+                coverBitmap = android.graphics.BitmapFactory
+                        .decodeFile(f.getAbsolutePath());
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private android.graphics.Bitmap hcLargeIcon() {
+        return HcIcon.bitmap();
     }
 
     private String libraryNameFor(String titleId) {
@@ -636,6 +684,7 @@ public class KeepAliveService extends Service {
                         ? PendingIntent.FLAG_IMMUTABLE : 0);
         builder.setContentIntent(PendingIntent.getActivity(
                         this, 4305, open, piFlags));
+        builder.setLargeIcon(hcLargeIcon());
         builder.setContentTitle(getString(
                         R.string.overheat_title))
                 .setContentText(getString(
@@ -655,9 +704,11 @@ public class KeepAliveService extends Service {
                                         threshold)));
     }
 
-    private void updateNotification(final String text) {
-        if (text == null || text.equals(lastText)) return;
-        lastText = text;
+    private void updateNotification(final String title,
+                                    final String text) {
+        String key = title + "\n" + text;
+        if (text == null || key.equals(lastText)) return;
+        lastText = key;
         handler.post(new Runnable() {
             @Override public void run() {
                 NotificationManager nm = (NotificationManager)
@@ -665,13 +716,14 @@ public class KeepAliveService extends Service {
                 if (nm == null || !running) return;
                 try {
                     nm.notify(NOTIFICATION_ID,
-                            buildNotification(text));
+                            buildNotification(title, text));
                 } catch (Exception ignored) {}
             }
         });
     }
 
-    private Notification buildNotification(String text) {
+    private Notification buildNotification(String title,
+                                           String text) {
         NotificationManager nm = (NotificationManager)
                 getSystemService(NOTIFICATION_SERVICE);
         if (nm != null) {
@@ -691,8 +743,9 @@ public class KeepAliveService extends Service {
         PendingIntent stopPi = PendingIntent.getService(
                 this, 4312, stop, piFlags);
         Notification.Builder builder = builderFor(CHANNEL_ID);
-        builder.setContentTitle(getString(
-                        R.string.keepalive_title))
+        builder.setContentTitle(title)
+                .setLargeIcon(coverBitmap != null
+                        ? coverBitmap : hcLargeIcon())
                 .setContentText(text)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

@@ -23,6 +23,20 @@ sem mudança, instala por cima da v0.18.6.
   nada); agora abre o app, igual às de transferência,
   instalação, título novo e segundo plano. O alerta de
   superaquecimento em segundo plano também ganhou o toque.
+- **Uma notificação "agora" só:** com o segundo plano ligado,
+  a notificação persistente do serviço vira a única
+  notificação de agora — título "Jogando agora: <jogo>" ou
+  "No app agora: <app>", corpo com sessão monitorada e
+  temperatura; sem jogo aberto, "HEN Companion conectado" +
+  temperatura. A notificação separada "Jogando agora" não
+  duplica mais nesse modo (com o segundo plano desligado, ela
+  continua avisando, clicável).
+- **Ícone HC novo:** letras HC com uma cor em cada (H azul
+  elétrico, C rosa/violeta) no launcher (adaptativo no
+  Android 8+), silhueta HC no ícone pequeno das notificações
+  e HC colorido como ícone grande — na notificação "agora", o
+  ícone grande é a **capa do jogo/app aberto** quando houver
+  capa em cache.
 
 EN: direct RPI install on both ports. Payload 0.5.4
 unchanged, installs over v0.18.6.
@@ -43,6 +57,20 @@ unchanged, installs over v0.18.6.
   opens the app, like transfer, install, new-title and
   background notifications. The background overheating alert
   got the tap action too.
+- **One "now" notification only:** with background mode on,
+  the service's persistent notification becomes the single
+  "now" notification — title "Now playing: <game>" or "In app
+  now: <app>", body with monitored session and temperature;
+  with nothing open, "HEN Companion connected" + temperature.
+  The separate "Now playing" notification no longer duplicates
+  it in that mode (with background mode off, it still alerts,
+  tappable).
+- **New HC icon:** HC letters with one color each (electric
+  blue H, pink/violet C) on the launcher (adaptive on Android
+  8+), HC silhouette as the small notification icon and the
+  colored HC as the large icon — in the "now" notification,
+  the large icon is the **open game/app cover** when a cached
+  cover exists.
 
 ## v0.18.6 — 2026-12-21
 

@@ -11378,6 +11378,10 @@ public class MainActivity extends Activity {
                 builder.setPriority(
                         android.app.Notification.PRIORITY_HIGH);
             }
+            if (cover == null) {
+                builder.setLargeIcon(
+HcIcon.bitmap());
+            }
             if (cover != null) {
                 builder.setLargeIcon(cover);
                 builder.setStyle(new android.app.Notification
@@ -17806,10 +17810,19 @@ public class MainActivity extends Activity {
             monitoredTitleName = resolvedName;
             monitoredSinceMs = SessionTracker.currentStartMs(this);
             if (newTitle) {
-                long mins = sessionElapsed > 0
-                        ? sessionElapsed / 60000 : 0;
-                new PlaytimeNotifier(this).showNowPlaying(
-                        monitoredTitleName, mins + " min");
+                // Segundo plano ligado: a persistente do servico
+                // ja mostra jogo/app + sessao + temperatura;
+                // nao duplicar com a notificacao separada.
+                if (prefs.getBoolean(
+                        "keep_alive_background", false)) {
+                    new PlaytimeNotifier(this).clear();
+                } else {
+                    long mins = sessionElapsed > 0
+                            ? sessionElapsed / 60000 : 0;
+                    new PlaytimeNotifier(this).showNowPlaying(
+                            monitoredTitleName, mins + " min",
+                            resolveTitleCover(titleId));
+                }
             }
         }
         if (payloadPlayView != null) {

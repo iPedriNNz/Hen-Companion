@@ -40,6 +40,14 @@ public class PlaytimeNotifier {
 
     /** Notificação ongoing "jogando agora"; toque abre o app. */
     public void showNowPlaying(String gameName, String elapsedLabel) {
+        showNowPlaying(gameName, elapsedLabel, null);
+    }
+
+    /** Capa do jogo/app aberto como icone grande; sem capa,
+     *  o HC colorido. */
+    public void showNowPlaying(String gameName,
+                               String elapsedLabel,
+                               android.graphics.Bitmap cover) {
         ensureChannel();
         NotificationManager nm = (NotificationManager)
                 context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -59,6 +67,8 @@ public class PlaytimeNotifier {
                         R.string.notify_playing_title))
                 .setContentText(context.getString(
                         R.string.notify_playing_text, gameName, elapsedLabel))
+                .setLargeIcon(cover != null ? cover
+                        : HcIcon.bitmap())
                 .setContentIntent(PendingIntent.getActivity(
                         context, NOTIFICATION_ID, open, piFlags))
                 .setOngoing(true)

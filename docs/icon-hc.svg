@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Fonte do icone HC do HEN Companion: H azul eletrico,
+       C rosa/violeta, fundo azul-marinho escuro.
+       PNGs dos mipmaps gerados a partir deste desenho. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070B1E"/>
+      <stop offset="1" stop-color="#141033"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <path fill="#35A7FF" d="M133 307h83v153h110V307h83v410h-83V564H216v153h-83z"/>
+  <path fill="none" stroke="#FF3E9A" stroke-width="83" stroke-linecap="round"
+        d="M806 408 A205 205 0 1 0 806 616"/>
+</svg>

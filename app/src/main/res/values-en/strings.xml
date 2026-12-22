@@ -644,6 +644,9 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="keepalive_no_payload">PS4 payload not responding (check GoldHEN)</string>
     <string name="keepalive_connected">Connected to the PS4</string>
     <string name="keepalive_stop">Turn off</string>
+    <string name="keepalive_connected_title">HEN Companion connected</string>
+    <string name="now_game_title">Now playing: %1$s</string>
+    <string name="now_app_title">In app now: %1$s</string>
     <string name="pick_file_failed">Could not open that file (%1$s). Try again or pick another one.</string>
     <string name="captures_error_retry">Error reading captures: %1$s. Tap Refresh captures to try again.</string>
     <string name="captures_partial">partial scan (timed out)</string>

@@ -24,9 +24,11 @@ opcional**, de código aberto, que vive só na memória do console
 > não distribui, hospeda nem linka jogos ou qualquer conteúdo
 > protegido, e não embute binários de terceiros.
 
-**Estado descrito neste README: v0.18.5** (versionCode 35, payload
+**Estado descrito neste README: v0.18.6** (versionCode 36, payload
 0.5.4, sem mudança no payload). Abrir e trocar de jogo pelo celular
 
+> **v0.18.6:** aba **Sobre** em Mais (assinatura do mantenedor, GitHub, reportar bug/compatibilidade, verificar atualização, licença MIT e transparência de IA); o diálogo de atualização agora mostra **o que mudou na versão nova** antes de baixar (changelog oficial, carregado sem travar o fluxo — se não carregar, avisa e segue normal); temperatura em **°C/°F** — °F por padrão com o app em inglês, troca manual em Configurações valendo para Home, Sistema, notificações, limiar de superaquecimento e relatório. Payload 0.5.4 sem mudança.
+>
 > **v0.18.5:** segundo plano não fica preso em "Aguardando conexão" com o app conectado (sonda separada da checagem da biblioteca, estado compartilhado, sem FTP concorrente); instalação acompanhada em **tempo real** (~7 s enquanto ativa) — apareceu na biblioteca ou parou de crescer fecha o progresso e avisa concluído com nome e capa; **erro sempre avisa** (timeout, teto de 15 min, pasta sumiu, leitura falhou) com nome e motivo; fechar/reabrir reconcilia e não revive instalação pronta; refresh manual da biblioteca notifica igual ao automático; arquivo pequeno/homebrew sem nome legível é avisado pelo código em vez de sumir, a biblioteca se atualiza sozinha ao concluir uma instalação, e desinstalar/reinstalar o mesmo título avisa de novo (base do vigia podada quando a pasta some; dedupe limpo na remoção). Payload 0.5.4 sem mudança.
 
 foram validados em console real na v0.18.0; a v0.18.1 traz correções
@@ -208,9 +210,11 @@ internet.
 - **Sistema e temperatura** — status dos serviços (FTP, RPI,
   BinLoader), espaço livre, modelo, tempo ligado e, com o payload
   ativo, temperatura CPU/SoC no topo e em cards com faixa de cor,
-  alerta de superaquecimento configurável (limiar em °C) e
-  cooler rotulado como indisponível quando não há leitura real.
-  Temperatura exibida em **°C** nesta versão.
+  alerta de superaquecimento configurável e cooler rotulado
+  como indisponível quando não há leitura real. Temperatura em
+  **°C/°F**: °F por padrão com o app em inglês, troca manual em
+  Mais → Configurações (vale para Home, Sistema, notificações,
+  limiar de superaquecimento e relatório técnico).
 - **Tempo de jogo monitorado** — com o payload ativo, sessões e
   notificação de "jogando agora". É o tempo monitorado pelo app
   desde a ativação, não o histórico total do jogo; sem payload,
@@ -397,8 +401,8 @@ Relatos de usuários em consoles reais, com o nome de quem testou:
   sem promessa de data): instalar `.pkg` direto sem depender do
   RPI aberto e ~~notificação de instalação pronta~~ ✅ feito na
   v0.18.5; desinstalar jogo remotamente, bem no final; conectar
-  de fora de casa via VPN, por último; aba Sobre com link do
-  GitHub/apoio.
+  de fora de casa via VPN, por último; ~~aba Sobre com link do
+  GitHub~~ ✅ feita na v0.18.6.
 
 ## Como compilar
 
@@ -657,9 +661,12 @@ Sem promessa de data — na ordem de prioridade do projeto:
    (progresso, conclusão e erro, com nome e capa). Pendente:
    instalação de `.pkg` cada vez mais direta, sem depender do
    instalador aberto no console.
-2. 🌡️ **Temperatura em °C/°F** à escolha do usuário.
+2. 🌡️ ~~**Temperatura em °C/°F**~~ ✅ feita na v0.18.6 (°F por
+   padrão em inglês, troca manual em Configurações) e
+   ~~**aba Sobre**~~ ✅ feita na v0.18.6 (assinatura, GitHub,
+   reportar bug/compatibilidade, MIT + transparência de IA).
 3. 📊 **RAM/CPU opcionais** (desligados por padrão, só com
-   leitura real) e aba Sobre com link do projeto.
+   leitura real).
 4. 🗑️ **Desinstalar jogo remotamente** — bem no final, com
    confirmações reforçadas.
 5. 🌐 **Conectar de fora de casa via VPN** na rede doméstica —

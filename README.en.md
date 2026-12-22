@@ -25,9 +25,11 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**State described in this README: v0.18.5** (versionCode 35,
+**State described in this README: v0.18.6** (versionCode 36,
 payload 0.5.4, payload unchanged). Launching and switching games
 
+> **v0.18.6:** an **About** tab under More (maintainer signature, GitHub, report a bug/compatibility, check for updates, MIT license and AI transparency); the update dialog now shows **what changed in the new version** before downloading (official changelog, loaded without blocking the flow — if it cannot load, it says so and everything continues as usual); temperature in **°C/°F** — °F by default when the app is in English, manual switch in Settings applying to Home, System, notifications, the overheating threshold and the report. Payload 0.5.4 unchanged.
+>
 > **v0.18.5:** background mode no longer stuck on "Waiting for connection" while the app is connected (probe separated from the library check, shared connected state, no competing background FTP); installs tracked in **real time** (~7 s while active) — library appearance or stopped growth closes the progress and posts completion with name and cover; **errors always notify** (timeout, 15 min cap, vanished folder, failed read) with name and reason; closing/reopening reconciles instead of reviving a finished install; manual library refresh notifies like the automatic one; small/homebrew titles without a readable name are notified by code instead of vanishing, the library refreshes itself when an install completes, and uninstalling/reinstalling the same title notifies again (watcher baseline pruned when the folder vanishes; dedupe cleared on removal). Payload 0.5.4 unchanged.
 
 from the phone were validated on a real console in v0.18.0;
@@ -218,8 +220,12 @@ server and without exposing the console to the internet.
 - **System and temperature** — service status (FTP, RPI,
   BinLoader), free space, model, uptime and, with the payload
   active, CPU/SoC temperature at the top and in cards with a color
-  range, a configurable overheating alert (threshold in °C), and
-  the fan labeled as unavailable when there is no real reading.
+  range, a configurable overheating alert, and the fan labeled
+  as unavailable when there is no real reading. Temperature in
+  **°C/°F**: °F by default when the app is in English, manual
+  switch in More → Settings (applies to Home, System,
+  notifications, the overheating threshold and the technical
+  report).
 - **Monitored playtime** — with the payload active, sessions and
   a "now playing" notification. It is the time monitored by the
   app since activation, not the game's total history; without
@@ -411,8 +417,8 @@ Reports from users on real consoles, credited to whoever tested:
   promised date): installing `.pkg` directly without depending on
   RPI being open, and ~~an install-finished notification~~ ✅ done
   in v0.18.5; uninstalling a game remotely, right at the end;
-  connecting from outside the home via VPN, last of all; an About
-  tab with a GitHub/support link.
+  connecting from outside the home via VPN, last of all;
+  ~~an About tab with a GitHub link~~ ✅ done in v0.18.6.
 
 ## Building
 
@@ -680,9 +686,11 @@ No date promises — in the project's priority order:
    (progress, completion and error, with name and cover). Still
    pending: increasingly direct `.pkg` installation, without
    depending on the installer being open on the console.
-2. 🌡️ **Temperature in °C/°F**, user's choice.
-3. 📊 **Optional RAM/CPU** (off by default, real readings only)
-   and an About tab linking to the project.
+2. 🌡️ ~~**Temperature in °C/°F**~~ ✅ done in v0.18.6 (°F by
+   default in English, manual switch in Settings) and
+   ~~**About tab**~~ ✅ done in v0.18.6 (signature, GitHub,
+   report a bug/compatibility, MIT + AI transparency).
+3. 📊 **Optional RAM/CPU** (off by default, real readings only).
 4. 🗑️ **Remote game uninstall** — near the very end, with
    reinforced confirmations.
 5. 🌐 **Connect from outside home via VPN** on the home network

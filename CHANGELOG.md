@@ -1,5 +1,47 @@
 # Changelog / Relatório de atualização
 
+## v0.18.6 — 2026-12-21
+
+PT: aba Sobre, changelog no diálogo de atualização e
+temperatura em °C/°F. Payload 0.5.4 sem mudança, instala por
+cima da v0.18.5.
+
+- **Aba Sobre** em Mais: nome e versão instalada, assinatura
+  do mantenedor (Pedro · iPedriNNz / V0id_ · Brasil), botões
+  para o GitHub do projeto, reportar bug, reportar
+  compatibilidade e verificar atualização, licença MIT e
+  transparência sobre o uso de IA na geração/manutenção do
+  código.
+- **Changelog no diálogo de atualização:** ao detectar versão
+  nova (checagem antes do payload ou manual), o diálogo mostra
+  o que mudou nela antes de baixar, lido do CHANGELOG oficial
+  do repositório com timeout curto e sem depender da API do
+  GitHub. Se não carregar, avisa no próprio diálogo e o fluxo
+  segue normal — recusar continua conectando e subindo o
+  payload como sempre.
+- **Temperatura em °C/°F:** °F por padrão quando o app está em
+  inglês, °C nos demais idiomas; troca manual em
+  Configurações, salva e registrada no log. Vale para Home,
+  Sistema, notificação de segundo plano, alerta de
+  superaquecimento, limiar configurável (guardado em °C por
+  dentro, convertido na tela) e relatório técnico, que passa
+  a declarar a unidade em uso.
+
+EN: About tab, changelog in the update dialog and °C/°F
+temperature. Payload 0.5.4 unchanged, installs over v0.18.5.
+New About tab under More with the maintainer signature,
+GitHub, bug/compatibility report links, update check, MIT
+license and AI-use transparency. The update dialog now shows
+what changed in the new version before downloading, read from
+the official repository CHANGELOG with a short timeout and no
+GitHub API dependence; if it cannot load, the dialog says so
+and the flow continues normally. Temperature in °C/°F: °F by
+default when the app is in English, manual switch in Settings
+(saved and logged), applying to Home, System, background and
+overheating notifications, the configurable threshold (stored
+in °C internally, converted on screen) and the technical
+report, which now states the unit in use.
+
 ## v0.18.5 — 2026-12-21
 
 PT: correções do teste real da v0.18.4. Payload 0.5.4 sem

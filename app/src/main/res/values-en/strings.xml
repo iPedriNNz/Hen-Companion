@@ -86,7 +86,7 @@ A payload runs directly in the PS4 memory. Only send files from a trusted source
     <string name="temp_section">TEMPERATURE AND FAN</string>
     <string name="temp_unavailable">No temperature reading right now. This only appears when the optional payload is active and can read the sensor; the app never invents a number.</string>
     <string name="about_section">ABOUT</string>
-    <string name="about_text">HEN Companion v0.14 · open source (MIT)\nA tool to manage your own jailbroken PS4 from your phone, over your local network. No server, no account, no game distribution.</string>
+    <string name="about_text">HEN Companion · open source (MIT)\nA tool to manage your own jailbroken PS4 from your phone, over your local network. No server, no account, no game distribution. Details in More → About.</string>
     <string name="querying">Querying %1$s…</string>
     <string name="sys_ip">PS4 IP: %1$s</string>
     <string name="sys_ftp_ok">FTP (2121): ● connected in %1$d ms</string>
@@ -467,7 +467,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="chip_size_base">%1$s · base</string>
     <string name="temp_cpu_label">CPU</string>
     <string name="temp_soc_label">SoC</string>
-    <string name="temp_band_cool">Cool · below 55 °C</string>
+    <string name="temp_band_cool">Cool · below %1$s</string>
     <string name="temp_band_warm">Warm · normal while playing</string>
     <string name="temp_band_hot">Hot · check ventilation</string>
     <string name="temp_band_unavailable">No reading</string>
@@ -596,9 +596,9 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="report_hen_skip">Skip</string>
     <string name="report_hen_missing_note">NOTE: jailbreak version not provided — if you open an issue, please state your GoldHEN/jailbreak version (PS4 Settings → System). Optional, but very necessary.</string>
     <string name="settings_notify_overheat">Notify PS4 overheating</string>
-    <string name="settings_overheat_threshold">Overheating threshold (°C, 50–100)</string>
+    <string name="settings_overheat_threshold">Overheating threshold (%1$s, %2$d–%3$d)</string>
     <string name="overheat_title">PS4 is hot</string>
-    <string name="overheat_body">Temperature at %1$d °C (threshold %2$d °C). Check the console ventilation. Turn this off in More → Settings if your console just runs hot.</string>
+    <string name="overheat_body">Temperature at %1$s (threshold %2$s). Check the console ventilation. Turn this off in More → Settings if your console just runs hot.</string>
     <string name="home_temp_value">CPU %1$s · SoC %2$s · %3$s</string>
     <string name="home_temp_none">Temperature: no reading (enable the payload to monitor)</string>
     <string name="launch_error_no_user">the console did not provide a logged-in user to open the game (check a profile is logged in on the PS4 and try again)</string>
@@ -733,4 +733,21 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="home_install_tracking">Installing — tracking by on-disk size</string>
     <string name="home_install_done">Done — now in your library</string>
     <string name="home_install_observed">%1$s observed</string>
+    <string name="about_title">About</string>
+    <string name="about_version">HEN Companion v%1$s</string>
+    <string name="about_signature">Made by Pedro (iPedriNNz / V0id_) · Brazil</string>
+    <string name="about_body">A tool to manage your own jailbroken PS4 from your phone, over your local network. No server, no account, no game distribution.</string>
+    <string name="about_github">Project on GitHub</string>
+    <string name="about_report_bug">Report a bug</string>
+    <string name="about_report_compat">Report compatibility</string>
+    <string name="about_license_ai">Open source (MIT license): the code is public and can be read, studied and forked. Transparency: this project was developed with the help of artificial intelligence in generating and maintaining the code — the maintainer defines what the app does, tests on a real console and decides what ships. Use it if you want.</string>
+    <string name="about_open_failed">Could not open the browser right now.</string>
+    <string name="settings_temp_unit">Temperature unit</string>
+    <string name="settings_temp_unit_hint">Default: °F when the app is in English, °C in other languages. Your choice here is saved and applies to Home, System, notifications and the report.</string>
+    <string name="report_temp_unit">Temperature unit: %1$s (%2$s)</string>
+    <string name="report_temp_unit_manual">manual choice</string>
+    <string name="report_temp_unit_default">language default</string>
+    <string name="update_changelog_title">What\'s new in this version</string>
+    <string name="update_changelog_loading">Loading what\'s new…</string>
+    <string name="update_changelog_unavailable">Could not load the list of changes right now. The full list is in the CHANGELOG on the official GitHub; the update is still available as usual.</string>
 </resources>

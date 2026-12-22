@@ -86,7 +86,7 @@ Un payload se ejecuta directamente en la memoria de la PS4. Envía solo archivos
     <string name="temp_section">TEMPERATURA Y VENTILADOR</string>
     <string name="temp_unavailable">Sin lectura de temperatura ahora. Solo aparece cuando el payload opcional está activo y puede leer el sensor; la app no inventa números.</string>
     <string name="about_section">ACERCA DE</string>
-    <string name="about_text">HEN Companion v0.14 · código abierto (MIT)\nHerramienta para gestionar tu propia PS4 desbloqueada desde el celular, por la red local. Sin servidor, sin cuenta, sin distribución de juegos.</string>
+    <string name="about_text">HEN Companion · código abierto (MIT)\nHerramienta para gestionar tu propio PS4 desbloqueado desde el celular, por la red local. Sin servidor, sin cuenta, sin distribución de juegos. Detalles en Más → Acerca de.</string>
     <string name="querying">Consultando %1$s…</string>
     <string name="sys_ip">IP de la PS4: %1$s</string>
     <string name="sys_ftp_ok">FTP (2121): ● conectado en %1$d ms</string>
@@ -467,7 +467,7 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="chip_size_base">%1$s · base</string>
     <string name="temp_cpu_label">CPU</string>
     <string name="temp_soc_label">SoC</string>
-    <string name="temp_band_cool">Frío · menos de 55 °C</string>
+    <string name="temp_band_cool">Frío · menos de %1$s</string>
     <string name="temp_band_warm">Templado · normal jugando</string>
     <string name="temp_band_hot">Caliente · revisa la ventilación</string>
     <string name="temp_band_unavailable">Sin lectura</string>
@@ -596,9 +596,9 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="report_hen_skip">Saltar</string>
     <string name="report_hen_missing_note">ATENCIÓN: versión del desbloqueo no informada: si vas a abrir una issue, informa la versión de GoldHEN/desbloqueo (Ajustes del PS4 → Sistema). Opcional, pero muy necesario.</string>
     <string name="settings_notify_overheat">Notificar sobrecalentamiento del PS4</string>
-    <string name="settings_overheat_threshold">Umbral de sobrecalentamiento (°C, 50–100)</string>
+    <string name="settings_overheat_threshold">Umbral de sobrecalentamiento (%1$s, %2$d–%3$d)</string>
     <string name="overheat_title">PS4 caliente</string>
-    <string name="overheat_body">Temperatura en %1$d °C (umbral %2$d °C). Revisa la ventilación de la consola. Desactívalo en Más → Configuración si tu consola es caliente por naturaleza.</string>
+    <string name="overheat_body">Temperatura en %1$s (umbral %2$s). Revisa la ventilación de la consola. Desactívalo en Más → Configuración si tu consola es caliente por naturaleza.</string>
     <string name="home_temp_value">CPU %1$s · SoC %2$s · %3$s</string>
     <string name="home_temp_none">Temperatura: sin lectura (activa el payload para monitorear)</string>
     <string name="launch_error_no_user">la consola no entregó un usuario conectado para abrir el juego (revisa que haya un perfil conectado en el PS4 e inténtalo de nuevo)</string>
@@ -733,4 +733,21 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="home_install_tracking">Instalando — seguimiento por tamaño en disco</string>
     <string name="home_install_done">Completado — ya aparece en la biblioteca</string>
     <string name="home_install_observed">%1$s observados</string>
+    <string name="about_title">Acerca de</string>
+    <string name="about_version">HEN Companion v%1$s</string>
+    <string name="about_signature">Hecho por Pedro (iPedriNNz / V0id_) · Brasil</string>
+    <string name="about_body">Herramienta para gestionar tu propio PS4 desbloqueado desde el celular, por la red local. Sin servidor, sin cuenta, sin distribución de juegos.</string>
+    <string name="about_github">Proyecto en GitHub</string>
+    <string name="about_report_bug">Reportar un error</string>
+    <string name="about_report_compat">Reportar compatibilidad</string>
+    <string name="about_license_ai">Código abierto (licencia MIT): el código es público y puede leerse, estudiarse y forkearse. Transparencia: el proyecto fue desarrollado con ayuda de inteligencia artificial en la generación y el mantenimiento del código — el mantenedor define qué hace la app, prueba en una consola real y decide qué entra. Úsala quien quiera.</string>
+    <string name="about_open_failed">No pude abrir el navegador ahora.</string>
+    <string name="settings_temp_unit">Unidad de temperatura</string>
+    <string name="settings_temp_unit_hint">Por defecto: °F con la app en inglés, °C en los demás idiomas. La elección aquí queda guardada y vale para Inicio, Sistema, notificaciones e informe.</string>
+    <string name="report_temp_unit">Unidad de temperatura: %1$s (%2$s)</string>
+    <string name="report_temp_unit_manual">elección manual</string>
+    <string name="report_temp_unit_default">predeterminado del idioma</string>
+    <string name="update_changelog_title">Qué cambió en esta versión</string>
+    <string name="update_changelog_loading">Cargando los cambios…</string>
+    <string name="update_changelog_unavailable">No pude cargar la lista de cambios ahora. Está completa en el CHANGELOG del GitHub oficial; la actualización sigue disponible normalmente.</string>
 </resources>

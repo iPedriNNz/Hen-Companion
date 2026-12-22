@@ -9879,6 +9879,12 @@ public class MainActivity extends Activity {
                         checkForUpdate(true);
                     }
                 }));
+        card2.addView(moreButton(getString(R.string.about_title),
+                new Runnable() {
+                    @Override public void run() {
+                        showAboutDialog();
+                    }
+                }));
         content.addView(card2);
         payloadStatusView2 = text("", 12, MUTED, false);
         payloadStatusView2.setPadding(dp(4), dp(14), dp(4), 0);
@@ -9923,7 +9929,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(
                     getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.18.5";
+            return "0.18.6";
         }
     }
 
@@ -10056,6 +10062,7 @@ public class MainActivity extends Activity {
                 15, TEXT, false));
         box.addView(text(getString(R.string.update_explain),
                 13, MUTED, false));
+        addChangelogView(box, tag);
         Dialog dialog = themedDialog(
                 getString(R.string.update_gate_title, tag), box,
                 new String[]{
@@ -10098,6 +10105,207 @@ public class MainActivity extends Activity {
                         resolveUpdateGate(true);
                     }
                 });
+    }
+
+
+    /** Aba Sobre (em Mais): assinatura do mantenedor, links
+     *  oficiais e transparencia. Sem secao de agradecimentos e
+     *  sem apoio/Pix (decisao do Pedro). */
+    private void showAboutDialog() {
+        logAction("about", "aba Sobre aberta (v"
+                + installedVersionName() + ")");
+        LinearLayout box = column();
+        box.addView(text(getString(R.string.about_version,
+                installedVersionName()), 18, TEXT, true));
+        TextView sig = text(getString(
+                R.string.about_signature), 14, TEXT, false);
+        sig.setPadding(0, dp(6), 0, 0);
+        box.addView(sig);
+        TextView body = text(getString(R.string.about_body),
+                13, MUTED, false);
+        body.setPadding(0, dp(10), 0, 0);
+        box.addView(body);
+        Button githubBtn = ghostButton(getString(
+                R.string.about_github));
+        githubBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                openExternalUrl("https://github.com/iPedriNNz"
+                        + "/Hen-Companion", "github");
+            }
+        });
+        box.addView(githubBtn);
+        Button bugBtn = ghostButton(getString(
+                R.string.about_report_bug));
+        bugBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                openExternalUrl("https://github.com/iPedriNNz"
+                        + "/Hen-Companion/issues/new"
+                        + "?template=01-bug.yml", "report_bug");
+            }
+        });
+        box.addView(bugBtn);
+        Button compatBtn = ghostButton(getString(
+                R.string.about_report_compat));
+        compatBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                openExternalUrl("https://github.com/iPedriNNz"
+                        + "/Hen-Companion/issues/new"
+                        + "?template=02-compatibilidade.yml",
+                        "report_compat");
+            }
+        });
+        box.addView(compatBtn);
+        final Dialog[] holder = new Dialog[1];
+        Button updateBtn = ghostButton(getString(
+                R.string.update_check));
+        updateBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (holder[0] != null) holder[0].dismiss();
+                checkForUpdate(true);
+            }
+        });
+        box.addView(updateBtn);
+        TextView license = text(getString(
+                R.string.about_license_ai), 12, MUTED, false);
+        license.setPadding(0, dp(14), 0, 0);
+        box.addView(license);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        scroll.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(520)));
+        holder[0] = themedDialog(getString(R.string.about_title),
+                scroll,
+                new String[]{getString(R.string.close)},
+                new Runnable[]{null});
+    }
+
+    private void openExternalUrl(String url, String what) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW,
+                    Uri.parse(url));
+            startActivity(intent);
+            logAction("about", "link aberto: " + what);
+        } catch (Exception e) {
+            logAction("about", "falha ao abrir link " + what
+                    + ": " + shortError(e));
+            toast(getString(R.string.about_open_failed));
+        }
+    }
+
+    /**
+     * Changelog da versao nova dentro do dialogo de
+     * atualizacao: busca o CHANGELOG.md cru do repositorio
+     * oficial (sem api.github.com, sem limite de 60/h) com
+     * timeout curto, recorta a secao da tag e mostra rolavel.
+     * Assincrono: nunca segura o dialogo, o download nem o
+     * payload; falhou, mostra texto honesto e loga.
+     */
+    private void addChangelogView(LinearLayout box,
+            final String tag) {
+        TextView title = text(getString(
+                R.string.update_changelog_title), 13, TEXT, true);
+        title.setPadding(0, dp(14), 0, dp(6));
+        box.addView(title);
+        final TextView body = text(getString(
+                R.string.update_changelog_loading), 13, MUTED,
+                false);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(body);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(180)));
+        box.addView(scroll);
+        executor.execute(new Runnable() {
+            @Override public void run() {
+                String section = null;
+                String error = null;
+                try {
+                    section = fetchChangelogSection(tag, 4000);
+                } catch (Throwable e) {
+                    error = e instanceof Exception
+                            ? shortError((Exception) e)
+                            : e.getClass().getSimpleName();
+                }
+                final String fSection = section;
+                final String fError = error;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (fSection != null
+                                && !fSection.trim().isEmpty()) {
+                            body.setText(fSection.trim());
+                            logAction("update",
+                                    "changelog de " + tag
+                                            + " carregado no"
+                                            + " dialogo");
+                        } else {
+                            body.setText(getString(R.string
+                                    .update_changelog_unavailable));
+                            logAction("update",
+                                    "changelog de " + tag
+                                            + " nao carregou ("
+                                            + fError
+                                            + "); dialogo segue"
+                                            + " normal");
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private String fetchChangelogSection(String tag,
+            int timeoutMs) throws Exception {
+        java.net.HttpURLConnection conn = null;
+        try {
+            java.net.URL url = new java.net.URL(
+                    "https://raw.githubusercontent.com/"
+                            + "iPedriNNz/Hen-Companion/main"
+                            + "/CHANGELOG.md");
+            conn = (java.net.HttpURLConnection)
+                    url.openConnection();
+            conn.setConnectTimeout(timeoutMs);
+            conn.setReadTimeout(timeoutMs);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent",
+                    "HEN-Companion-Android");
+            int code = conn.getResponseCode();
+            if (code != 200) {
+                throw new java.io.IOException(
+                        "changelog HTTP " + code);
+            }
+            java.io.InputStream in = conn.getInputStream();
+            java.io.ByteArrayOutputStream out =
+                    new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                if (out.size() > 256 * 1024) break;
+            }
+            in.close();
+            String md = new String(out.toByteArray(),
+                    StandardCharsets.UTF_8);
+            String heading = "## " + tag;
+            int start = md.indexOf(heading);
+            if (start < 0) {
+                throw new java.io.IOException(
+                        "secao " + tag + " nao encontrada");
+            }
+            int lineEnd = md.indexOf('\n', start);
+            int end = md.indexOf("\n## ", start + heading.length());
+            String section = md.substring(
+                    lineEnd >= 0 ? lineEnd + 1 : start,
+                    end >= 0 ? end : md.length());
+            // Markdown cru vira texto legivel no dialogo.
+            section = section.replace("**", "")
+                    .replace("`", "");
+            if (section.trim().length() > 6000) {
+                section = section.trim().substring(0, 6000)
+                        + "\n...";
+            }
+            return section;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 
     private void checkForUpdate(final boolean manual) {
@@ -10342,6 +10550,7 @@ public class MainActivity extends Activity {
                 tag, installed), 15, TEXT, false));
         box.addView(text(getString(R.string.update_explain),
                 13, MUTED, false));
+        addChangelogView(box, tag);
         final String fTag = tag;
         themedDialog(getString(R.string.update_title), box,
                 new String[]{getString(R.string.update_now),
@@ -10825,13 +11034,76 @@ public class MainActivity extends Activity {
         box.addView(text(getString(
                 R.string.settings_battery_hint), 12, MUTED,
                 false));
+        // Unidade de temperatura: padrao \u00b0F em ingles,
+        // \u00b0C nos demais; escolha manual salva e logada.
+        // Limiar continua guardado em Celsius por dentro.
         box.addView(text(getString(
-                R.string.settings_overheat_threshold), 13, MUTED,
+                R.string.settings_temp_unit), 13, TEXT, true));
+        box.addView(text(getString(
+                R.string.settings_temp_unit_hint), 12, MUTED,
                 false));
+        final TextView thresholdLabel = text("", 13, MUTED,
+                false);
         final EditText thresholdField = inputField("75",
                 InputType.TYPE_CLASS_NUMBER);
-        thresholdField.setText(String.valueOf(
-                prefs.getInt("overheat_threshold_c", 75)));
+        final boolean[] thresholdGuard = {false};
+        final Runnable refreshThresholdUi = new Runnable() {
+            @Override public void run() {
+                thresholdLabel.setText(getString(
+                        R.string.settings_overheat_threshold,
+                        TempUnit.unitLabel(MainActivity.this),
+                        TempUnit.thresholdMinDisplay(
+                                MainActivity.this),
+                        TempUnit.thresholdMaxDisplay(
+                                MainActivity.this)));
+                thresholdGuard[0] = true;
+                thresholdField.setText(String.valueOf(
+                        TempUnit.displayValue(
+                                MainActivity.this,
+                                prefs.getInt(
+                                        "overheat_threshold_c",
+                                        75))));
+                thresholdGuard[0] = false;
+            }
+        };
+        final java.util.List<Button> unitButtons =
+                new java.util.ArrayList<>();
+        final String[][] unitOptions = {
+                {"c", "\u00b0C"},
+                {"f", "\u00b0F"}};
+        for (final String[] opt : unitOptions) {
+            Button b = ghostButton("");
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    prefs.edit().putString("temp_unit", opt[0])
+                            .apply();
+                    logAction("settings",
+                            "unidade de temperatura: "
+                                    + opt[1]);
+                    for (int i = 0; i < unitButtons.size();
+                            i++) {
+                        boolean sel = unitOptions[i][0].equals(
+                                TempUnit.fahrenheit(
+                                        MainActivity.this)
+                                        ? "f" : "c");
+                        unitButtons.get(i).setText(
+                                (sel ? "\u25cf  "
+                                        : "\u25cb  ")
+                                        + unitOptions[i][1]);
+                    }
+                    refreshThresholdUi.run();
+                    updateTemperatureUi(payloadTempC,
+                            payloadSocTempC, payloadActive);
+                }
+            });
+            boolean sel = opt[0].equals(
+                    TempUnit.fahrenheit(this) ? "f" : "c");
+            b.setText((sel ? "\u25cf  " : "\u25cb  ") + opt[1]);
+            unitButtons.add(b);
+            box.addView(b);
+        }
+        box.addView(thresholdLabel);
+        refreshThresholdUi.run();
         thresholdField.addTextChangedListener(
                 new android.text.TextWatcher() {
                     @Override public void beforeTextChanged(
@@ -10840,9 +11112,12 @@ public class MainActivity extends Activity {
                             CharSequence t, int a, int b, int c) {}
                     @Override public void afterTextChanged(
                             android.text.Editable e) {
+                        if (thresholdGuard[0]) return;
                         try {
-                            int th = Integer.parseInt(
+                            int shown = Integer.parseInt(
                                     e.toString().trim());
+                            int th = TempUnit.toCelsius(
+                                    MainActivity.this, shown);
                             if (th >= 50 && th <= 100) {
                                 prefs.edit().putInt(
                                         "overheat_threshold_c", th)
@@ -10933,8 +11208,11 @@ public class MainActivity extends Activity {
                                     MainActivity.this);
                         }
                         try {
-                            int th = Integer.parseInt(thresholdField
-                                    .getText().toString().trim());
+                            int th = TempUnit.toCelsius(
+                                    MainActivity.this,
+                                    Integer.parseInt(thresholdField
+                                            .getText().toString()
+                                            .trim()));
                             if (th >= 50 && th <= 100) {
                                 prefs.edit().putInt(
                                         "overheat_threshold_c", th)
@@ -15737,7 +16015,7 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         sb.append("## ").append(getString(R.string.diag_share_title))
                 .append("\n\n");
-        sb.append("- App: HEN Companion v0.18.5 (versionCode 35)\n");
+        sb.append("- App: HEN Companion v0.18.6 (versionCode 36)\n");
         sb.append("- ").append(getString(R.string.report_phone))
                 .append(": ").append(android.os.Build.MANUFACTURER)
                 .append(" ").append(android.os.Build.MODEL)
@@ -15823,13 +16101,23 @@ public class MainActivity extends Activity {
         sb.append("- ").append(getString(R.string.diag_library))
                 .append(": ").append(prefs.getInt("library_count", 0))
                 .append(" título(s)\n");
+        sb.append("- ").append(getString(
+                        R.string.report_temp_unit,
+                        TempUnit.unitLabel(this),
+                        getString(TempUnit.manual(this)
+                                ? R.string.report_temp_unit_manual
+                                : R.string.report_temp_unit_default)))
+                .append('\n');
         if (payloadTempC >= 0 || payloadSocTempC >= 0) {
             sb.append("- Temperatura: CPU ")
                     .append(payloadTempC >= 0
-                            ? payloadTempC + " °C" : "?")
-                    .append(" · SoC ")
+                            ? TempUnit.format(this, payloadTempC)
+                            : "?")
+                    .append(" \u00b7 SoC ")
                     .append(payloadSocTempC >= 0
-                            ? payloadSocTempC + " °C" : "?")
+                            ? TempUnit.format(this,
+                                    payloadSocTempC)
+                            : "?")
                     .append('\n');
         }
         long verifiedAt = prefs.getLong("report_verified_at_ms", 0);
@@ -17246,7 +17534,8 @@ public class MainActivity extends Activity {
 
     private String tempBandLabel(int tempC) {
         if (tempC < 0) return getString(R.string.temp_band_unavailable);
-        if (tempC < 55) return getString(R.string.temp_band_cool);
+        if (tempC < 55) return getString(R.string.temp_band_cool,
+                    TempUnit.format(this, 55));
         if (tempC < 75) return getString(R.string.temp_band_warm);
         return getString(R.string.temp_band_hot);
     }
@@ -17255,8 +17544,8 @@ public class MainActivity extends Activity {
                                  TextView band, int tempC) {
         if (card == null || value == null || band == null) return;
         int color = tempBandColor(tempC);
-        value.setText(tempC >= 0 ? getString(
-                R.string.temp_value_c, tempC) : "—");
+        value.setText(tempC >= 0
+                ? TempUnit.format(this, tempC) : "\u2014");
         value.setTextColor(tempC >= 0 ? color : MUTED);
         band.setText(tempBandLabel(tempC));
         band.setTextColor(color);
@@ -17281,10 +17570,10 @@ public class MainActivity extends Activity {
                 int hot = Math.max(cpuC, socC);
                 homeTempView.setText(getString(
                         R.string.home_temp_value,
-                        cpuC >= 0 ? getString(R.string.temp_value_c,
-                                cpuC) : "\u2014",
-                        socC >= 0 ? getString(R.string.temp_value_c,
-                                socC) : "\u2014",
+                        cpuC >= 0 ? TempUnit.format(this, cpuC)
+                                : "\u2014",
+                        socC >= 0 ? TempUnit.format(this, socC)
+                                : "\u2014",
                         tempBandLabel(hot)));
                 homeTempView.setTextColor(tempBandColor(hot));
             } else {
@@ -17340,7 +17629,8 @@ public class MainActivity extends Activity {
         overheatWasHot = true;
         prefs.edit().putLong("overheat_last_notify_ms", now).apply();
         String body = getString(R.string.overheat_body,
-                hot, threshold);
+                TempUnit.format(this, hot),
+                TempUnit.format(this, threshold));
         notifyUser("notify_overheat",
                 getString(R.string.overheat_title),
                 body, 4305, null, true);
@@ -17522,9 +17812,16 @@ public class MainActivity extends Activity {
             sb.append("Console: ").append(console).append('\n');
         }
         if (payloadTempC >= 0 || payloadSocTempC >= 0) {
-            sb.append("Temperatura: CPU ").append(payloadTempC)
-                    .append(" °C · SoC ").append(payloadSocTempC)
-                    .append(" °C\n");
+            sb.append("Temperatura: CPU ")
+                    .append(payloadTempC >= 0
+                            ? TempUnit.format(this, payloadTempC)
+                            : "?")
+                    .append(" \u00b7 SoC ")
+                    .append(payloadSocTempC >= 0
+                            ? TempUnit.format(this,
+                                    payloadSocTempC)
+                            : "?")
+                    .append("\n");
         }
         if (payloadFreeBytes >= 0) {
             sb.append("Espaco livre: ").append(gb(payloadFreeBytes));

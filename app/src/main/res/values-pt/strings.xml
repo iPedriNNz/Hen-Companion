@@ -86,7 +86,7 @@ Payload roda direto na memória do PS4. Envie só arquivo de fonte confiável, e
     <string name="temp_section">TEMPERATURA E COOLER</string>
     <string name="temp_unavailable">Sem leitura de temperatura agora. Isso só aparece quando o payload opcional está ativo e consegue ler o sensor; o app não inventa número.</string>
     <string name="about_section">SOBRE</string>
-    <string name="about_text">HEN Companion v0.14 · open source (MIT)\nFerramenta para gerenciar o seu próprio PS4 desbloqueado pelo celular, pela rede local. Sem servidor, sem conta, sem distribuição de jogos.</string>
+    <string name="about_text">HEN Companion · open source (MIT)\nFerramenta para gerenciar o seu próprio PS4 desbloqueado pelo celular, pela rede local. Sem servidor, sem conta, sem distribuição de jogos. Detalhes em Mais → Sobre.</string>
     <string name="querying">Consultando %1$s…</string>
     <string name="sys_ip">IP do PS4: %1$s</string>
     <string name="sys_ftp_ok">FTP (2121): ● conectado em %1$d ms</string>
@@ -467,7 +467,7 @@ O diagnóstico abaixo mostra os caminhos tentados — manda um print dele se con
     <string name="chip_size_base">%1$s · base</string>
     <string name="temp_cpu_label">CPU</string>
     <string name="temp_soc_label">SoC</string>
-    <string name="temp_band_cool">Frio · abaixo de 55 °C</string>
+    <string name="temp_band_cool">Frio · abaixo de %1$s</string>
     <string name="temp_band_warm">Morno · faixa normal jogando</string>
     <string name="temp_band_hot">Quente · confira a ventilação</string>
     <string name="temp_band_unavailable">Sem leitura</string>
@@ -596,9 +596,9 @@ O diagnóstico abaixo mostra os caminhos tentados — manda um print dele se con
     <string name="report_hen_skip">Pular</string>
     <string name="report_hen_missing_note">ATENÇÃO: versão do desbloqueio não informada — se for abrir uma issue, informe a versão do GoldHEN/desbloqueio (Configurações do PS4 → Sistema). Opcional, mas muito necessário.</string>
     <string name="settings_notify_overheat">Notificar superaquecimento do PS4</string>
-    <string name="settings_overheat_threshold">Limiar de superaquecimento (°C, 50–100)</string>
+    <string name="settings_overheat_threshold">Limiar de superaquecimento (%1$s, %2$d–%3$d)</string>
     <string name="overheat_title">PS4 quente</string>
-    <string name="overheat_body">Temperatura em %1$d °C (limiar %2$d °C). Confira a ventilação do console. Desligue em Mais → Configurações se o seu console é quente por natureza.</string>
+    <string name="overheat_body">Temperatura em %1$s (limiar %2$s). Confira a ventilação do console. Desligue em Mais → Configurações se o seu console é quente por natureza.</string>
     <string name="home_temp_value">CPU %1$s · SoC %2$s · %3$s</string>
     <string name="home_temp_none">Temperatura: sem leitura (ative o payload para monitorar)</string>
     <string name="launch_error_no_user">o console não entregou um usuário logado para abrir o jogo (confira se há um perfil logado no PS4 e tente de novo)</string>
@@ -733,4 +733,21 @@ O diagnóstico abaixo mostra os caminhos tentados — manda um print dele se con
     <string name="home_install_tracking">Instalando — acompanhando pelo tamanho no disco</string>
     <string name="home_install_done">Concluído — já aparece na biblioteca</string>
     <string name="home_install_observed">%1$s observados</string>
+    <string name="about_title">Sobre</string>
+    <string name="about_version">HEN Companion v%1$s</string>
+    <string name="about_signature">Feito por Pedro (iPedriNNz / V0id_) · Brasil</string>
+    <string name="about_body">Ferramenta para gerenciar o seu próprio PS4 desbloqueado pelo celular, pela rede local. Sem servidor, sem conta, sem distribuição de jogos.</string>
+    <string name="about_github">GitHub do projeto</string>
+    <string name="about_report_bug">Reportar bug</string>
+    <string name="about_report_compat">Reportar compatibilidade</string>
+    <string name="about_license_ai">Open source (licença MIT): o código é público e pode ser lido, estudado e forkado. Transparência: o projeto foi desenvolvido com ajuda de inteligência artificial na geração e na manutenção do código — o mantenedor define o que o app faz, testa em console real e decide o que entra. Usa quem quiser.</string>
+    <string name="about_open_failed">Não consegui abrir o navegador agora.</string>
+    <string name="settings_temp_unit">Unidade de temperatura</string>
+    <string name="settings_temp_unit_hint">Padrão: °F com o app em inglês, °C nos demais idiomas. A escolha aqui fica salva e vale para Home, Sistema, notificações e relatório.</string>
+    <string name="report_temp_unit">Unidade de temperatura: %1$s (%2$s)</string>
+    <string name="report_temp_unit_manual">escolha manual</string>
+    <string name="report_temp_unit_default">padrão do idioma</string>
+    <string name="update_changelog_title">O que mudou nesta versão</string>
+    <string name="update_changelog_loading">Carregando o que mudou…</string>
+    <string name="update_changelog_unavailable">Não consegui carregar a lista de mudanças agora. Ela está completa no CHANGELOG do GitHub oficial; a atualização continua disponível normalmente.</string>
 </resources>

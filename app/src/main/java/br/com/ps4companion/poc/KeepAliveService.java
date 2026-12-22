@@ -283,7 +283,8 @@ public class KeepAliveService extends Service {
             }
             int hot = Math.max(status.tempC, status.socTempC);
             if (hot >= 0) {
-                text.append(" · ").append(hot).append(" °C");
+                text.append(" \u00b7 ").append(
+                        TempUnit.format(this, hot));
             }
             updateNotification(text.toString());
             maybeOverheat(prefs, hot);
@@ -299,7 +300,8 @@ public class KeepAliveService extends Service {
                 R.string.keepalive_connected));
         int temp = prefs.getInt("main_temp_c", -1);
         if (temp >= 0) {
-            text.append(" · ").append(temp).append(" °C");
+            text.append(" \u00b7 ").append(
+                    TempUnit.format(this, temp));
         }
         updateNotification(text.toString());
     }
@@ -629,7 +631,9 @@ public class KeepAliveService extends Service {
         builder.setContentTitle(getString(
                         R.string.overheat_title))
                 .setContentText(getString(
-                        R.string.overheat_body, hot, threshold))
+                        R.string.overheat_body,
+                        TempUnit.format(this, hot),
+                        TempUnit.format(this, threshold)))
                 .setAutoCancel(true)
                 .setPriority(Notification.PRIORITY_HIGH);
         try {
@@ -638,7 +642,9 @@ public class KeepAliveService extends Service {
         ActionLog.record(this, "overheat",
                 getString(R.string.overheat_title) + " — "
                         + getString(R.string.overheat_body,
-                                hot, threshold));
+                                TempUnit.format(this, hot),
+                                TempUnit.format(this,
+                                        threshold)));
     }
 
     private void updateNotification(final String text) {

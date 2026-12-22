@@ -187,13 +187,18 @@ internet.
   jogo, tamanho, reprodução dentro do app (foto com zoom, vídeo
   progressivo), download e compartilhamento. Lista/metadados em
   cache leve; miniaturas sob demanda.
-- **Instalar `.pkg`** — um por vez. Com o app Remote Package
-  Installer (RPI) aberto no console, o celular serve o arquivo
-  por HTTP local (com Range) e dispara a instalação direta;
-  acompanhe na TV e não feche o app enquanto ele serve. O app
-  sonda as duas portas do RPI — **12801** (forks novos) e
+- **Instalar `.pkg`** — um por vez, sem encostar no console.
+  **Basta o Remote Package Installer (RPI) estar instalado no
+  PS4**: você abre o RPI remotamente pelo HEN Companion (ele
+  aparece na biblioteca como app, igual a um jogo), escolhe o
+  `.pkg` no celular e a instalação direta acontece com
+  progresso real e notificação de conclusão — não precisa abrir
+  nada manualmente no console. O celular serve o arquivo por
+  HTTP local (com Range); não feche o app enquanto ele serve.
+  O app sonda as duas portas do RPI — **12801** (forks novos) e
   **12800** (RPI clássico do flatz) — e usa a que responder,
-  registrando a porta no log. RPI fechado nas duas ou não aceitou: fallback explicado na tela, enviando
+  registrando a porta no log. RPI não instalado, fechado nas
+  duas ou não aceitou: fallback explicado na tela, enviando
   via FTP para `/data/pkg` (instalar depois pelo Package
   Installer do GoldHEN). Também envia payload `.bin`/`.elf`
   escolhido por você ao BinLoader, com confirmação antes.
@@ -284,7 +289,7 @@ e console na mesma rede doméstica.
 | Serviço | Porta | Uso |
 |---|---|---|
 | FTP do GoldHEN | 2121 | biblioteca, capas, troféus, capturas, perfil, arquivos, saves, envio de `.pkg` |
-| Remote Package Installer (RPI) | 12801 / 12800 | instalação direta de `.pkg` (12801 = forks novos, 12800 = RPI clássico; só responde com o app RPI aberto no console) |
+| Remote Package Installer (RPI) | 12801 / 12800 | instalação direta de `.pkg` (12801 = forks novos, 12800 = RPI clássico; basta o RPI estar instalado — o HEN Companion abre ele remotamente) |
 | BinLoader do GoldHEN | 9090 | envio do payload próprio (com consentimento) e de payload escolhido pelo usuário |
 | Payload do HEN Companion | 9023 | jogo aberto, usuário, firmware, espaço livre, temperatura, nome do console, abrir/trocar jogo, teste de velocidade do console |
 
@@ -329,9 +334,14 @@ Detalhes desse ambiente:
 
 - O RPI (12801 nos forks novos, 12800 no clássico) **só
   responde com o app Remote Package Installer aberto no
-  console**; ele não sobe sozinho com o GoldHEN. O app sonda
-  as duas portas e usa a que responder. Sem ele aberto, a
-  instalação cai para o FTP, e a tela diz isso.
+  console** — mas ele **não precisa ser aberto manualmente**:
+  basta estar instalado, e o HEN Companion abre ele
+  remotamente pela biblioteca (testado no console real:
+  abrir o RPI pelo celular e instalar `.pkg` em seguida, sem
+  encostar no PS4). Ele não sobe sozinho com o GoldHEN. O app
+  sonda as duas portas e usa a que responder. Sem o RPI
+  instalado/aberto, a instalação cai para o FTP, e a tela diz
+  isso.
 - A foto de perfil da PSN **não é acessível via FTP** nesse
   console desbloqueado (ele não conecta na PSN nem deixa alterar
   a foto): o app mostra a inicial em círculo ou uma foto manual.

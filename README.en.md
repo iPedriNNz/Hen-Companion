@@ -25,9 +25,11 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**State described in this README: v0.18.6** (versionCode 36,
+**State described in this README: v0.18.7** (versionCode 37,
 payload 0.5.4, payload unchanged). Launching and switching games
 
+> **v0.18.7:** direct RPI install on **both ports** — **12801** (newer Remote Package Installer forks) and **12800** (classic flatz RPI): the app probes both, uses whichever answers to install and track progress, and logs the port (log, System and technical report); FTP fallback only when neither answers. RPI also counts as an **app** (not a game) in the library and notifications, and tapping the **"now playing"** notification (and the background overheating alert) now opens the app. Payload 0.5.4 unchanged.
+>
 > **v0.18.6:** an **About** tab under More (maintainer signature, GitHub, report a bug/compatibility, check for updates, MIT license and AI transparency); the update dialog now shows **what changed in the new version** before downloading (official changelog, loaded without blocking the flow — if it cannot load, it says so and everything continues as usual); temperature in **°C/°F** — °F by default when the app is in English, manual switch in Settings applying to Home, System, notifications, the overheating threshold and the report. Payload 0.5.4 unchanged.
 >
 > **v0.18.5:** background mode no longer stuck on "Waiting for connection" while the app is connected (probe separated from the library check, shared connected state, no competing background FTP); installs tracked in **real time** (~7 s while active) — library appearance or stopped growth closes the progress and posts completion with name and cover; **errors always notify** (timeout, 15 min cap, vanished folder, failed read) with name and reason; closing/reopening reconciles instead of reviving a finished install; manual library refresh notifies like the automatic one; small/homebrew titles without a readable name are notified by code instead of vanishing, the library refreshes itself when an install completes, and uninstalling/reinstalling the same title notifies again (watcher baseline pruned when the folder vanishes; dedupe cleared on removal). Payload 0.5.4 unchanged.
@@ -196,7 +198,10 @@ server and without exposing the console to the internet.
   Installer (RPI) app open on the console, the phone serves the
   file over local HTTP (with Range) and triggers the direct
   install; follow along on the TV and don't close the app while
-  it is serving. If RPI is closed or doesn't accept it: an
+  it is serving. The app probes both RPI ports — **12801**
+  (newer forks) and **12800** (classic flatz RPI) — and uses
+  whichever answers, logging the port. If RPI is closed on
+  both or doesn't accept it: an
   explained on-screen fallback, sending over FTP to `/data/pkg`
   (to install later through GoldHEN's Package Installer). It also
   sends a `.bin`/`.elf` payload chosen by you to BinLoader, with
@@ -289,7 +294,7 @@ or cloud: phone and console on the same home network.
 | Service | Port | Use |
 |---|---|---|
 | GoldHEN FTP | 2121 | library, cover art, trophies, captures, profile, files, saves, `.pkg` upload |
-| Remote Package Installer (RPI) | 12800 | direct `.pkg` install (only responds with the RPI app open on the console) |
+| Remote Package Installer (RPI) | 12801 / 12800 | direct `.pkg` install (12801 = newer forks, 12800 = classic RPI; only responds with the RPI app open on the console) |
 | GoldHEN BinLoader | 9090 | sending our own payload (with consent) and a user-chosen payload |
 | HEN Companion payload | 9023 | open game, user, firmware, free space, temperature, console name, launch/switch game, console speed test |
 
@@ -333,10 +338,11 @@ games from the phone** (with a cover-art notification).
 
 Details of this environment:
 
-- RPI (12800) **only responds with the Remote Package Installer
-  app open on the console**; it does not start on its own with
-  GoldHEN. Without it open, installation falls back to FTP, and
-  the screen says so.
+- RPI (12801 on newer forks, 12800 on the classic one) **only
+  responds with the Remote Package Installer app open on the
+  console**; it does not start on its own with GoldHEN. The app
+  probes both ports and uses whichever answers. Without it
+  open, installation falls back to FTP, and the screen says so.
 - The PSN profile photo **is not accessible over FTP** on this
   jailbroken console (it does not connect to PSN and does not let
   you change the photo): the app shows the initial in a circle or
@@ -358,7 +364,7 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 | 13.02 | GoldHEN v2.4b18.2 | 🟢 **Community-tested** (PS4 Slim; all features working, user report on 2026-12-19) |
 | 12.50 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the app closing when selecting a `.pkg` to transfer (PS4 Slim; see known bugs below); fix attempted in v0.18.1, **awaiting retest** by the reporter |
 | 9.00 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the captures screen staying on loading (see known bugs below); fix attempted in v0.18.1, **awaiting retest** on 9.00 |
-| 13.52 | nexHEN | 🟡 Likely (same FTP 2121/BinLoader 9090/RPI 12800 ports), **not tested** |
+| 13.52 | nexHEN | 🟡 Likely (same FTP 2121/BinLoader 9090/RPI 12801/12800 ports), **not tested** |
 | Others | GoldHEN/nexHEN/others | 🔴 Experimental; unknown banners go into the shareable diagnostic |
 | PS5 | etaHEN | ⚪ Future, only after the PS4 is solid |
 
@@ -391,7 +397,7 @@ Reports from users on real consoles, credited to whoever tested:
   treat everything outside 13.52 as experimental until the
   community confirms it.
 - **nexHEN on 13.52**: likely, given the same ports
-  (2121/9090/12800), not tested. Other jailbreaks/unknown
+  (2121/9090/12801/12800), not tested. Other jailbreaks/unknown
   banners: experimental, identified by the FTP banner and recorded
   in the diagnostics.
 - **PS4 Pro** and **other Android
@@ -610,7 +616,7 @@ alongside it for anyone to build and verify.
 
 ### No opening FTP to the internet; away from home only via VPN
 
-GoldHEN's FTP has no password: exposing 2121/9090/12800/9023 to
+GoldHEN's FTP has no password: exposing 2121/9090/12801/12800/9023 to
 the internet is handing over the console. The app is for the local
 network. Connecting from outside the home, when it exists, is via
 a **VPN into the home network** (e.g. Tailscale on an always-on

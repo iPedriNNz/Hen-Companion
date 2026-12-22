@@ -134,10 +134,12 @@ public final class KnownTitles {
                 "plugin installer", "ehpit", "pkg store",
                 "homebrew", "apollo", "cheats", "file manager",
                 "media player", "web browser", "store installer",
-                "theme installer", "save mounter", "ftp server"};
+                "theme installer", "save mounter", "ftp server",
+                "remote package installer"};
         for (String a : appNames) {
             if (n.contains(a)) return KIND_APP;
         }
+        if (n.trim().equals("rpi")) return KIND_APP;
         if (n.endsWith(" store") || n.contains(" store ")) {
             return KIND_APP;
         }

@@ -1,5 +1,49 @@
 # Changelog / Relatório de atualização
 
+## v0.18.7 — 2026-12-21
+
+PT: instalação direta via RPI nas duas portas. Payload 0.5.4
+sem mudança, instala por cima da v0.18.6.
+
+- **RPI nas duas portas:** forks novos do Remote Package
+  Installer escutam na **12801** e o RPI clássico do flatz na
+  **12800**. Antes o app só sondava a 12800, então um RPI novo
+  aberto no console parecia "fechado" e a instalação caía para
+  o FTP. Agora o app sonda as duas portas (12801 primeiro),
+  usa a que responder para instalar e acompanhar o progresso
+  da tarefa, e registra a porta no log ("RPI aberto na porta
+  ..."), em Sistema e no relatório técnico. Fallback para FTP
+  só quando nenhuma das duas responde.
+- **RPI é app, não jogo:** o Remote Package Installer passa a
+  ser classificado como app na biblioteca e nas notificações
+  ("Novo app instalado"), mesmo com categoria de jogo no
+  pacote.
+- **Toque na notificação abre o app:** a notificação
+  "jogando agora" não tinha ação de toque (tocar não fazia
+  nada); agora abre o app, igual às de transferência,
+  instalação, título novo e segundo plano. O alerta de
+  superaquecimento em segundo plano também ganhou o toque.
+
+EN: direct RPI install on both ports. Payload 0.5.4
+unchanged, installs over v0.18.6.
+
+- **RPI on both ports:** newer Remote Package Installer forks
+  listen on **12801** and the classic flatz RPI on **12800**.
+  The app used to probe only 12800, so a newer RPI open on the
+  console looked "closed" and installs fell back to FTP. It now
+  probes both ports (12801 first), uses whichever answers to
+  install and track task progress, and logs the port (log,
+  System and technical report). FTP fallback only when neither
+  answers.
+- **RPI is an app, not a game:** the Remote Package Installer
+  is now classified as an app in the library and
+  notifications, even when its package category says game.
+- **Tapping a notification opens the app:** the "now playing"
+  notification had no tap action (tapping did nothing); it now
+  opens the app, like transfer, install, new-title and
+  background notifications. The background overheating alert
+  got the tap action too.
+
 ## v0.18.6 — 2026-12-21
 
 PT: aba Sobre, changelog no diálogo de atualização e

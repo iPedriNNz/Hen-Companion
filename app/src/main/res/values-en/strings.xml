@@ -55,7 +55,7 @@ Tap \"Refresh library\" to try again.</string>
     <string name="two_paths">Two possible paths:</string>
     <string name="pkg_explain">1) FTP upload to /data/pkg (this button): the file goes to the PS4 and then you install it in Settings → GoldHEN → Debug Settings → Package Installer.
 
-2) Remote installer (RPI, port 12800): installs directly, but only responds with the RPI app open on the PS4 screen. Without it open, the connection is refused.</string>
+2) Remote installer (RPI, ports 12801/12800): installs directly, but only responds with the RPI app open on the PS4 screen. Without it open, the connection is refused.</string>
     <string name="pick_pkg">Choose .pkg and send via FTP</string>
     <string name="payload_section">PAYLOAD</string>
     <string name="payload_explain">Sends a payload chosen by you to BinLoader (port 9090). The app only connects at send time, with the file already chosen — it never connects empty.</string>
@@ -92,15 +92,15 @@ A payload runs directly in the PS4 memory. Only send files from a trusted source
     <string name="sys_ftp_ok">FTP (2121): ● connected in %1$d ms</string>
     <string name="sys_banner">Banner: %1$s</string>
     <string name="sys_ftp_err">FTP (2121): ● %1$s</string>
-    <string name="sys_rpi">Remote installer (12800): %1$s</string>
+    <string name="sys_rpi">Remote installer (12801/12800): %1$s</string>
     <string name="sys_binloader">BinLoader (9090): not tested for safety (only connects when sending a payload)</string>
     <string name="sys_games">Games in library (last read): %1$s</string>
     <string name="sys_games_not_read">not read yet</string>
     <string name="sys_disk">Disk space: not reliably available via FTP in this version (no invented numbers).</string>
     <string name="sys_disk_free">Disk space: %1$s free (read by the payload).</string>
-    <string name="rpi_open_no_http">port open in %1$d ms, no HTTP response</string>
-    <string name="rpi_connected">● connected in %1$d ms (%2$s)</string>
-    <string name="rpi_closed">● closed (open the RPI app on the PS4 to use it)</string>
+    <string name="rpi_open_no_http">● open on port %1$d in %2$d ms, no HTTP response</string>
+    <string name="rpi_connected">● open on port %1$d · connected in %2$d ms (%3$s)</string>
+    <string name="rpi_closed">● closed on ports 12801/12800 (open the RPI app on the PS4 to use it)</string>
     <string name="photo_saved">Photo saved. Tap Save to store the name too.</string>
     <string name="photo_read_failed">Could not read that image.</string>
     <string name="photo_error">Error reading photo: %1$s</string>
@@ -239,9 +239,9 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="profile_source_ps4">Name/photo read from PS4</string>
     <string name="trophies_games_title">GAMES</string>
     <string name="trophies_diag_users">Users read: %1$s · trophy databases: %2$d</string>
-    <string name="pkg_explain2">The app first tries the Remote Package Installer (RPI, port 12800), which installs directly — the RPI app must be OPEN on the PS4 screen. If it is closed, the .pkg goes via FTP to /data/pkg and you install it in Settings → GoldHEN → Debug Settings → Package Installer.</string>
+    <string name="pkg_explain2">The app first tries the Remote Package Installer (RPI, ports 12801/12800), which installs directly — the RPI app must be OPEN on the PS4 screen. If it is closed, the .pkg goes via FTP to /data/pkg and you install it in Settings → GoldHEN → Debug Settings → Package Installer.</string>
     <string name="pick_pkg2">Pick .pkg and install</string>
-    <string name="rpi_trying">Trying direct install via RPI (12800)…</string>
+    <string name="rpi_trying">Trying direct install via RPI (12801/12800)…</string>
     <string name="rpi_install_started">● Installation started on the PS4 via RPI. Watch the TV; the phone serves the file until it finishes, do not close the app.</string>
     <string name="rpi_serving">Serving %1$s to the PS4… %2$s sent</string>
     <string name="rpi_closed_fallback">RPI closed — open the RPI app on the PS4 to install directly. Sending via FTP to /data/pkg…</string>
@@ -443,7 +443,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="diag_connected">Connected</string>
     <string name="diag_disconnected">Disconnected</string>
     <string name="diag_ftp">FTP (port 2121)</string>
-    <string name="diag_rpi">Remote installer (12800)</string>
+    <string name="diag_rpi">Remote installer (12801/12800)</string>
     <string name="diag_binloader">BinLoader (9090)</string>
     <string name="diag_binloader_value">Not tested for safety — only connects when sending the payload</string>
     <string name="diag_payload">Payload</string>

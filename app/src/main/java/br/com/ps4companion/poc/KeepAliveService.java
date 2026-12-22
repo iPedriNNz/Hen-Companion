@@ -628,6 +628,14 @@ public class KeepAliveService extends Service {
                 NotificationManager.IMPORTANCE_HIGH);
         Notification.Builder builder = builderFor(
                 "hen_companion_alerts");
+        Intent open = new Intent(this, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
+                | (Build.VERSION.SDK_INT >= 23
+                        ? PendingIntent.FLAG_IMMUTABLE : 0);
+        builder.setContentIntent(PendingIntent.getActivity(
+                        this, 4305, open, piFlags));
         builder.setContentTitle(getString(
                         R.string.overheat_title))
                 .setContentText(getString(

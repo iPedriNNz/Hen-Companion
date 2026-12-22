@@ -3,16 +3,17 @@ package br.com.ps4companion.poc;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Build;
 
 /**
  * Estrutura da notificação "jogando agora" do monitoramento de tempo.
  *
- * IMPORTANTE: nesta versão NADA chama showNowPlaying() — o payload no
- * console que informa o jogo aberto ainda não existe, e notificação
- * falsa não entra. A classe só deixa canal e formato prontos para a
- * próxima fase.
+ * Chamado pela MainActivity quando o payload informa um jogo
+ * novo aberto. Toque na notificação abre o app (contentIntent
+ * para a MainActivity, mesmo padrão das outras notificações).
  */
 public class PlaytimeNotifier {
 
@@ -37,7 +38,7 @@ public class PlaytimeNotifier {
         nm.createNotificationChannel(channel);
     }
 
-    /** Será chamado pela próxima fase (payload). Nada chama isto ainda. */
+    /** Notificação ongoing "jogando agora"; toque abre o app. */
     public void showNowPlaying(String gameName, String elapsedLabel) {
         ensureChannel();
         NotificationManager nm = (NotificationManager)
@@ -47,13 +48,25 @@ public class PlaytimeNotifier {
                 >= Build.VERSION_CODES.O
                 ? new Notification.Builder(context, CHANNEL_ID)
                 : new Notification.Builder(context);
+        Intent open = new Intent(context, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
+                | (Build.VERSION.SDK_INT >= 23
+                        ? PendingIntent.FLAG_IMMUTABLE : 0);
         builder.setSmallIcon(R.drawable.ic_stat_hen)
                 .setContentTitle(context.getString(
                         R.string.notify_playing_title))
                 .setContentText(context.getString(
                         R.string.notify_playing_text, gameName, elapsedLabel))
-                .setOngoing(true);
+                .setContentIntent(PendingIntent.getActivity(
+                        context, NOTIFICATION_ID, open, piFlags))
+                .setOngoing(true)
+                .setOnlyAlertOnce(true);
         nm.notify(NOTIFICATION_ID, builder.build());
+        ActionLog.record(context, "notify",
+                "jogando agora: " + gameName
+                        + " (toque abre o app)");
     }
 
     public void clear() {

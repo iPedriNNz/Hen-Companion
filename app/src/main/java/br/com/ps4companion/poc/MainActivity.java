@@ -92,7 +92,8 @@ import java.util.concurrent.Executors;
  *
  * Serviços usados (expostos pelo GoldHEN):
  *  - FTP 2121: biblioteca, capas, saves, envio de .pkg para /data/pkg
- *  - RPI 12800: instalador remoto (só responde com o app aberto no PS4)
+ *  - RPI 12801/12800: instalador remoto (só responde com o app
+ *    aberto no PS4; 12801 = forks novos, 12800 = flatz classico)
  *  - BinLoader 9090: envio de payload escolhido pelo usuário e,
  *    só com consentimento explícito e revogável, do payload
  *    próprio opcional (asset hen-companion-payload.elf; código em
@@ -8552,10 +8553,12 @@ public class MainActivity extends Activity {
                 "cloud gaming", "plugin installer", "ehpit", "pkg store",
                 "homebrew", "apollo", "cheats", "file manager",
                 "media player", "web browser", "store installer",
-                "theme installer", "save mounter", "ftp server"};
+                "theme installer", "save mounter", "ftp server",
+                "remote package installer"};
         for (String a : appNames) {
             if (n.contains(a)) return true;
         }
+        if (n.trim().equals("rpi")) return true; // Remote Pkg Installer
         if (n.endsWith(" store") || n.contains(" store ")) return true;
         String cat = category == null ? ""
                 : category.trim().toLowerCase(Locale.US);
@@ -9929,7 +9932,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(
                     getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.18.6";
+            return "0.18.7";
         }
     }
 
@@ -12925,7 +12928,29 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------ Instalacao .pkg
-    // Um .pkg por vez: RPI (12800) quando aberto, servindo o
+    // Portas do Remote Package Installer: forks novos (ex.
+    // 3.58) escutam na 12801; o RPI classico do flatz, na
+    // 12800. Sonda as duas, nesta ordem, e usa a que responder.
+    private static final int[] RPI_PORTS = {12801, 12800};
+
+    /** Primeira porta do RPI que aceita conexao, ou -1. */
+    private int probeRpiPort(String ip, int timeoutMs) {
+        for (int port : RPI_PORTS) {
+            Socket probe = new Socket();
+            try {
+                probe.connect(new InetSocketAddress(ip, port),
+                        timeoutMs);
+                return port;
+            } catch (Exception ignored) {
+            } finally {
+                try { probe.close(); }
+                catch (Exception ignored) {}
+            }
+        }
+        return -1;
+    }
+
+    // Um .pkg por vez: RPI (12801/12800) quando aberto, servindo o
     // arquivo por HTTP local com Range e POST /api/install;
     // RPI fechado = fallback FTP para /data/pkg, explicado na
     // tela. Sem fila, sem progresso oficial do RPI e sem
@@ -12948,19 +12973,10 @@ public class MainActivity extends Activity {
                     }
                     installUi(getString(R.string.rpi_trying),
                             MUTED, 0);
-                    boolean rpiOpen = false;
-                    Socket probe = new Socket();
-                    try {
-                        probe.connect(new InetSocketAddress(
-                                ip, 12800), 2500);
-                        rpiOpen = true;
-                    } catch (Exception ignored) {
-                    } finally {
-                        try { probe.close(); }
-                        catch (Exception ignored) {}
-                    }
-                    if (!rpiOpen) {
-                        logAction("install", "RPI fechado; "
+                    int rpiPort = probeRpiPort(ip, 2500);
+                    if (rpiPort < 0) {
+                        logAction("install", "RPI fechado nas "
+                                + "portas 12801/12800; "
                                 + "fallback FTP para " + name);
                         installUi(getString(
                                 R.string.rpi_closed_fallback),
@@ -12968,7 +12984,11 @@ public class MainActivity extends Activity {
                         uploadPkgFtp(uri, name, size);
                         return;
                     }
-                    String error = tryRpiInstall(ip, uri, name, size);
+                    logAction("install", "RPI aberto na porta "
+                            + rpiPort + "; instalando direto: "
+                            + name);
+                    String error = tryRpiInstall(ip, rpiPort, uri,
+                            name, size);
                     if (error == null) return;
                     logAction("install", name
                             + " nao aceito no RPI: " + error
@@ -13033,7 +13053,8 @@ public class MainActivity extends Activity {
      * motivo da falha. Sem progresso oficial nesta versao:
      * o acompanhamento e pela TV.
      */
-    private String tryRpiInstall(final String ip, final Uri uri,
+    private String tryRpiInstall(final String ip, final int rpiPort,
+                              final Uri uri,
                               final String name, final long size) {
         final String localIp = localIpFor(ip);
         if (localIp == null) return "sem IP local";
@@ -13089,7 +13110,7 @@ public class MainActivity extends Activity {
         String resp = "";
         Socket socket = new Socket();
         try {
-            socket.connect(new InetSocketAddress(ip, 12800), 4000);
+            socket.connect(new InetSocketAddress(ip, rpiPort), 4000);
             socket.setSoTimeout(10000);
             String json = "{\"type\":\"direct\",\"packages\":[\""
                     + url + "\"]}";
@@ -13125,7 +13146,8 @@ public class MainActivity extends Activity {
             try { server.close(); } catch (Exception ignored) {}
             return "error: " + resp.trim();
         }
-        logAction("install", "RPI aceitou " + name);
+        logAction("install", "RPI aceitou " + name
+                + " (porta " + rpiPort + ")");
         installUi(getString(R.string.rpi_install_started),
                 GREEN, 0);
         TransferNotifier transfer = new TransferNotifier(
@@ -13155,7 +13177,7 @@ public class MainActivity extends Activity {
             long now = System.currentTimeMillis();
             if (taskId >= 0 && now - lastPoll >= 3000) {
                 lastPoll = now;
-                long[] prog = pollRpiProgress(ip, taskId);
+                long[] prog = pollRpiProgress(ip, rpiPort, taskId);
                 if (prog != null) {
                     // prog: transferred, total, state
                     // state: 0 rodando, 1 concluido, 2 falha
@@ -13296,10 +13318,11 @@ public class MainActivity extends Activity {
      * nao for legivel. Parse defensivo: aceita os nomes de
      * campo conhecidos e qualquer falha vira null + log.
      */
-    private long[] pollRpiProgress(String ip, long taskId) {
+    private long[] pollRpiProgress(String ip, int rpiPort,
+                                   long taskId) {
         Socket socket = new Socket();
         try {
-            socket.connect(new InetSocketAddress(ip, 12800), 3000);
+            socket.connect(new InetSocketAddress(ip, rpiPort), 3000);
             socket.setSoTimeout(5000);
             String json = "{\"task_id\":" + taskId + "}";
             OutputStream out = socket.getOutputStream();
@@ -14103,31 +14126,43 @@ public class MainActivity extends Activity {
     }
 
     private String testRpi(String ip) {
-        long start = System.currentTimeMillis();
-        Socket socket = new Socket();
-        try {
-            socket.connect(new InetSocketAddress(ip, 12800), 3000);
-            socket.setSoTimeout(3000);
-            OutputStream out = socket.getOutputStream();
-            out.write(("GET / HTTP/1.0\r\nHost: " + ip + "\r\n\r\n")
-                    .getBytes(StandardCharsets.UTF_8));
-            out.flush();
-            byte[] buf = new byte[256];
-            int n = socket.getInputStream().read(buf);
-            long ms = System.currentTimeMillis() - start;
-            if (n <= 0) {
-                return getString(R.string.rpi_open_no_http, ms);
+        // Forks novos do RPI escutam na 12801; o classico do
+        // flatz, na 12800. Testa as duas e diz qual respondeu.
+        String lastError = "";
+        for (int port : RPI_PORTS) {
+            long start = System.currentTimeMillis();
+            Socket socket = new Socket();
+            try {
+                socket.connect(new InetSocketAddress(ip, port),
+                        3000);
+                socket.setSoTimeout(3000);
+                OutputStream out = socket.getOutputStream();
+                out.write(("GET / HTTP/1.0\r\nHost: " + ip
+                        + "\r\n\r\n")
+                        .getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                byte[] buf = new byte[256];
+                int n = socket.getInputStream().read(buf);
+                long ms = System.currentTimeMillis() - start;
+                if (n <= 0) {
+                    return getString(R.string.rpi_open_no_http,
+                            port, ms);
+                }
+                String first = new String(buf, 0, n,
+                        StandardCharsets.UTF_8)
+                        .split("\r?\n")[0].trim();
+                return getString(R.string.rpi_connected, port,
+                        ms, first);
+            } catch (ConnectException e) {
+                // Porta fechada: tenta a proxima.
+            } catch (Exception e) {
+                lastError = shortError(e);
+            } finally {
+                try { socket.close(); } catch (Exception ignored) {}
             }
-            String first = new String(buf, 0, n, StandardCharsets.UTF_8)
-                    .split("\r?\n")[0].trim();
-            return getString(R.string.rpi_connected, ms, first);
-        } catch (ConnectException e) {
-            return getString(R.string.rpi_closed);
-        } catch (Exception e) {
-            return "● " + shortError(e);
-        } finally {
-            try { socket.close(); } catch (Exception ignored) {}
         }
+        if (!lastError.isEmpty()) return "\u25cf " + lastError;
+        return getString(R.string.rpi_closed);
     }
 
     // ------------------------------------------------------------ Arquivos
@@ -16015,7 +16050,7 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         sb.append("## ").append(getString(R.string.diag_share_title))
                 .append("\n\n");
-        sb.append("- App: HEN Companion v0.18.6 (versionCode 36)\n");
+        sb.append("- App: HEN Companion v0.18.7 (versionCode 37)\n");
         sb.append("- ").append(getString(R.string.report_phone))
                 .append(": ").append(android.os.Build.MANUFACTURER)
                 .append(" ").append(android.os.Build.MODEL)
@@ -16092,7 +16127,7 @@ public class MainActivity extends Activity {
                 : diagChecked ? diagFtpError
                 : getString(R.string.diag_not_checked))
                 .append('\n');
-        sb.append("- RPI 12800: ").append(diagChecked ? diagRpi
+        sb.append("- RPI (12801/12800): ").append(diagChecked ? diagRpi
                 : getString(R.string.diag_not_checked))
                 .append('\n');
         sb.append("- BinLoader 9090: ")

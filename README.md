@@ -24,9 +24,11 @@ opcional**, de código aberto, que vive só na memória do console
 > não distribui, hospeda nem linka jogos ou qualquer conteúdo
 > protegido, e não embute binários de terceiros.
 
-**Estado descrito neste README: v0.18.6** (versionCode 36, payload
+**Estado descrito neste README: v0.18.7** (versionCode 37, payload
 0.5.4, sem mudança no payload). Abrir e trocar de jogo pelo celular
 
+> **v0.18.7:** instalação direta via RPI nas **duas portas** — **12801** (forks novos do Remote Package Installer) e **12800** (RPI clássico do flatz): o app sonda as duas, usa a que responder para instalar e acompanhar o progresso, e registra a porta no log, em Sistema e no relatório técnico; fallback para FTP só quando nenhuma responde. O RPI também passa a contar como **app** (não jogo) na biblioteca e nas notificações, e o toque na notificação **"jogando agora"** (e no alerta de superaquecimento em segundo plano) agora abre o app. Payload 0.5.4 sem mudança.
+>
 > **v0.18.6:** aba **Sobre** em Mais (assinatura do mantenedor, GitHub, reportar bug/compatibilidade, verificar atualização, licença MIT e transparência de IA); o diálogo de atualização agora mostra **o que mudou na versão nova** antes de baixar (changelog oficial, carregado sem travar o fluxo — se não carregar, avisa e segue normal); temperatura em **°C/°F** — °F por padrão com o app em inglês, troca manual em Configurações valendo para Home, Sistema, notificações, limiar de superaquecimento e relatório. Payload 0.5.4 sem mudança.
 >
 > **v0.18.5:** segundo plano não fica preso em "Aguardando conexão" com o app conectado (sonda separada da checagem da biblioteca, estado compartilhado, sem FTP concorrente); instalação acompanhada em **tempo real** (~7 s enquanto ativa) — apareceu na biblioteca ou parou de crescer fecha o progresso e avisa concluído com nome e capa; **erro sempre avisa** (timeout, teto de 15 min, pasta sumiu, leitura falhou) com nome e motivo; fechar/reabrir reconcilia e não revive instalação pronta; refresh manual da biblioteca notifica igual ao automático; arquivo pequeno/homebrew sem nome legível é avisado pelo código em vez de sumir, a biblioteca se atualiza sozinha ao concluir uma instalação, e desinstalar/reinstalar o mesmo título avisa de novo (base do vigia podada quando a pasta some; dedupe limpo na remoção). Payload 0.5.4 sem mudança.
@@ -186,8 +188,10 @@ internet.
 - **Instalar `.pkg`** — um por vez. Com o app Remote Package
   Installer (RPI) aberto no console, o celular serve o arquivo
   por HTTP local (com Range) e dispara a instalação direta;
-  acompanhe na TV e não feche o app enquanto ele serve. RPI
-  fechado ou não aceitou: fallback explicado na tela, enviando
+  acompanhe na TV e não feche o app enquanto ele serve. O app
+  sonda as duas portas do RPI — **12801** (forks novos) e
+  **12800** (RPI clássico do flatz) — e usa a que responder,
+  registrando a porta no log. RPI fechado nas duas ou não aceitou: fallback explicado na tela, enviando
   via FTP para `/data/pkg` (instalar depois pelo Package
   Installer do GoldHEN). Também envia payload `.bin`/`.elf`
   escolhido por você ao BinLoader, com confirmação antes.
@@ -278,7 +282,7 @@ e console na mesma rede doméstica.
 | Serviço | Porta | Uso |
 |---|---|---|
 | FTP do GoldHEN | 2121 | biblioteca, capas, troféus, capturas, perfil, arquivos, saves, envio de `.pkg` |
-| Remote Package Installer (RPI) | 12800 | instalação direta de `.pkg` (só responde com o app RPI aberto no console) |
+| Remote Package Installer (RPI) | 12801 / 12800 | instalação direta de `.pkg` (12801 = forks novos, 12800 = RPI clássico; só responde com o app RPI aberto no console) |
 | BinLoader do GoldHEN | 9090 | envio do payload próprio (com consentimento) e de payload escolhido pelo usuário |
 | Payload do HEN Companion | 9023 | jogo aberto, usuário, firmware, espaço livre, temperatura, nome do console, abrir/trocar jogo, teste de velocidade do console |
 
@@ -321,9 +325,11 @@ notificação com capa).
 
 Detalhes desse ambiente:
 
-- O RPI (12800) **só responde com o app Remote Package Installer
-  aberto no console**; ele não sobe sozinho com o GoldHEN. Sem
-  ele aberto, a instalação cai para o FTP, e a tela diz isso.
+- O RPI (12801 nos forks novos, 12800 no clássico) **só
+  responde com o app Remote Package Installer aberto no
+  console**; ele não sobe sozinho com o GoldHEN. O app sonda
+  as duas portas e usa a que responder. Sem ele aberto, a
+  instalação cai para o FTP, e a tela diz isso.
 - A foto de perfil da PSN **não é acessível via FTP** nesse
   console desbloqueado (ele não conecta na PSN nem deixa alterar
   a foto): o app mostra a inicial em círculo ou uma foto manual.
@@ -343,7 +349,7 @@ Legenda: 🟢 testado em console real · 🟡 provável, aguardando teste · �
 | 13.02 | GoldHEN v2.4b18.2 | 🟢 **Testado pela comunidade** (PS4 Slim; todos os recursos funcionando, relato de usuário em 19/12/2026) |
 | 12.50 | GoldHEN | 🟡 **Parcial** — app conecta, mas há 1 relato de o app fechar ao selecionar um `.pkg` para transferir (PS4 Slim; ver bugs conhecidos abaixo); correção tentada na v0.18.1, **aguardando reteste** de quem relatou |
 | 9.00 | GoldHEN | 🟡 **Parcial** — app conecta, mas há 1 relato de tela de capturas ficando em carregamento (ver bugs conhecidos abaixo); correção tentada na v0.18.1, **aguardando reteste** no 9.00 |
-| 13.52 | nexHEN | 🟡 Provável (mesmas portas FTP 2121/BinLoader 9090/RPI 12800), **não testado** |
+| 13.52 | nexHEN | 🟡 Provável (mesmas portas FTP 2121/BinLoader 9090/RPI 12801/12800), **não testado** |
 | Outros | GoldHEN/nexHEN/outros | 🔴 Experimental; banner desconhecido vai para o diagnóstico compartilhável |
 | PS5 | etaHEN | ⚪ Futuro, só depois do PS4 redondo |
 
@@ -376,7 +382,7 @@ Relatos de usuários em consoles reais, com o nome de quem testou:
   tratar tudo fora do 13.52 como experimental até a comunidade
   confirmar.
 - **nexHEN no 13.52**: provável pelas mesmas portas
-  (2121/9090/12800), não testado. Outros desbloqueios/banners
+  (2121/9090/12801/12800), não testado. Outros desbloqueios/banners
   desconhecidos: experimental, identificados pelo banner FTP e
   registrados no diagnóstico.
 - **PS4 Pro** e **outros celulares
@@ -589,7 +595,7 @@ fonte aberta ao lado para qualquer um compilar e conferir.
 
 ### Sem abrir FTP para a internet; fora de casa só via VPN
 
-O FTP do GoldHEN não tem senha: expor 2121/9090/12800/9023 para a
+O FTP do GoldHEN não tem senha: expor 2121/9090/12801/12800/9023 para a
 internet é entregar o console. O app é de rede local. Conectar de
 fora de casa, quando existir, é via **VPN na rede doméstica**
 (ex.: Tailscale num aparelho sempre ligado) — o PS4 não tem SSH,

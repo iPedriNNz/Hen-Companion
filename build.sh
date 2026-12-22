@@ -61,6 +61,6 @@ if [ ! -f debug.keystore ]; then
 fi
 "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android \
   --ks-key-alias androiddebugkey --key-pass pass:android \
-  --out hen-companion-v0.18.7.apk "$OUT/aligned.apk"
+  --out hen-companion-v0.18.8.apk "$OUT/aligned.apk"
 
-echo "OK: $(pwd)/hen-companion-v0.18.7.apk"
+echo "OK: $(pwd)/hen-companion-v0.18.8.apk"

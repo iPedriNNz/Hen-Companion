@@ -24,9 +24,11 @@ opcional**, de código aberto, que vive só na memória do console
 > não distribui, hospeda nem linka jogos ou qualquer conteúdo
 > protegido, e não embute binários de terceiros.
 
-**Estado descrito neste README: v0.18.7** (versionCode 37, payload
+**Estado descrito neste README: v0.18.8** (versionCode 38, payload
 0.5.4, sem mudança no payload). Abrir e trocar de jogo pelo celular
 
+> **v0.18.8:** progresso da instalação via RPI corrigido — o RPI responde os números em **hexadecimal** e o app lia zero para sempre: a barrinha carregava sem fim e a conclusão saía ambígua. Agora o progresso é real (com log), **uma instalação gera uma notificação e um card na Home** (RPI e vigia reconciliados, sem duplicar nem "confira na TV" — é PS4), a biblioteca atualiza em segundos ao concluir e a notificação de segundo plano não fica presa em "Aguardando conexão" nem com capa fantasma. Ícone HC em pegada **Vice Neon**: H ciano, C laranja um pouco menor. Payload 0.5.4 sem mudança.
+>
 > **v0.18.7:** instalação direta via RPI nas **duas portas** — **12801** (forks novos do Remote Package Installer) e **12800** (RPI clássico do flatz): o app sonda as duas, usa a que responder para instalar e acompanhar o progresso, e registra a porta no log, em Sistema e no relatório técnico; fallback para FTP só quando nenhuma responde. O RPI também passa a contar como **app** (não jogo) na biblioteca e nas notificações, e o toque na notificação **"jogando agora"** (e no alerta de superaquecimento em segundo plano) agora abre o app. Payload 0.5.4 sem mudança.
 >
 > **v0.18.6:** aba **Sobre** em Mais (assinatura do mantenedor, GitHub, reportar bug/compatibilidade, verificar atualização, licença MIT e transparência de IA); o diálogo de atualização agora mostra **o que mudou na versão nova** antes de baixar (changelog oficial, carregado sem travar o fluxo — se não carregar, avisa e segue normal); temperatura em **°C/°F** — °F por padrão com o app em inglês, troca manual em Configurações valendo para Home, Sistema, notificações, limiar de superaquecimento e relatório. Payload 0.5.4 sem mudança.
@@ -404,8 +406,9 @@ Relatos de usuários em consoles reais, com o nome de quem testou:
     PSN é o caso conhecido); inicial/foto manual é o caminho
     honesto.
 - **Fora do escopo da v0.18** (prioridades futuras registradas,
-  sem promessa de data): instalar `.pkg` direto sem depender do
-  RPI aberto e ~~notificação de instalação pronta~~ ✅ feito na
+  sem promessa de data): ~~instalar `.pkg` direto via RPI~~ ✅
+  feito na v0.18.7 (duas portas, 12801/12800, confirmado no
+  console) e ~~notificação de instalação pronta~~ ✅ feito na
   v0.18.5; desinstalar jogo remotamente, bem no final; conectar
   de fora de casa via VPN, por último; ~~aba Sobre com link do
   GitHub~~ ✅ feita na v0.18.6.
@@ -664,9 +667,10 @@ prometer compatibilidade que não foi testada.
 Sem promessa de data — na ordem de prioridade do projeto:
 
 1. 🔔 ~~**Notificação de instalação pronta**~~ ✅ feito na v0.18.5
-   (progresso, conclusão e erro, com nome e capa). Pendente:
-   instalação de `.pkg` cada vez mais direta, sem depender do
-   instalador aberto no console.
+   (progresso, conclusão e erro, com nome e capa) e
+   ~~**instalação `.pkg` direta via RPI**~~ ✅ feita na v0.18.7
+   (duas portas 12801/12800, confirmada no console; progresso
+   real e reconciliação com o vigia na v0.18.8).
 2. 🌡️ ~~**Temperatura em °C/°F**~~ ✅ feita na v0.18.6 (°F por
    padrão em inglês, troca manual em Configurações) e
    ~~**aba Sobre**~~ ✅ feita na v0.18.6 (assinatura, GitHub,

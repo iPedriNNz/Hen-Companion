@@ -25,9 +25,11 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**State described in this README: v0.18.7** (versionCode 37,
+**State described in this README: v0.18.8** (versionCode 38,
 payload 0.5.4, payload unchanged). Launching and switching games
 
+> **v0.18.8:** RPI install progress fixed — RPI answers its numbers in **hexadecimal** and the app kept reading zero: the progress bar spun forever and completion came out ambiguous. Progress is now real (and logged), **one install means one notification and one Home card** (RPI and watcher reconciled, no duplicates and no "check the TV" — it's the PS4), the library refreshes within seconds of completion, and the background notification no longer gets stuck on "Waiting for connection" or with a ghost cover. HC icon in a **Vice Neon** style: cyan H, slightly smaller orange C. Payload 0.5.4 unchanged.
+>
 > **v0.18.7:** direct RPI install on **both ports** — **12801** (newer Remote Package Installer forks) and **12800** (classic flatz RPI): the app probes both, uses whichever answers to install and track progress, and logs the port (log, System and technical report); FTP fallback only when neither answers. RPI also counts as an **app** (not a game) in the library and notifications, and tapping the **"now playing"** notification (and the background overheating alert) now opens the app. Payload 0.5.4 unchanged.
 >
 > **v0.18.6:** an **About** tab under More (maintainer signature, GitHub, report a bug/compatibility, check for updates, MIT license and AI transparency); the update dialog now shows **what changed in the new version** before downloading (official changelog, loaded without blocking the flow — if it cannot load, it says so and everything continues as usual); temperature in **°C/°F** — °F by default when the app is in English, manual switch in Settings applying to Home, System, notifications, the overheating threshold and the report. Payload 0.5.4 unchanged.
@@ -420,8 +422,9 @@ Reports from users on real consoles, credited to whoever tested:
     PSN photo is the known case); initial/manual photo is the
     honest path.
 - **Out of scope for v0.18** (recorded future priorities, with no
-  promised date): installing `.pkg` directly without depending on
-  RPI being open, and ~~an install-finished notification~~ ✅ done
+  promised date): ~~installing `.pkg` directly via RPI~~ ✅ done
+  in v0.18.7 (both ports, 12801/12800, confirmed on a real
+  console), and ~~an install-finished notification~~ ✅ done
   in v0.18.5; uninstalling a game remotely, right at the end;
   connecting from outside the home via VPN, last of all;
   ~~an About tab with a GitHub link~~ ✅ done in v0.18.6.
@@ -689,9 +692,10 @@ compatibility that has not been tested.
 No date promises — in the project's priority order:
 
 1. 🔔 ~~**Install-finished notification**~~ ✅ done in v0.18.5
-   (progress, completion and error, with name and cover). Still
-   pending: increasingly direct `.pkg` installation, without
-   depending on the installer being open on the console.
+   (progress, completion and error, with name and cover) and
+   ~~**direct `.pkg` install via RPI**~~ ✅ done in v0.18.7
+   (both ports 12801/12800, confirmed on a real console; real
+   progress and watcher reconciliation in v0.18.8).
 2. 🌡️ ~~**Temperature in °C/°F**~~ ✅ done in v0.18.6 (°F by
    default in English, manual switch in Settings) and
    ~~**About tab**~~ ✅ done in v0.18.6 (signature, GitHub,

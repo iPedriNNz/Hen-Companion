@@ -242,7 +242,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="pkg_explain2">The app first tries the Remote Package Installer (RPI, ports 12801/12800), which installs directly — the RPI app must be OPEN on the PS4 screen. If it is closed, the .pkg goes via FTP to /data/pkg and you install it in Settings → GoldHEN → Debug Settings → Package Installer.</string>
     <string name="pick_pkg2">Pick .pkg and install</string>
     <string name="rpi_trying">Trying direct install via RPI (12801/12800)…</string>
-    <string name="rpi_install_started">● Installation started on the PS4 via RPI. Watch the TV; the phone serves the file until it finishes, do not close the app.</string>
+    <string name="rpi_install_started">● Installation started on the PS4 via RPI. Watch the PS4; the phone serves the file until it finishes, do not close the app.</string>
     <string name="rpi_serving">Serving %1$s to the PS4… %2$s sent</string>
     <string name="rpi_closed_fallback">RPI closed — open the RPI app on the PS4 to install directly. Sending via FTP to /data/pkg…</string>
     <string name="rpi_failed_fallback">RPI did not accept (%1$s). Sending via FTP to /data/pkg…</string>
@@ -407,7 +407,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="payload_auto_on">●  Payload on (sent on connect) — tap to turn off</string>
     <string name="payload_auto_off">○  Payload off — tap to turn on</string>
     <string name="payload_first_title">HEN Companion payload</string>
-    <string name="payload_first_msg">⚠️ NEW PAYLOAD VERSION (0.5.4): direct game switching from your phone. When you confirm a switch in the app, the payload closes the current game, waits for the console to confirm it closed, and only then opens the other one — no OK needed on the TV. If closing fails, it does not open the other game over it. Launching still happens only on your tap, never on its own, and the app confirms via \'now playing\'. Everything else stays read-only: user, running game, firmware, free space, temperature, console name and speed test only on your tap. Accepting a previous version does NOT enable this one.</string>
+    <string name="payload_first_msg">⚠️ NEW PAYLOAD VERSION (0.5.4): direct game switching from your phone. When you confirm a switch in the app, the payload closes the current game, waits for the console to confirm it closed, and only then opens the other one — no confirmation needed on the PS4. If closing fails, it does not open the other game over it. Launching still happens only on your tap, never on its own, and the app confirms via \'now playing\'. Everything else stays read-only: user, running game, firmware, free space, temperature, console name and speed test only on your tap. Accepting a previous version does NOT enable this one.</string>
     <string name="payload_first_yes">Turn on payload</string>
     <string name="payload_first_no">No, just the app</string>
     <string name="payload_no_bin">The payload is not included in this version of the app, so nothing was sent.</string>
@@ -580,7 +580,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="launch_activate">Enable payload</string>
     <string name="launch_try_again">Payload on its way. Tap Open again in a few seconds.</string>
     <string name="launch_in_progress">A game is already opening. Wait for it to confirm.</string>
-    <string name="launch_switch_msg">%1$s is open now. Switching closes %1$s and opens %2$s right from your phone, with no confirmation needed on the TV — unsaved progress in %1$s will be lost. Continue?</string>
+    <string name="launch_switch_msg">%1$s is open now. Switching closes %1$s and opens %2$s right from your phone, with no confirmation needed on the PS4 — unsaved progress in %1$s will be lost. Continue?</string>
     <string name="launch_confirm">Close and open</string>
     <string name="launch_already_open">%1$s is already open on the PS4.</string>
     <string name="launch_opening">Opening %1$s on the PS4…</string>
@@ -588,7 +588,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="launch_success_body">Confirmed by the console: it is the foreground game now.</string>
     <string name="launch_failed">Could not open %1$s: %2$s</string>
     <string name="launch_failed_title">Could not open %1$s</string>
-    <string name="launch_timeout">the console accepted the request, but the game did not become foreground within 90 s (check the TV)</string>
+    <string name="launch_timeout">the console accepted the request, but the game did not become foreground within 90 s (check the PS4)</string>
     <string name="launch_error_code">code %1$d (%2$s)</string>
     <string name="report_hen_ask">What is your jailbreak version (e.g. GoldHEN v2.4b18.12)? The console does not expose this number to the app, and without it the report/issue loses half its diagnostic value. Optional, but very necessary — skip if you do not know. Saved only on this phone, labelled as provided by you.</string>
     <string name="report_hen_ask_title">Jailbreak version</string>
@@ -622,9 +622,9 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="bg_failed">Background: failed (%1$s).</string>
     <string name="report_section_actions">Recent actions</string>
     <string name="report_no_actions">(no action recorded yet)</string>
-    <string name="launch_failed_generic">the console did not confirm the launch (check the TV screen and try again)</string>
+    <string name="launch_failed_generic">the console did not confirm the launch (check the PS4 screen and try again)</string>
     <string name="launch_current_changed">the open game changed since you confirmed, so nothing was closed (check what is open and try again)</string>
-    <string name="launch_close_failed">could not close %1$s, so the other game was not opened over it (check the TV and try again)</string>
+    <string name="launch_close_failed">could not close %1$s, so the other game was not opened over it (check the PS4 and try again)</string>
     <string name="launch_switching">Closing %1$s and opening %2$s…</string>
     <string name="switch_on_ps4">⇄  Switch to this game</string>
     <string name="payload_resend">Resend payload</string>
@@ -639,7 +639,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="mods_error_reason">%1$d folder(s) did not answer (%2$s)</string>
     <string name="settings_keep_alive">Keep running in background (persistent notification)</string>
     <string name="settings_keep_alive_hint">Optional and off by default: keeps the app alive with a visible notification, checking the PS4 every 30 s (game/temperature and overheating alert). Uses some battery. Turning it off here stops it immediately.</string>
-    <string name="keepalive_title">HEN Companion in background</string>
+    <string name="keepalive_title">HEN Companion</string>
     <string name="keepalive_waiting">Waiting for the PS4 connection…</string>
     <string name="keepalive_no_payload">PS4 payload not responding (check GoldHEN)</string>
     <string name="keepalive_connected">Connected to the PS4</string>
@@ -678,8 +678,13 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="transfer_pkg_sent">%1$s sent to the PS4 (/data/pkg). Install it from the console Package Installer.</string>
     <string name="transfer_pkg_failed">Failed to send %1$s: %2$s</string>
     <string name="transfer_installing">Installing %1$s on the PS4…</string>
+    <string name="transfer_install_title">Installing on the PS4</string>
+    <string name="transfer_install_done_title">Install finished</string>
+    <string name="transfer_install_failed_title">Install not finished</string>
+    <string name="transfer_install_unknown_title">Install sent to the PS4</string>
+    <string name="transfer_install_tracking">%1$s: file downloaded by the PS4; tracking the install on the console…</string>
     <string name="transfer_install_done">%1$s installed on the PS4.</string>
-    <string name="transfer_install_unknown">%1$s: the PS4 downloaded the file; check the TV to confirm the install finished.</string>
+    <string name="transfer_install_unknown">%1$s: the PS4 downloaded the file; check the PS4 to confirm the install finished.</string>
     <string name="transfer_install_failed">Install of %1$s not confirmed: %2$s</string>
     <string name="transfer_downloading">Downloading %1$s from the PS4…</string>
     <string name="transfer_download_done">%1$s downloaded to the phone.</string>
@@ -692,11 +697,11 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="transfer_detected_title_named">%1$s — install detected on the PS4</string>
     <string name="transfer_detected">New title %1$s appearing on the console. Tracking by observed on-disk size (estimate, no official %%).</string>
     <string name="transfer_detected_progress">%1$s · %2$s observed on the PS4 disk (estimate)</string>
-    <string name="transfer_detected_done">%1$s stopped growing (%2$s observed). Check the app library and the TV.</string>
+    <string name="transfer_detected_done">%1$s stopped growing (%2$s observed). Check the app library and the PS4.</string>
     <string name="transfer_detected_gone">%1$s disappeared from the console before finishing.</string>
-    <string name="transfer_detected_timeout">%1$s: tracking ended — no growth observed for 10 min (%2$s on disk). Check on the TV whether it installed.</string>
-    <string name="transfer_detected_hardcap">%1$s: tracking ended at the 15 min limit (%2$s observed). Check on the TV whether it installed.</string>
-    <string name="transfer_detected_read_failed">%1$s: could not read the install state on the PS4 (FTP not answering). Check on the TV.</string>
+    <string name="transfer_detected_timeout">%1$s: tracking ended — no growth observed for 10 min (%2$s on disk). Check on the PS4 whether it installed.</string>
+    <string name="transfer_detected_hardcap">%1$s: tracking ended at the 15 min limit (%2$s observed). Check on the PS4 whether it installed.</string>
+    <string name="transfer_detected_read_failed">%1$s: could not read the install state on the PS4 (FTP not answering). Check on the PS4.</string>
     <string name="transfer_detected_finished">%1$s installed on the PS4.</string>
     <string name="update_failed_friendly">Could not check/download the update right now. Check your connection and try again in a bit.</string>
     <string name="update_downloading_mb">Downloading update… %1$s</string>

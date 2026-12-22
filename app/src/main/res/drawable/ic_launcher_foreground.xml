@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Primeiro plano do icone adaptativo: HC, H azul eletrico e
-     C rosa/violeta, dentro da zona segura (108dp). -->
+<!-- Primeiro plano do icone adaptativo, pegada Vice Neon:
+     H ciano neon (#22D3EE), C laranja neon (#F97316) um
+     pouco menor que o H (~12%), baseline compartilhada,
+     dentro da zona segura (108dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#35A7FF"
+    <path android:fillColor="#22D3EE"
         android:pathData="M27,38h7v13h9V38h7v32h-7V57h-9v13h-7z"/>
-    <path android:strokeColor="#FF3E9A"
-        android:strokeWidth="7.5"
+    <path android:strokeColor="#F97316"
+        android:strokeWidth="6"
         android:strokeLineCap="round"
         android:fillColor="#00000000"
-        android:pathData="M84,44.5 A16.5,16.5 0 1,0 84,63.5"/>
+        android:pathData="M84,48.5 A12.5,12.5 0 1,0 84,61"/>
 </vector>

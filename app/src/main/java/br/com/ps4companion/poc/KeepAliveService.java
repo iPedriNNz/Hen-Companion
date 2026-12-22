@@ -70,6 +70,14 @@ public class KeepAliveService extends Service {
     private volatile boolean running = false;
     private long lastLibraryCheckMs = 0;
     private volatile String lastText = "";
+    // Ultimo estado postado: start() repetido (cada connect/
+    // onCreate do app) NAO reseta a notificacao pra
+    // "aguardando" — reposta o estado atual e sonda ja.
+    private volatile String lastTitle = "";
+    private volatile String lastBody = "";
+    private volatile String lastState = "";
+    private volatile boolean pollRunning = false;
+    private long lastPollErrorLogMs = 0;
 
     public static void start(Context context) {
         try {
@@ -81,7 +89,9 @@ public class KeepAliveService extends Service {
             } else {
                 context.startService(intent);
             }
-        } catch (Exception e) {
+        } catch (Throwable e) {
+            // startForegroundService fora da janela permitida
+            // (app em fundo) lanca excecao: nunca derruba o app.
             ErrorLog.record(context, "background",
                     "keep-alive nao iniciou: "
                             + e.getClass().getSimpleName());
@@ -92,7 +102,7 @@ public class KeepAliveService extends Service {
         try {
             context.stopService(new Intent(context,
                     KeepAliveService.class));
-        } catch (Exception ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -118,41 +128,44 @@ public class KeepAliveService extends Service {
         }
         // A persistente absorve o "jogando agora": mata a
         // notificacao separada pra nao duplicar.
-        new PlaytimeNotifier(this).clear();
-        lastText = "";
+        try { new PlaytimeNotifier(this).clear(); }
+        catch (Throwable ignored) {}
+        // startForegroundService exige startForeground rapido
+        // em TODA chamada, mesmo com o servico ja rodando —
+        // mas repostando o estado ATUAL, nunca resetando pra
+        // "aguardando" (era a notificacao presa/errada apos
+        // cada reconexao do app).
+        String title = lastTitle.isEmpty()
+                ? getString(R.string.keepalive_title)
+                : lastTitle;
+        String body = lastBody.isEmpty()
+                ? getString(R.string.keepalive_waiting)
+                : lastBody;
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(NOTIFICATION_ID,
-                        buildNotification(
-                                getString(R.string.keepalive_title),
-                                getString(
-                                        R.string.keepalive_waiting)),
+                        buildNotification(title, body),
                         ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
             } else {
                 startForeground(NOTIFICATION_ID,
-                        buildNotification(
-                                getString(R.string.keepalive_title),
-                                getString(
-                                        R.string.keepalive_waiting)));
+                        buildNotification(title, body));
             }
-        } catch (Exception e) {
+        } catch (Throwable e) {
             ErrorLog.record(this, "background",
                     "keep-alive foreground falhou: "
                             + e.getClass().getSimpleName());
             stopSelf();
             return START_NOT_STICKY;
         }
-        // START_STICKY: se o sistema matar e ressuscitar o
-        // serviço, a notificação é repostada aqui e a sondagem
-        // retoma; a sessão vem do SessionTracker persistido.
-        lastText = "";
-        updateNotification(getString(R.string.keepalive_title),
-                getString(R.string.keepalive_waiting));
         if (!running) {
             running = true;
             handler.post(pollRunnable);
             ActionLog.record(this, "background",
                     "segundo plano ativo (sondando a cada 30 s)");
+        } else {
+            // Ja rodando: sonda ja pra sair de qualquer estado
+            // velho sem esperar o ciclo de 30 s.
+            submitPoll();
         }
         return START_STICKY;
     }
@@ -161,44 +174,78 @@ public class KeepAliveService extends Service {
     public void onDestroy() {
         running = false;
         handler.removeCallbacks(pollRunnable);
+        try { stopForeground(true); }
+        catch (Throwable ignored) {}
         executor.shutdownNow();
         libraryExecutor.shutdownNow();
         super.onDestroy();
     }
 
+    /** Submissao blindada: executor encerrado (onDestroy)
+     *  nunca vira RejectedExecutionException na thread
+     *  principal = crash. Uma sonda por vez. */
+    private void submitPoll() {
+        if (!running || pollRunning) return;
+        pollRunning = true;
+        try {
+            executor.execute(new Runnable() {
+                @Override public void run() {
+                    try { pollOnce(); }
+                    finally { pollRunning = false; }
+                }
+            });
+        } catch (Throwable e) {
+            pollRunning = false;
+        }
+    }
+
     private final Runnable pollRunnable = new Runnable() {
         @Override public void run() {
             if (!running) return;
-            SharedPreferences prefs = getSharedPreferences(
-                    "ps4_companion", MODE_PRIVATE);
-            if (!prefs.getBoolean("keep_alive_background",
-                    false)) {
-                stopSelf();
-                return;
-            }
-            int syncMinutes = prefs.getInt(
-                    "library_sync_minutes", 1);
-            long now = System.currentTimeMillis();
-            final boolean libraryCheck = syncMinutes > 0
-                    && now - lastLibraryCheckMs
-                            >= syncMinutes * 60000L;
-            if (libraryCheck) lastLibraryCheckMs = now;
-            executor.execute(new Runnable() {
-                @Override public void run() { pollOnce(); }
-            });
-            if (libraryCheck && !libraryCheckRunning) {
-                libraryCheckRunning = true;
-                libraryExecutor.execute(new Runnable() {
-                    @Override public void run() {
-                        try {
-                            libraryLightCheck();
-                        } finally {
-                            libraryCheckRunning = false;
-                        }
+            try {
+                SharedPreferences prefs =
+                        getSharedPreferences(
+                                "ps4_companion", MODE_PRIVATE);
+                if (!prefs.getBoolean(
+                        "keep_alive_background", false)) {
+                    stopSelf();
+                    return;
+                }
+                int syncMinutes = prefs.getInt(
+                        "library_sync_minutes", 1);
+                long now = System.currentTimeMillis();
+                final boolean libraryCheck = syncMinutes > 0
+                        && now - lastLibraryCheckMs
+                                >= syncMinutes * 60000L;
+                if (libraryCheck) lastLibraryCheckMs = now;
+                submitPoll();
+                if (libraryCheck && !libraryCheckRunning) {
+                    libraryCheckRunning = true;
+                    try {
+                        libraryExecutor.execute(new Runnable() {
+                            @Override public void run() {
+                                try {
+                                    libraryLightCheck();
+                                } finally {
+                                    libraryCheckRunning =
+                                            false;
+                                }
+                            }
+                        });
+                    } catch (Throwable e) {
+                        libraryCheckRunning = false;
                     }
-                });
+                }
+            } catch (Throwable e) {
+                ActionLog.record(KeepAliveService.this,
+                        "background",
+                        "ciclo de fundo falhou: "
+                                + e.getClass().getSimpleName());
+            } finally {
+                if (running) {
+                    handler.postDelayed(this, POLL_MS);
+                }
             }
-            handler.postDelayed(this, POLL_MS);
         }
     };
 
@@ -226,7 +273,8 @@ public class KeepAliveService extends Service {
             if (ip == null || ip.isEmpty()) {
                 updateNotification(
                         getString(R.string.keepalive_title),
-                        getString(R.string.keepalive_waiting));
+                        getString(R.string.keepalive_waiting),
+                        "waiting");
                 return;
             }
             if (!payloadAllowed) {
@@ -236,7 +284,8 @@ public class KeepAliveService extends Service {
                     updateNotification(
                             getString(R.string.keepalive_title),
                             getString(
-                                    R.string.keepalive_waiting));
+                                    R.string.keepalive_waiting),
+                            "waiting");
                 }
                 return;
             }
@@ -270,7 +319,8 @@ public class KeepAliveService extends Service {
                     updateNotification(
                             getString(R.string.keepalive_title),
                             getString(
-                                    R.string.keepalive_no_payload));
+                                    R.string.keepalive_no_payload),
+                            "no_payload");
                 }
                 return;
             }
@@ -312,10 +362,21 @@ public class KeepAliveService extends Service {
                 text.append(getString(
                         R.string.keepalive_connected));
             }
-            updateNotification(title, text.toString());
+            updateNotification(title, text.toString(),
+                    gameLabel.isEmpty() ? "connected" : "now");
             maybeOverheat(prefs, hot);
-        } catch (Throwable ignored) {
-            // Segundo plano nunca derruba o app.
+        } catch (Throwable e) {
+            // Segundo plano nunca derruba o app, mas tambem
+            // nao falha em silencio: log com freio de 5 min.
+            long nowMs = System.currentTimeMillis();
+            if (nowMs - lastPollErrorLogMs > 5 * 60 * 1000) {
+                lastPollErrorLogMs = nowMs;
+                ActionLog.record(this, "background",
+                        "sonda de fundo falhou: "
+                                + e.getClass().getSimpleName()
+                                + (e.getMessage() == null ? ""
+                                        : " " + e.getMessage()));
+            }
         }
     }
 
@@ -327,7 +388,8 @@ public class KeepAliveService extends Service {
                 ? TempUnit.format(this, temp)
                 : getString(R.string.keepalive_connected);
         updateNotification(getString(
-                R.string.keepalive_connected_title), body);
+                R.string.keepalive_connected_title), body,
+                "connected");
     }
 
     // Nome do jogo pra notificação: o payload nem sempre manda
@@ -695,7 +757,7 @@ public class KeepAliveService extends Service {
                 .setPriority(Notification.PRIORITY_HIGH);
         try {
             nm.notify(4305, builder.build());
-        } catch (Exception ignored) {}
+        } catch (Throwable ignored) {}
         ActionLog.record(this, "overheat",
                 getString(R.string.overheat_title) + " — "
                         + getString(R.string.overheat_body,
@@ -704,11 +766,33 @@ public class KeepAliveService extends Service {
                                         threshold)));
     }
 
+    /** Estado honesto e autocuravel: guarda titulo/corpo/
+     *  estado atuais (onStartCommand reposta ESTES, nunca
+     *  reseta pra "aguardando"), limpa a capa fora do estado
+     *  "now" (sem capa fantasma de jogo fechado) e loga cada
+     *  transicao de estado. */
     private void updateNotification(final String title,
-                                    final String text) {
-        String key = title + "\n" + text;
-        if (text == null || key.equals(lastText)) return;
+                                    final String text,
+                                    final String state) {
+        if (text == null) return;
+        if (!"now".equals(state)) {
+            coverBitmap = null;
+            coverTitleId = "";
+        }
+        String key = state + "\n" + title + "\n" + text;
+        if (key.equals(lastText)) return;
         lastText = key;
+        lastTitle = title;
+        lastBody = text;
+        if (!state.equals(lastState)) {
+            ActionLog.record(this, "background",
+                    "notificacao de fundo: "
+                            + (lastState.isEmpty()
+                                    ? "(inicio)" : lastState)
+                            + " -> " + state + " (" + title
+                            + " / " + text + ")");
+            lastState = state;
+        }
         handler.post(new Runnable() {
             @Override public void run() {
                 NotificationManager nm = (NotificationManager)
@@ -717,7 +801,7 @@ public class KeepAliveService extends Service {
                 try {
                     nm.notify(NOTIFICATION_ID,
                             buildNotification(title, text));
-                } catch (Exception ignored) {}
+                } catch (Throwable ignored) {}
             }
         });
     }

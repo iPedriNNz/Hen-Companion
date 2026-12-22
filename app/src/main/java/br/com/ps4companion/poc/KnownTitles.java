@@ -604,7 +604,16 @@ public final class KnownTitles {
             if (fresh.isEmpty()) return changed.size();
             List<Entry> toNotify = new ArrayList<>();
             for (Entry e : fresh) {
-                if (recentlyNotified(context, e.id)) {
+                if (MainActivity.isInstallBeingTracked(
+                        e.id, e.label())) {
+                    // Vigia/RPI ja acompanha e posta a
+                    // conclusao: sem "novo app" duplicado.
+                    ActionLog.record(context, "library",
+                            "titulo novo ja acompanhado "
+                                    + "pelo vigia/RPI: "
+                                    + e.label() + " (" + e.id
+                                    + ")");
+                } else if (recentlyNotified(context, e.id)) {
                     ActionLog.record(context, "library",
                             "titulo novo ja notificado por "
                                     + "outro caminho: " + e.label()

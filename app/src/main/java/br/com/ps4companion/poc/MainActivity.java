@@ -1678,7 +1678,7 @@ public class MainActivity extends Activity {
         setBackgroundStatus(getString(R.string.bg_queued));
         logAction("background", "fila iniciada (biblioteca/trofeus"
                 + " > mods > galeria)");
-        backgroundExecutor.execute(new Runnable() {
+        if (!safeExecute(backgroundExecutor, new Runnable() {
             @Override public void run() {
                 boolean partial = false;
                 try {
@@ -1797,11 +1797,45 @@ public class MainActivity extends Activity {
                     backgroundRefreshQueued = false;
                 }
             }
-        });
+        }, "background")) {
+            backgroundRefreshQueued = false;
+        }
     }
 
     private volatile boolean connectInProgress = false;
     private boolean autoRediscoveryDone = false;
+    private volatile long lastConnectSetupMs = 0;
+    private volatile long lastPayloadOkMs = 0;
+
+    /** Submissao blindada: executor encerrado (onDestroy/
+     *  recreate) ou tarefa que explode nunca vira crash na
+     *  thread que chamou; erro vai pro log. */
+    private boolean safeExecute(
+            java.util.concurrent.ExecutorService exec,
+            final Runnable task, final String area) {
+        try {
+            exec.execute(new Runnable() {
+                @Override public void run() {
+                    try { task.run(); }
+                    catch (Throwable e) {
+                        ErrorLog.record(MainActivity.this,
+                                area, e.getClass()
+                                        .getSimpleName()
+                                        + (e.getMessage() == null
+                                                ? "" : ": "
+                                                + e.getMessage()));
+                        logAction(area, "tarefa falhou: "
+                                + e.getClass().getSimpleName());
+                    }
+                }
+            });
+            return true;
+        } catch (Throwable e) {
+            logAction(area, "tarefa nao submetida: "
+                    + e.getClass().getSimpleName());
+            return false;
+        }
+    }
 
     /**
      * Encerramento limpo de tudo que fala com o PS4, antes de
@@ -1825,13 +1859,13 @@ public class MainActivity extends Activity {
         searching = false;
         updateConnectionUi();
         refreshPayloadStatusUi();
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 int closed = FtpClient.closeAll();
                 logAction("connect", "sessoes FTP encerradas "
                         + "com QUIT: " + closed);
             }
-        });
+        }, "connect");
     }
 
     private void connectAndLoadProfile() {
@@ -1862,7 +1896,7 @@ public class MainActivity extends Activity {
                     + "tentativa " + attempt + "/3");
         }
 
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String result;
                 int color = GREEN;
@@ -1904,6 +1938,16 @@ public class MainActivity extends Activity {
                             // cache fresco nao relê biblioteca nem
                             // trofeus a toa; a fila de fundo decide
                             // pelo frescor de cada etapa.
+                            // Reconexao rapida (FTP ligou/
+                            // desligou, app voltou): nao
+                            // redispara payload+vigia+fila a
+                            // cada ciclo; o polling/vigia ja
+                            // vivos seguem valendo.
+                            long nowSetup =
+                                    System.currentTimeMillis();
+                            boolean churn = nowSetup
+                                    - lastConnectSetupMs < 90000;
+                            lastConnectSetupMs = nowSetup;
                             if (allGames.isEmpty()
                                     || !cacheFresh(
                                             "library_reading_at_ms")) {
@@ -1914,22 +1958,26 @@ public class MainActivity extends Activity {
                                             "trophy_reading_at_ms")) {
                                 loadTrophies();
                             }
-                            onConnectedPayload();
-                            startConsoleInstallWatcher();
-                            startLibraryAutoSync();
-                            if (prefs.getBoolean(
-                                    "keep_alive_background",
-                                    false)) {
-                                KeepAliveService.start(
-                                        MainActivity.this);
-                            }
-                            // Segundo plano de baixa prioridade:
-                            // mods/capturas logo apos conectar
-                            // (payload ativo tambem dispara, sem
-                            // duplicar pela trava da fila).
                             logAction("connect",
-                                    "conectado ao PS4 (FTP ok)");
-                            startBackgroundRefresh();
+                                    "conectado ao PS4 (FTP ok)"
+                                            + (churn
+                                                    ? "; reconexao "
+                                                            + "rapida, "
+                                                            + "mantendo "
+                                                            + "estado"
+                                                    : ""));
+                            if (!churn) {
+                                onConnectedPayload();
+                                startConsoleInstallWatcher();
+                                startLibraryAutoSync();
+                                if (prefs.getBoolean(
+                                        "keep_alive_background",
+                                        false)) {
+                                    KeepAliveService.start(
+                                            MainActivity.this);
+                                }
+                                startBackgroundRefresh();
+                            }
                         }
                     });
                     probeConsoleIdentity(ftp);
@@ -1998,7 +2046,7 @@ public class MainActivity extends Activity {
                     }
                 });
             }
-        });
+        }, "connect");
     }
 
     /**
@@ -9932,7 +9980,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(
                     getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.18.7";
+            return "0.18.8";
         }
     }
 
@@ -11431,8 +11479,24 @@ HcIcon.bitmap());
         @Override public void run() {
             int minutes = librarySyncMinutes();
             if (minutes > 0) libraryLightCheck();
+            // Instalacao ativa (RPI/vigia): checagem leve em
+            // ciclo curto p/ a biblioteca pegar o titulo novo
+            // em segundos, nao no proximo minuto. A leve so
+            // lista nomes e pausa durante transferencia.
+            boolean installActive = rpiActiveNote != null;
+            if (!installActive) {
+                for (InstallUiState st
+                        : INSTALL_STATES.values()) {
+                    if (st.status < 2) {
+                        installActive = true;
+                        break;
+                    }
+                }
+            }
             librarySyncHandler.postDelayed(this,
-                    minutes > 0 ? minutes * 60000L : 60000L);
+                    minutes <= 0 ? 60000L
+                            : installActive ? 10000L
+                            : minutes * 60000L);
         }
     };
 
@@ -11465,7 +11529,7 @@ HcIcon.bitmap());
         }
         libraryLightCheckRunning = true;
         final String ip = ip();
-        executor.execute(new Runnable() {
+        if (!safeExecute(executor, new Runnable() {
             @Override public void run() {
                 try {
                     java.util.Set<String> ids =
@@ -11588,7 +11652,9 @@ HcIcon.bitmap());
                     libraryLightCheckRunning = false;
                 }
             }
-        });
+        }, "library")) {
+            libraryLightCheckRunning = false;
+        }
     }
 
     // --------------------------------- Instalacao iniciada no console
@@ -11659,6 +11725,118 @@ HcIcon.bitmap());
             INSTALL_NOTES = new java.util.concurrent
                     .ConcurrentHashMap<>();
     private static volatile Runnable installUiListener;
+
+    // Reconciliacao RPI x vigia: UMA instalacao = UMA
+    // notificacao/card. O envio via RPI registra a instalacao
+    // ativa aqui; se o vigia detectar o mesmo titulo no
+    // console, ele ADOTA a notificacao/card do RPI (com o
+    // nome certo) em vez de criar outra. Quem confirmar a
+    // conclusao primeiro encerra; o outro ve isFinished() e
+    // nao posta nada. Conclusao recente do RPI suprime
+    // deteccao duplicada do vigia por 15 min.
+    private static final String RPI_CARD_ID = "rpi:install";
+    private static volatile String rpiActiveName = "";
+    private static volatile String rpiActiveLabel = "";
+    private static volatile String rpiActiveTitleId = "";
+    private static volatile TransferNotifier rpiActiveNote;
+    private static volatile boolean rpiAdoptedByWatcher;
+    private static volatile String rpiRecentName = "";
+    private static volatile String rpiRecentLabel = "";
+    private static volatile long rpiRecentDoneMs = 0;
+
+    private static String normKey(String v) {
+        return v == null ? "" : v.toLowerCase(Locale.US)
+                .replaceAll("[^a-z0-9]", "");
+    }
+
+    private static boolean rpiMatches(String fileName,
+            String label, String titleId, String label2) {
+        if (fileName == null || fileName.isEmpty()) {
+            return false;
+        }
+        if (titleId != null && !titleId.isEmpty()
+                && fileName.toUpperCase(Locale.US)
+                        .contains(titleId.toUpperCase(
+                                Locale.US))) {
+            return true;
+        }
+        String file = normKey(fileName);
+        for (String cand : new String[]{label, label2}) {
+            String c = normKey(cand);
+            if (c.length() >= 4 && (file.contains(c)
+                    || c.contains(file.replace("pkg", "")))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void clearRpiActive() {
+        rpiActiveName = "";
+        rpiActiveLabel = "";
+        rpiActiveTitleId = "";
+        rpiActiveNote = null;
+        rpiAdoptedByWatcher = false;
+    }
+
+    /** Instalacao ja acompanhada (vigia/RPI): a biblioteca
+     *  nao posta "novo app/jogo" duplicado; quem acompanha
+     *  posta a conclusao uma vez. */
+    static boolean isInstallBeingTracked(String id,
+            String label) {
+        InstallUiState st = id == null ? null
+                : INSTALL_STATES.get(id);
+        if (st != null && st.status < 2) return true;
+        if (rpiActiveNote != null && rpiMatches(
+                rpiActiveName, rpiActiveLabel, id, label)) {
+            return true;
+        }
+        return rpiRecentDoneMs > 0
+                && System.currentTimeMillis()
+                        - rpiRecentDoneMs < 15L * 60 * 1000
+                && rpiMatches(rpiRecentName, rpiRecentLabel,
+                        id, label);
+    }
+
+    private static void markRpiRecent(String name,
+            String label) {
+        rpiRecentName = name == null ? "" : name;
+        rpiRecentLabel = label == null ? "" : label;
+        rpiRecentDoneMs = System.currentTimeMillis();
+    }
+
+    /** Nome limpo do .pkg p/ titulo/card: nome da biblioteca
+     *  se casar, senao arquivo sem extensao/separadores. */
+    private String cleanPkgLabel(String name) {
+        String known = titleNameForPkgName(name);
+        if (!known.isEmpty()) return known;
+        String clean = name == null ? "" : name
+                .replaceAll("(?i)\\.pkg$", "")
+                .replaceAll("[._-]+", " ")
+                .replaceAll("\\s+", " ").trim();
+        return clean.isEmpty() ? name : clean;
+    }
+
+    private String titleNameForPkgName(String pkgName) {
+        if (pkgName == null) return "";
+        String upper = pkgName.toUpperCase(Locale.US);
+        for (GameTitle g : allGames) {
+            if (g.id != null && upper.contains(
+                    g.id.toUpperCase(Locale.US))
+                    && g.name != null
+                    && !g.name.equalsIgnoreCase(g.id)) {
+                return g.name;
+            }
+        }
+        for (GameTitle g : allGames) {
+            String gn = normalizeTitle(g.name);
+            if (gn.length() >= 4 && normalizeTitle(pkgName)
+                    .contains(gn)) {
+                return g.name;
+            }
+        }
+        return "";
+    }
 
     private static void notifyInstallUi() {
         Runnable r = installUiListener;
@@ -12130,19 +12308,36 @@ HcIcon.bitmap());
                                                     rid)) {
                                         labelById.put(rid, rlabel);
                                         keysById.put(rid, rkeys);
+                                        // Reconexao nao duplica:
+                                        // acompanhamento ja ativo
+                                        // (mesma sessao) e reusado
+                                        // sem repostar progresso.
                                         TransferNotifier note =
-                                                new TransferNotifier(
-                                                        MainActivity.this,
-                                                        "notify_install",
-                                                        "install",
-                                                        getString(R.string
-                                                                .transfer_detected_title_named,
-                                                                rlabel),
-                                                        "install:"
-                                                                + rid);
-                                        note.start(getString(
-                                                R.string.transfer_detected,
-                                                rlabel));
+                                                INSTALL_NOTES
+                                                        .get(rid);
+                                        if (note == null
+                                                || note.isFinished()) {
+                                            note = new TransferNotifier(
+                                                    MainActivity.this,
+                                                    "notify_install",
+                                                    "install",
+                                                    getString(R.string
+                                                            .transfer_detected_title_named,
+                                                            rlabel),
+                                                    "install:"
+                                                            + rid);
+                                            note.start(getString(
+                                                    R.string.transfer_detected,
+                                                    rlabel));
+                                        } else {
+                                            logAction("install",
+                                                    "vigia: "
+                                                            + rlabel
+                                                            + " ja "
+                                                            + "acompanhado, "
+                                                            + "sem "
+                                                            + "duplicar");
+                                        }
                                         notes.put(rid, note);
                                         INSTALL_NOTES.put(rid, note);
                                         publishInstallState(rid,
@@ -12278,6 +12473,37 @@ HcIcon.bitmap());
                             String label = !metaName.isEmpty()
                                     ? metaName
                                     : libraryNameOrId(id);
+                            // Mesma instalacao ja concluida
+                            // via RPI ha pouco: nao duplicar
+                            // notificacao/card; so registra
+                            // na base e atualiza a biblioteca.
+                            if (rpiActiveNote == null
+                                    && rpiRecentDoneMs > 0
+                                    && System.currentTimeMillis()
+                                            - rpiRecentDoneMs
+                                            < 15L * 60 * 1000
+                                    && rpiMatches(rpiRecentName,
+                                            rpiRecentLabel, id,
+                                            label)) {
+                                baseline.addAll(e.getValue());
+                                saveWatcherSet(
+                                        "watcher_baseline_keys",
+                                        baseline);
+                                KnownTitles.markNotified(
+                                        MainActivity.this, id);
+                                logAction("install",
+                                        "vigia: " + label
+                                                + " (" + id
+                                                + ") ja concluido "
+                                                + "via RPI, sem "
+                                                + "notificacao "
+                                                + "duplicada");
+                                requestLibraryRefresh(
+                                        "titulo do RPI na "
+                                                + "biblioteca: "
+                                                + label);
+                                continue;
+                            }
                             // Novo evento: dedupe de evento
                             // anterior nao suprime este aviso.
                             KnownTitles.clearNotified(
@@ -12286,18 +12512,43 @@ HcIcon.bitmap());
                             keysById.put(id,
                                     new java.util.HashSet<>(
                                             e.getValue()));
-                            TransferNotifier note =
-                                    new TransferNotifier(
-                                            MainActivity.this,
-                                            "notify_install",
-                                            "install",
-                                            getString(R.string
-                                                    .transfer_detected_title_named,
-                                                    label),
-                                            "install:" + id);
-                            note.start(getString(
-                                    R.string.transfer_detected,
-                                    label));
+                            TransferNotifier note;
+                            if (rpiActiveNote != null
+                                    && rpiMatches(rpiActiveName,
+                                            rpiActiveLabel, id,
+                                            label)) {
+                                // Adota a notificacao/card do
+                                // RPI com o nome certo: uma
+                                // instalacao, uma notificacao.
+                                note = rpiActiveNote;
+                                rpiAdoptedByWatcher = true;
+                                rpiActiveTitleId = id;
+                                rpiActiveLabel = label;
+                                note.setTitle(getString(
+                                        R.string
+                                        .transfer_detected_title_named,
+                                        label));
+                                INSTALL_STATES.remove(
+                                        RPI_CARD_ID);
+                                logAction("install",
+                                        "vigia adotou a "
+                                                + "instalacao do "
+                                                + "RPI: " + label
+                                                + " (" + id
+                                                + "), sem duplicar");
+                            } else {
+                                note = new TransferNotifier(
+                                        MainActivity.this,
+                                        "notify_install",
+                                        "install",
+                                        getString(R.string
+                                                .transfer_detected_title_named,
+                                                label),
+                                        "install:" + id);
+                                note.start(getString(
+                                        R.string.transfer_detected,
+                                        label));
+                            }
                             notes.put(id, note);
                             INSTALL_NOTES.put(id, note);
                             publishInstallState(id, label, 0, 0,
@@ -12936,6 +13187,7 @@ HcIcon.bitmap());
     // 3.58) escutam na 12801; o RPI classico do flatz, na
     // 12800. Sonda as duas, nesta ordem, e usa a que responder.
     private static final int[] RPI_PORTS = {12801, 12800};
+    private volatile boolean rpiRawProgressLogged = false;
 
     /** Primeira porta do RPI que aceita conexao, ou -1. */
     private int probeRpiPort(String ip, int timeoutMs) {
@@ -12965,7 +13217,7 @@ HcIcon.bitmap());
                            final long size) {
         logAction("install", "enviar .pkg " + name
                 + (size > 0 ? " (" + mb(size) + ")" : ""));
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 installTransferActive = true;
                 try {
@@ -13014,16 +13266,28 @@ HcIcon.bitmap());
                     installUi(getString(
                             R.string.upload_failed, msg),
                             RED, -1);
-                    new TransferNotifier(MainActivity.this,
-                            "notify_install", "install", name)
-                            .fail(getString(
-                                    R.string.transfer_pkg_failed,
-                                    name, msg));
+                    TransferNotifier failNote =
+                            new TransferNotifier(
+                                    MainActivity.this,
+                                    "notify_install", "install",
+                                    getString(R.string
+                                            .transfer_install_failed_title));
+                    failNote.fail(getString(
+                            R.string.transfer_pkg_failed,
+                            name, msg));
                 } finally {
                     installTransferActive = false;
+                    // Refresh da biblioteca agendado durante
+                    // a transferencia roda AGORA (antes ficava
+                    // pendente ate a proxima leitura).
+                    if (libraryRefreshPending) {
+                        libraryRefreshPending = false;
+                        requestLibraryRefresh(
+                                libraryRefreshReason);
+                    }
                 }
             }
-        });
+        }, "install");
     }
 
     private void installUi(final String text, final int color,
@@ -13154,37 +13418,65 @@ HcIcon.bitmap());
                 + " (porta " + rpiPort + ")");
         installUi(getString(R.string.rpi_install_started),
                 GREEN, 0);
-        TransferNotifier transfer = new TransferNotifier(
-                this, "notify_install", "install", name);
+        // Titulo limpo (nunca nome de arquivo cru), card na
+        // Home e registro p/ reconciliar com o vigia: uma
+        // instalacao = uma notificacao/card.
+        final String cleanLabel = cleanPkgLabel(name);
+        final TransferNotifier transfer = new TransferNotifier(
+                this, "notify_install", "install",
+                getString(R.string.transfer_install_title));
+        rpiActiveName = name;
+        rpiActiveLabel = cleanLabel;
+        rpiActiveTitleId = "";
+        rpiActiveNote = transfer;
+        rpiAdoptedByWatcher = false;
+        rpiRawProgressLogged = false;
+        publishInstallState(RPI_CARD_ID, cleanLabel, size, 1,
+                coverForPkgName(name));
         transfer.start(getString(
-                R.string.transfer_installing, name));
-        // task_id da resposta do /api/install (API do RPI do
-        // flatz): com ele da para acompanhar o progresso real
-        // via /api/get_task_progress. Sem task_id ou sem
-        // resposta legivel, cai para o servido local e texto
-        // honesto de "confira na TV" — nunca inventa conclusao.
+                R.string.transfer_installing, cleanLabel));
+        // task_id da resposta do /api/install: com ele da para
+        // acompanhar o progresso real via
+        // /api/get_task_progress. ATENCAO: o RPI responde os
+        // numeros em HEX sem aspas (0x...) — parse decimal
+        // lia 0 pra sempre e o polling nunca confirmava.
         long taskId = parseRpiTaskId(resp);
         logAction("install", "RPI task_id="
                 + (taskId >= 0 ? String.valueOf(taskId)
                         : "ausente"));
         boolean installConfirmed = false;
         boolean installFailed = false;
+        boolean resolvedByWatcher = false;
         String failDetail = "";
         long deadline = System.currentTimeMillis()
                 + 6L * 60 * 60 * 1000;
         long lastPoll = 0;
         int pollsWithoutProgress = 0;
         int fullPolls = 0;
-        long lastServedSeen = -1;
-        long lastChangeMs = System.currentTimeMillis();
+        long lastAdvanceMs = System.currentTimeMillis();
+        long lastAdvanceValue = -1;
+        long lastProgressLogMs = 0;
+        int lastLoggedPct = -1;
+        int lastCardPct = -1;
         while (System.currentTimeMillis() < deadline) {
             long now = System.currentTimeMillis();
+            // Vigia/biblioteca confirmou primeiro: encerra
+            // sem postar conclusao duplicada.
+            if (transfer.isFinished()) {
+                resolvedByWatcher = true;
+                break;
+            }
             if (taskId >= 0 && now - lastPoll >= 3000) {
                 lastPoll = now;
-                long[] prog = pollRpiProgress(ip, rpiPort, taskId);
-                if (prog != null) {
-                    // prog: transferred, total, state
-                    // state: 0 rodando, 1 concluido, 2 falha
+                long[] prog = pollRpiProgress(ip, rpiPort,
+                        taskId);
+                boolean legible = prog != null
+                        && (prog[1] > 0 || prog[0] > 0
+                                || prog[2] != 0);
+                if (legible) {
+                    pollsWithoutProgress = 0;
+                    // prog: transferred, total, estado,
+                    // preparing%, local_copy%
                     if (prog[2] == 1) {
                         installConfirmed = true;
                         break;
@@ -13194,99 +13486,228 @@ HcIcon.bitmap());
                         failDetail = "RPI";
                         break;
                     }
+                    int pct = prog[1] > 0 ? (int) Math.min(
+                            100, prog[0] * 100 / prog[1]) : -1;
+                    if (pct >= 0 && (Math.abs(pct
+                                    - lastLoggedPct) >= 5
+                            || now - lastProgressLogMs
+                                    >= 30000)) {
+                        lastLoggedPct = pct;
+                        lastProgressLogMs = now;
+                        logAction("install",
+                                "RPI progresso: " + pct
+                                        + "% (" + mb(prog[0])
+                                        + "/" + mb(prog[1])
+                                        + ") preparing="
+                                        + prog[3]
+                                        + "% local_copy="
+                                        + prog[4] + "% servido="
+                                        + mb(served[0]));
+                    }
+                    long advance = prog[0] + prog[3]
+                            + prog[4];
+                    if (advance != lastAdvanceValue) {
+                        lastAdvanceValue = advance;
+                        lastAdvanceMs = now;
+                    }
                     if (prog[1] > 0 && prog[0] >= prog[1]) {
                         fullPolls++;
+                    } else {
+                        fullPolls = 0;
                     }
-                    if (prog[1] > 0) {
-                        transfer.progress(prog[0], prog[1]);
-                        installUi(getString(
-                                R.string.rpi_serving, name,
-                                mb(prog[0])), MUTED,
-                                (int) Math.min(100,
-                                        prog[0] * 100 / prog[1]));
-                        if (prog[0] >= prog[1]) {
-                            // Baixou tudo; instalacao pode
-                            // seguir no console sem o celular.
+                    if (!rpiAdoptedByWatcher) {
+                        if (prog[1] > 0
+                                && prog[0] < prog[1]) {
+                            transfer.progress(prog[0],
+                                    prog[1]);
+                        } else {
                             transfer.indeterminate(getString(
                                     R.string.transfer_installing,
-                                    name));
+                                    cleanLabel));
                         }
-                    } else {
-                        transfer.indeterminate(getString(
-                                R.string.transfer_installing, name));
+                    }
+                    if (pct >= 0 && pct != lastCardPct
+                            && !rpiAdoptedByWatcher) {
+                        lastCardPct = pct;
+                        publishInstallState(RPI_CARD_ID,
+                                cleanLabel, prog[0], 1,
+                                coverForPkgName(name));
                     }
                 } else {
                     pollsWithoutProgress++;
-                    if (pollsWithoutProgress == 3) {
+                    if (pollsWithoutProgress == 3
+                            || pollsWithoutProgress % 20
+                                    == 0) {
                         logAction("install",
-                                "RPI sem progresso legivel; "
+                                "RPI sem progresso legivel ("
+                                        + pollsWithoutProgress
+                                        + " consultas); "
                                         + "acompanhando pelo "
-                                        + "arquivo servido");
+                                        + "arquivo servido ("
+                                        + mb(served[0]) + "/"
+                                        + mb(size) + ")");
                     }
-                    transfer.progress(served[0], size);
+                    if (!rpiAdoptedByWatcher) {
+                        transfer.progress(served[0], size);
+                    }
                 }
-            } else if (taskId < 0) {
+            } else if (taskId < 0
+                    && !rpiAdoptedByWatcher) {
                 transfer.progress(served[0], size);
-                installUi(getString(R.string.rpi_serving, name,
-                        mb(served[0])), MUTED,
-                        size > 0 ? (int) (served[0] * 100 / size)
-                                : 0);
+                installUi(getString(R.string.rpi_serving,
+                        cleanLabel, mb(served[0])), MUTED,
+                        size > 0 ? (int) (served[0] * 100
+                                / size) : 0);
             }
-            // Sem task_id: serviu tudo = fim do nosso alcance.
-            // Com task_id: continua ate o RPI confirmar, mas
-            // nao segura o servidor alem do necessario.
-            if (taskId < 0 && size > 0 && served[0] >= size) {
+            if (served[0] > lastAdvanceValue
+                    && taskId < 0) {
+                lastAdvanceValue = served[0];
+                lastAdvanceMs = now;
+            }
+            // Confirmacao real: baixou tudo (transferred >=
+            // total) sustentado por ~15 s de consultas.
+            if (fullPolls >= 5 && size > 0
+                    && served[0] >= size) {
+                installConfirmed = true;
+                logAction("install", "RPI: download "
+                        + "completo confirmado ("
+                        + fullPolls + " consultas em 100%)");
                 break;
             }
-            if (taskId >= 0 && size > 0 && served[0] >= size
+            // Sem task_id: serviu tudo = fim do nosso alcance,
+            // vigia assume o acompanhamento no console.
+            if (taskId < 0 && size > 0
+                    && served[0] >= size) {
+                break;
+            }
+            // Progresso ilegivel mas arquivo ja baixado:
+            // nao declara conclusao; vigia assume.
+            if (taskId >= 0 && size > 0
+                    && served[0] >= size
                     && pollsWithoutProgress >= 10) {
                 break;
             }
-            // Baixou tudo e o RPI nao confirma o fim em ~30s
-            // de consultas: encerra honesto ("confira na TV")
-            // em vez de segurar notificacao por horas.
-            if (fullPolls >= 10) break;
-            if (served[0] != lastServedSeen) {
-                lastServedSeen = served[0];
-                lastChangeMs = System.currentTimeMillis();
-            } else if (System.currentTimeMillis() - lastChangeMs
-                    > 15L * 60 * 1000) {
-                logAction("install",
-                        "RPI sem avanco por 15 min; encerrando "
-                                + "acompanhamento");
+            // Travado de verdade: sem avanco nenhum.
+            long stallMs = now - lastAdvanceMs;
+            if (size > 0 && served[0] >= size
+                    && stallMs > 120000) {
+                logAction("install", "RPI sem avanco por "
+                        + (stallMs / 1000)
+                        + " s com arquivo baixado; vigia "
+                        + "assume o acompanhamento");
+                break;
+            }
+            if (stallMs > 300000) {
+                installFailed = true;
+                failDetail = "timeout";
+                logAction("install", "RPI sem avanco por "
+                        + (stallMs / 1000)
+                        + " s; encerrando com falha");
                 break;
             }
             try { Thread.sleep(2000); }
             catch (InterruptedException ignored) { break; }
         }
-        try { Thread.sleep(3000); }
+        try { Thread.sleep(1000); }
         catch (InterruptedException ignored) {}
         try { server.close(); } catch (Exception ignored) {}
+        if (resolvedByWatcher || transfer.isFinished()) {
+            // Uma conclusao so: a do vigia/biblioteca.
+            logAction("install", "instalacao via RPI "
+                    + "concluida pelo vigia/biblioteca: "
+                    + cleanLabel);
+            markRpiRecent(name, rpiActiveLabel);
+            INSTALL_STATES.remove(RPI_CARD_ID);
+            notifyInstallUi();
+            clearRpiActive();
+            requestLibraryRefresh(
+                    "instalacao via RPI concluida: "
+                            + cleanLabel);
+            return null;
+        }
         logAction("install", "arquivo servido ao RPI: " + name
-                + (installConfirmed ? "; instalacao confirmada"
-                        : installFailed ? "; RPI relatou falha"
-                        : "; conclusao nao confirmada"));
+                + (installConfirmed
+                        ? "; instalacao confirmada"
+                        : installFailed
+                                ? "; RPI relatou falha"
+                                : "; conclusao nao confirmada"
+                                        + " pelo RPI, vigia "
+                                        + "assume"));
         if (installFailed) {
+            transfer.setTitle(getString(
+                    R.string.transfer_install_failed_title));
             transfer.fail(getString(
                     R.string.transfer_install_failed,
-                    name, failDetail));
+                    cleanLabel, failDetail));
             installUi(getString(
                     R.string.transfer_install_failed,
-                    name, failDetail), RED, -1);
+                    cleanLabel, failDetail), RED, -1);
+            INSTALL_STATES.remove(RPI_CARD_ID);
+            notifyInstallUi();
+            clearRpiActive();
         } else if (installConfirmed) {
+            transfer.setTitle(getString(
+                    R.string.transfer_install_done_title));
             transfer.finish(getString(
-                    R.string.transfer_install_done, name),
-                    coverForPkgName(name));
+                    R.string.transfer_install_done,
+                    cleanLabel), coverForPkgName(name));
             installUi(getString(
-                    R.string.transfer_install_done, name),
-                    GREEN, 100);
+                    R.string.transfer_install_done,
+                    cleanLabel), GREEN, 100);
+            if (!rpiActiveTitleId.isEmpty()) {
+                KnownTitles.markNotified(this,
+                        rpiActiveTitleId);
+            }
+            markRpiRecent(name, cleanLabel);
+            publishInstallState(RPI_CARD_ID, cleanLabel,
+                    size, 2, coverForPkgName(name));
+            removeInstallStateLater(RPI_CARD_ID);
+            clearRpiActive();
+            // Titulo novo na biblioteca sem refresh manual:
+            // agenda e o finally do upload consome na hora;
+            // ciclo curto do sync cobre o resto.
+            requestLibraryRefresh(
+                    "instalacao via RPI confirmada: "
+                            + cleanLabel);
         } else {
-            transfer.finish(getString(
-                    R.string.transfer_install_unknown, name),
-                    coverForPkgName(name));
+            // Nao confirmado: NADA de conclusao ambigua nem
+            // barrinha morta — progresso segue vivo, card
+            // segue na Home e o vigia adota quando detectar
+            // o titulo. Se ninguem adotar em 10 min, encerra
+            // honesto (sem "confira na TV": e PS4).
+            transfer.indeterminate(getString(
+                    R.string.transfer_install_tracking,
+                    cleanLabel));
             installUi(getString(
-                    R.string.transfer_install_unknown, name),
-                    TEXT, 100);
+                    R.string.transfer_install_tracking,
+                    cleanLabel), TEXT, 100);
+            new android.os.Handler(android.os.Looper
+                    .getMainLooper()).postDelayed(
+                    new Runnable() {
+                @Override public void run() {
+                    if (rpiActiveNote == transfer
+                            && !rpiAdoptedByWatcher
+                            && !transfer.isFinished()) {
+                        transfer.setTitle(getString(
+                                R.string
+                                .transfer_install_unknown_title));
+                        transfer.finish(getString(
+                                R.string
+                                .transfer_install_unknown,
+                                cleanLabel),
+                                coverForPkgName(name));
+                        INSTALL_STATES.remove(RPI_CARD_ID);
+                        notifyInstallUi();
+                        markRpiRecent(name, cleanLabel);
+                        clearRpiActive();
+                        logAction("install",
+                                "vigia nao adotou em 10 "
+                                        + "min; encerrando "
+                                        + "sem confirmacao: "
+                                        + cleanLabel);
+                    }
+                }
+            }, 10L * 60 * 1000);
         }
         return null;
     }
@@ -13302,14 +13723,29 @@ HcIcon.bitmap());
         return -1;
     }
 
+    /** Numero JSON do RPI: decimal, HEX sem aspas (0x...,
+     *  formato real do get_task_progress) ou entre aspas. */
     private long jsonLong(String body, String... keys) {
         for (String key : keys) {
             try {
                 java.util.regex.Matcher m = java.util.regex.Pattern
                         .compile("\"" + key
-                                + "\"\\s*:\\s*(-?\\d+)")
+                                + "\"\\s*:\\s*\"?"
+                                + "(-?0[xX][0-9a-fA-F]+"
+                                + "|-?\\d+)")
                         .matcher(body);
-                if (m.find()) return Long.parseLong(m.group(1));
+                if (m.find()) {
+                    String v = m.group(1);
+                    boolean neg = v.startsWith("-");
+                    String digits = neg
+                            ? v.substring(1) : v;
+                    long parsed = digits.startsWith("0x")
+                            || digits.startsWith("0X")
+                            ? Long.parseLong(
+                                    digits.substring(2), 16)
+                            : Long.parseLong(digits);
+                    return neg ? -parsed : parsed;
+                }
             } catch (Exception ignored) {}
         }
         return -1;
@@ -13350,6 +13786,17 @@ HcIcon.bitmap());
             int split = resp.indexOf("\r\n\r\n");
             String payload = split >= 0
                     ? resp.substring(split + 4) : resp;
+            if (!rpiRawProgressLogged) {
+                rpiRawProgressLogged = true;
+                String raw = payload.replaceAll(
+                        "https?://[^\"\\s]+", "<url>")
+                        .replaceAll("\\s+", " ").trim();
+                logAction("install",
+                        "RPI progresso resposta (1a): "
+                                + (raw.length() > 240
+                                        ? raw.substring(0, 240)
+                                        : raw));
+            }
             if (payload.contains("\"error\"")
                     && !payload.contains("\"transferred\"")
                     && !payload.contains("\"length\"")) {
@@ -13357,7 +13804,7 @@ HcIcon.bitmap());
                 // removida da lista do RPI.
                 logAction("install",
                         "RPI: tarefa nao encontrada no progresso");
-                return new long[]{0, 0, 1};
+                return new long[]{0, 0, 1, 100, 100};
             }
             long transferred = jsonLong(payload,
                     "transferred_total", "transferred",
@@ -13391,7 +13838,11 @@ HcIcon.bitmap());
                 return null;
             }
             return new long[]{Math.max(0, transferred),
-                    Math.max(0, total), state};
+                    Math.max(0, total), state,
+                    Math.max(0, jsonLong(payload,
+                            "preparing_percent")),
+                    Math.max(0, jsonLong(payload,
+                            "local_copy_percent"))};
         } catch (Exception e) {
             logAction("install", "RPI progresso ilegivel: "
                     + shortError(e));
@@ -13517,7 +13968,8 @@ HcIcon.bitmap());
         installUi(getString(R.string.sending_pkg, name),
                 MUTED, 0);
         TransferNotifier transfer = new TransferNotifier(
-                this, "notify_install", "install", name);
+                this, "notify_install", "install",
+                getString(R.string.transfer_install_title));
         transfer.start(getString(
                 R.string.transfer_sending_pkg, name));
         String error = null;
@@ -13569,12 +14021,16 @@ HcIcon.bitmap());
                     RED, -1);
             logAction("install", name
                     + " falhou no FTP: " + error);
+            transfer.setTitle(getString(
+                    R.string.transfer_install_failed_title));
             transfer.fail(getString(
                     R.string.transfer_pkg_failed, name, error));
         } else {
             installUi(getString(R.string.pkg_sent, name),
                     TEXT, 100);
             logAction("install", "enviado via FTP: " + name);
+            transfer.setTitle(getString(
+                    R.string.transfer_install_unknown_title));
             transfer.finish(getString(
                     R.string.transfer_pkg_sent, name),
                     coverForPkgName(name));
@@ -16054,7 +16510,7 @@ HcIcon.bitmap());
         StringBuilder sb = new StringBuilder();
         sb.append("## ").append(getString(R.string.diag_share_title))
                 .append("\n\n");
-        sb.append("- App: HEN Companion v0.18.7 (versionCode 37)\n");
+        sb.append("- App: HEN Companion v0.18.8 (versionCode 38)\n");
         sb.append("- ").append(getString(R.string.report_phone))
                 .append(": ").append(android.os.Build.MANUFACTURER)
                 .append(" ").append(android.os.Build.MODEL)
@@ -17375,12 +17831,19 @@ HcIcon.bitmap());
             refreshPayloadStatusUi();
             return;
         }
+        if (payloadActive && System.currentTimeMillis()
+                - lastPayloadOkMs < 60000) {
+            // Ja confirmado ha pouco: reconexao rapida nao
+            // re-sonda/reenvia nem loga "reenvio" a toa.
+            startPayloadPolling();
+            return;
+        }
         if (!payloadSending.compareAndSet(false, true)) {
             return; // envio ja em andamento: nao duplicar
         }
         refreshPayloadStatusUi();
         final String host = ip();
-        executor.execute(new Runnable() {
+        if (!safeExecute(executor, new Runnable() {
             @Override public void run() {
                 PayloadClient.Status confirmed = null;
                 try {
@@ -17412,7 +17875,9 @@ HcIcon.bitmap());
                     }
                 });
             }
-        });
+        }, "payload")) {
+            payloadSending.set(false);
+        }
     }
 
     private void recordPayloadSend(String result) {
@@ -17518,7 +17983,7 @@ HcIcon.bitmap());
                 payloadHandler.postDelayed(this, 5000);
                 return;
             }
-            executor.execute(new Runnable() {
+            safeExecute(executor, new Runnable() {
                 @Override public void run() {
                     final PayloadClient.Status status =
                             PayloadClient.probe(ip());
@@ -17528,7 +17993,7 @@ HcIcon.bitmap());
                         }
                     });
                 }
-            });
+            }, "payload");
             payloadHandler.postDelayed(this, 5000);
         }
     };
@@ -17715,6 +18180,9 @@ HcIcon.bitmap());
             return;
         }
         payloadActive = status != null;
+        if (payloadActive) {
+            lastPayloadOkMs = System.currentTimeMillis();
+        }
         payloadFreeBytes = payloadActive ? status.freeBytes : -1;
         payloadFirmware = payloadActive ? status.firmware : "";
         if (payloadActive && !status.firmware.isEmpty()) {

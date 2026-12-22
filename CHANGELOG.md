@@ -1,5 +1,85 @@
 # Changelog / Relatório de atualização
 
+## v0.18.8 — 2026-12-21
+
+PT: progresso do RPI de verdade, uma notificação por
+instalação e ícone Vice Neon. Payload 0.5.4 sem mudança,
+instala por cima da v0.18.7.
+
+- **Progresso RPI corrigido (hex):** o Remote Package
+  Installer responde `get_task_progress` com números em
+  hexadecimal sem aspas (0x...); o app lia decimal e via
+  zero para sempre — barrinha infinita, nenhuma linha de
+  log e conclusão ambígua ("confira na TV"). Agora parseia
+  hex/decimal, loga o progresso (e a primeira resposta),
+  confirma a conclusão de verdade e, se não confirmar,
+  diz isso com honestidade e o vigia assume — nunca
+  termina em silêncio nem declara conclusão sem prova.
+- **Uma instalação = uma notificação e um card:** envio
+  via RPI aparece no card "Instalando no PS4" da Home com
+  nome limpo (nada de nome de arquivo cru no título); se o
+  vigia detectar o mesmo título no console, ele adota a
+  mesma notificação/card com o nome certo em vez de
+  duplicar. Quem confirmar primeiro encerra; "Novo
+  app/jogo instalado" não duplica o que já está sendo
+  acompanhado, e reconexão não retoma acompanhamento
+  duplicado.
+- **Biblioteca em segundos:** com instalação ativa, a
+  checagem leve roda em ciclo curto (10 s) e a conclusão
+  confirmada dispara a atualização da biblioteca na hora —
+  título novo aparece na tela sem refresh manual e sem
+  esperar o ciclo de 1 min.
+- **Segundo plano honesto:** a notificação persistente não
+  reseta mais para "Aguardando conexão" a cada reconexão,
+  não mostra capa fantasma de jogo fechado, loga cada
+  transição de estado e o título "em segundo plano" saiu.
+  Reconexão rápida não redispara payload/fila/vigia em
+  loop, e os caminhos de conectar/desconectar estão
+  blindados contra crash (erro vira log).
+- **Ícone Vice Neon:** H ciano neon, C laranja neon um
+  pouco menor que o H (baseline alinhada), fundo roxo
+  escuro do tema — launcher, notificações e ícone grande.
+- **Texto:** nada de "confira na TV" — é PS4, em pt/en/es.
+
+EN: real RPI progress, one notification per install and a
+Vice Neon icon. Payload 0.5.4 unchanged, installs over
+v0.18.7.
+
+- **RPI progress fixed (hex):** the Remote Package
+  Installer answers `get_task_progress` with unquoted
+  hexadecimal numbers (0x...); the app parsed decimal and
+  kept reading zero — endless progress bar, no log lines
+  and an ambiguous completion ("check the TV"). It now
+  parses hex/decimal, logs progress (and the first raw
+  response), confirms completion for real and, when it
+  cannot confirm, says so honestly and lets the watcher
+  take over — never silence, never an unproven "done".
+- **One install = one notification and one card:** sending
+  via RPI shows on the Home "Installing on the PS4" card
+  with a clean name (no raw file name as the title); if the
+  watcher detects the same title on the console it adopts
+  the same notification/card with the proper name instead
+  of duplicating. Whoever confirms first ends it; "New
+  app/game installed" does not duplicate a tracked install,
+  and reconnecting does not resume duplicate tracking.
+- **Library in seconds:** while an install is active, the
+  light check runs on a short cycle (10 s) and a confirmed
+  completion refreshes the library right away — the new
+  title shows up without a manual refresh and without
+  waiting for the 1-minute cycle.
+- **Honest background mode:** the persistent notification
+  no longer resets to "Waiting for connection" on every
+  reconnect, shows no ghost cover from a closed game, logs
+  every state transition, and the "in the background" title
+  is gone. Quick reconnects no longer re-fire
+  payload/queue/watcher in a loop, and connect/disconnect
+  paths are crash-hardened (errors become log lines).
+- **Vice Neon icon:** neon cyan H, neon orange C slightly
+  smaller than the H (shared baseline), dark purple theme
+  background — launcher, notifications and large icon.
+- **Wording:** no more "check the TV" — it's the PS4, in
+  pt/en/es.
+
 ## v0.18.7 — 2026-12-21
 
 PT: instalação direta via RPI nas duas portas. Payload 0.5.4

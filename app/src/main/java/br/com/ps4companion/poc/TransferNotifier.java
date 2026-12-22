@@ -295,6 +295,10 @@ public class TransferNotifier {
         } catch (Throwable ignored) {}
     }
 
+    /** Ja encerrou (conclusao/falha/cancelamento por outro
+     *  caminho, ex.: vigia): quem acompanha nao posta de novo. */
+    public boolean isFinished() { return finished; }
+
     /** Some sem concluir (ex.: fallback trocou de caminho). */
     public void cancel() {
         finished = true;

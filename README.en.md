@@ -2,6 +2,8 @@ English | [Português](README.md)
 
 # HEN Companion
 
+<p align="center"><img src="docs/mascote-hen.png" alt="HEN Companion mascot" width="220"></p>
+
 ![Release](https://img.shields.io/github/v/release/iPedriNNz/Hen-Companion?style=for-the-badge&color=25D366&label=Release)
 ![Downloads](https://img.shields.io/github/downloads/iPedriNNz/Hen-Companion/total?style=for-the-badge&color=387EF5&label=Downloads)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
@@ -25,7 +27,7 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**State described in this README: v0.18.8** (versionCode 38,
+**State described in this README: v0.19.0** (versionCode 39,
 payload 0.5.4, payload unchanged). Launching and switching games
 
 > **v0.18.8:** RPI install progress fixed — RPI answers its numbers in **hexadecimal** and the app kept reading zero: the progress bar spun forever and completion came out ambiguous. Progress is now real (and logged), **one install means one notification and one Home card** (RPI and watcher reconciled, no duplicates and no "check the TV" — it's the PS4), the library refreshes within seconds of completion, and the background notification no longer gets stuck on "Waiting for connection" or with a ghost cover. HC icon in a **Vice Neon** style: cyan H, slightly smaller orange C. Payload 0.5.4 unchanged.
@@ -371,6 +373,7 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 
 | Firmware | Jailbreak | State |
 |---|---|---|
+| 14.04 | GoldHEN | 🟢 **Community tested** (PSXP channel, presentation video on 2026-12-22: [Controle seu PS4 Desbloqueado pelo Celular!](https://youtu.be/VzMbqaU_VSs), in Portuguese) |
 | 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | 🟢 **Tested** on a real console (app v0.18.0 + payload up to 0.5.4; launching and switching games from the phone validated) |
 | 13.02 | GoldHEN v2.4b18.2 | 🟢 **Community-tested** (PS4 Slim; all features working, user report on 2026-12-19) |
 | 12.50 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the app closing when selecting a `.pkg` to transfer (PS4 Slim; see known bugs below); fix attempted in v0.18.1, **awaiting retest** by the reporter |
@@ -379,7 +382,7 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 | Others | GoldHEN/nexHEN/others | 🔴 Experimental; unknown banners go into the shareable diagnostic |
 | PS5 | etaHEN | ⚪ Future, only after the PS4 is solid |
 
-**🟢 Tested:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · home Wi-Fi. **By the community:** PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (all features working).
+**🟢 Tested:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · home Wi-Fi. **By the community:** firmware 14.04 (PSXP, on video) · PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (all features working).
 
 **🟡/🔴 Pending community tests:** other firmwares (including v0.18.1 retest on 9.00 and 12.50) · nexHEN · PS4 Pro · other phones and Android versions · other GoldHEN versions.
 
@@ -395,6 +398,7 @@ Tested on any of these? Tell us in a [compatibility issue](https://github.com/iP
 
 Reports from users on real consoles, credited to whoever tested:
 
+- ✅ **PSXP** — firmware **14.04**: tested and presented the app on video ([Controle seu PS4 Desbloqueado pelo Celular!](https://youtu.be/VzMbqaU_VSs), 2026-12-22).
 - ✅ **u/Outside_Salt_9372** — PS4 Slim, firmware **13.02**, GoldHEN v2.4b18.2: everything working perfectly; the v0.18.5 install notifications were also confirmed by him.
 - ✅ **u/Top_Ability_8252** — firmware **13.52**: working perfectly.
 - ⚠️ **u/NirmalAndy23** — PS4 Slim, firmware **12.50**, GoldHEN v2.4b19: the app connects and reads the console, but closed when selecting a `.pkg` to transfer; fix attempted in v0.18.1, **awaiting retest** ([issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1)).
@@ -402,7 +406,7 @@ Reports from users on real consoles, credited to whoever tested:
 
 ## Compatibility and pending items (not tested / experimental)
 
-- **Other PS4 firmwares** besides 13.52 and 13.02 (community): not tested. The payload
+- **Other PS4 firmwares** besides 14.04, 13.52 and 13.02 (community): not tested. The payload
   uses calls that may vary by firmware; the standard is to answer
   "I don't know" (empty field/`-1`) instead of crashing, and to
   treat everything outside 13.52 as experimental until the

@@ -252,6 +252,7 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="notify_playing_text">%1$s · %2$s</string>
     <string name="theme_hint2">PS5 azul: degradado, cristal y esquinas redondeadas. PS4 minimalista: negro plano, esquinas rectas y azul clásico.</string>
     <string name="captures">Capturas</string>
+    <string name="opening_loading">Cargando…</string>
     <string name="go_captures">📸  Capturas y grabaciones</string>
     <string name="captures_scanning">Buscando capturas en el PS4 por FTP…</string>
     <string name="captures_none">Ninguna captura encontrada. Rutas probadas:\n%1$s</string>
@@ -586,6 +587,7 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="launch_opening">Abriendo %1$s en el PS4…</string>
     <string name="launch_success">%1$s se abrió en el PS4</string>
     <string name="launch_success_body">Confirmado por la consola: es el juego en primer plano ahora.</string>
+    <string name="launch_success_body_app">Confirmado por la consola: es la app en primer plano ahora.</string>
     <string name="launch_failed">No se abrió %1$s: %2$s</string>
     <string name="launch_failed_title">No se abrió %1$s</string>
     <string name="launch_timeout">la consola aceptó el pedido, pero el juego no pasó a primer plano en 90 s (revisa la PS4)</string>
@@ -758,4 +760,8 @@ El diagnóstico de abajo muestra las rutas intentadas: manda una captura si sigu
     <string name="update_changelog_title">Qué cambió en esta versión</string>
     <string name="update_changelog_loading">Cargando los cambios…</string>
     <string name="update_changelog_unavailable">No pude cargar la lista de cambios ahora. Está completa en el CHANGELOG del GitHub oficial; la actualización sigue disponible normalmente.</string>
+    <string name="ftp_queue_waiting">En cola: otra transferencia está usando la conexión con la PS4. Empieza solo cuando se libere…</string>
+    <string name="diag_usb_storage">Disco externo USB</string>
+    <string name="diag_usb_detected_no_size">%1$s detectado · espacio sin lectura (requiere payload)</string>
+    <string name="diag_usb_not_detected">No detectado</string>
 </resources>

@@ -747,12 +747,16 @@ public class KeepAliveService extends Service {
         builder.setContentIntent(PendingIntent.getActivity(
                         this, 4305, open, piFlags));
         builder.setLargeIcon(hcLargeIcon());
-        builder.setContentTitle(getString(
-                        R.string.overheat_title))
-                .setContentText(getString(
-                        R.string.overheat_body,
-                        TempUnit.format(this, hot),
-                        TempUnit.format(this, threshold)))
+        String overheatTitle = getString(R.string.overheat_title);
+        String overheatBody = getString(
+                R.string.overheat_body,
+                TempUnit.format(this, hot),
+                TempUnit.format(this, threshold));
+        builder.setContentTitle(overheatTitle)
+                .setContentText(overheatBody)
+                .setStyle(new Notification.BigTextStyle()
+                        .setBigContentTitle(overheatTitle)
+                        .bigText(overheatBody))
                 .setAutoCancel(true)
                 .setPriority(Notification.PRIORITY_HIGH);
         try {
@@ -837,6 +841,18 @@ public class KeepAliveService extends Service {
                 .addAction(R.drawable.ic_stat_hen,
                         getString(R.string.keepalive_stop),
                         stopPi);
+        // Expandida: titulo completo (ex.: nome longo do jogo)
+        // e corpo inteiro, sem truncar com "..."
+        if (coverBitmap != null) {
+            builder.setStyle(new Notification.BigPictureStyle()
+                    .bigPicture(coverBitmap)
+                    .setBigContentTitle(title)
+                    .setSummaryText(text));
+        } else {
+            builder.setStyle(new Notification.BigTextStyle()
+                    .setBigContentTitle(title)
+                    .bigText(text));
+        }
         return builder.build();
     }
 

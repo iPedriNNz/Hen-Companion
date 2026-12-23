@@ -62,17 +62,30 @@ public class PlaytimeNotifier {
         int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
                 | (Build.VERSION.SDK_INT >= 23
                         ? PendingIntent.FLAG_IMMUTABLE : 0);
+        String title = context.getString(
+                R.string.notify_playing_title);
+        String text = context.getString(
+                R.string.notify_playing_text, gameName, elapsedLabel);
         builder.setSmallIcon(R.drawable.ic_stat_hen)
-                .setContentTitle(context.getString(
-                        R.string.notify_playing_title))
-                .setContentText(context.getString(
-                        R.string.notify_playing_text, gameName, elapsedLabel))
+                .setContentTitle(title)
+                .setContentText(text)
                 .setLargeIcon(cover != null ? cover
                         : HcIcon.bitmap())
                 .setContentIntent(PendingIntent.getActivity(
                         context, NOTIFICATION_ID, open, piFlags))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true);
+        // Expandida mostra titulo/corpo completos, sem "..."
+        if (cover != null) {
+            builder.setStyle(new Notification.BigPictureStyle()
+                    .bigPicture(cover)
+                    .setBigContentTitle(title)
+                    .setSummaryText(text));
+        } else {
+            builder.setStyle(new Notification.BigTextStyle()
+                    .setBigContentTitle(title)
+                    .bigText(text));
+        }
         nm.notify(NOTIFICATION_ID, builder.build());
         ActionLog.record(context, "notify",
                 "jogando agora: " + gameName

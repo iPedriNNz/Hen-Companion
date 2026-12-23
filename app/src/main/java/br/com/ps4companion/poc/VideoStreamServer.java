@@ -6,6 +6,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.BufferedOutputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -40,6 +41,13 @@ public class VideoStreamServer {
     private final AtomicBoolean running = new AtomicBoolean(false);
     private final AtomicLong furthest = new AtomicLong(0);
     private ServerSocket server;
+    private FtpClient.QueueListener queueListener;
+
+    /** Aviso quando o Range espera vaga no FTP (fila). */
+    public void setQueueListener(
+            FtpClient.QueueListener listener) {
+        this.queueListener = listener;
+    }
     private Thread acceptThread;
 
     public VideoStreamServer(Context context, String host,
@@ -95,6 +103,10 @@ public class VideoStreamServer {
         InputStream ftpStream = null;
         try {
             client.setSoTimeout(30000);
+            try { client.setTcpNoDelay(true); }
+            catch (Exception ignored) {}
+            try { client.setSendBufferSize(1048576); }
+            catch (Exception ignored) {}
             BufferedReader in = new BufferedReader(new InputStreamReader(
                     client.getInputStream(), StandardCharsets.US_ASCII));
             String requestLine = in.readLine();
@@ -140,6 +152,9 @@ public class VideoStreamServer {
                 try {
                     FtpClient probeFtp = new FtpClient(context,
                             host, 2121);
+                    probeFtp.setPriority(true);
+                    probeFtp.setQueueListener("video",
+                            queueListener);
                     probeFtp.connect();
                     long sz = probeFtp.size(remotePath);
                     probeFtp.close();
@@ -154,7 +169,8 @@ public class VideoStreamServer {
             }
             long length = totalBytes > 0 ? (end - start + 1) : -1;
 
-            OutputStream out = client.getOutputStream();
+            OutputStream out = new BufferedOutputStream(
+                    client.getOutputStream(), 262144);
             StringBuilder headers = new StringBuilder();
             headers.append(ranged && totalBytes > 0
                     ? "HTTP/1.1 206 Partial Content\r\n"
@@ -176,7 +192,8 @@ public class VideoStreamServer {
             out.flush();
             if (head) return;
 
-            byte[] buf = new byte[65536];
+            byte[] buf = new byte[262144];
+            long lastNotifyMs = 0;
             long remaining = length;
             long pos = start;
             int retries = 0;
@@ -186,6 +203,8 @@ public class VideoStreamServer {
             // encerrar a resposta.
             while (running.get() && (remaining < 0 || remaining > 0)) {
                 FtpClient ftp = new FtpClient(context, host, 2121);
+                ftp.setPriority(true);
+                ftp.setQueueListener("video", queueListener);
                 try {
                     ftp.connect();
                     ftpStream = ftp.openRange(remotePath, pos);
@@ -197,14 +216,20 @@ public class VideoStreamServer {
                         int n = ftpStream.read(buf, 0, want);
                         if (n == -1) break;
                         out.write(buf, 0, n);
-                        out.flush();
+                        // Sem flush por leitura: o buffer de
+                        // 256 KB entrega em blocos; flush a
+                        // cada pacote pequeno do FTP picava a
+                        // reproducao.
                         pos += n;
                         retries = 0;
                         if (remaining > 0) remaining -= n;
                         long prev = furthest.get();
+                        long nowMs = System.currentTimeMillis();
                         if (pos > prev
                                 && furthest.compareAndSet(prev, pos)
-                                && listener != null) {
+                                && listener != null
+                                && nowMs - lastNotifyMs >= 500) {
+                            lastNotifyMs = nowMs;
                             listener.onServed(pos, totalBytes);
                         }
                     }
@@ -221,6 +246,7 @@ public class VideoStreamServer {
                     ftp.close();
                 }
             }
+            try { out.flush(); } catch (Exception ignored) {}
         } catch (Exception ignored) {
             // Player fechou a conexão (seek/pause/sair) ou o FTP
             // recusou: encerra esta resposta; o player pede de novo

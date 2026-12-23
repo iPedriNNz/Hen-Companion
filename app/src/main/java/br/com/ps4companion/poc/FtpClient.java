@@ -31,6 +31,13 @@ public class FtpClient implements Closeable {
         void onProgress(long sentBytes, long totalBytes);
     }
 
+    /** Aviso de fila: connect() vai esperar vaga no gate
+     *  (outra transferencia/conexao usando o FTP). Quem chama
+     *  mostra o porque na tela em vez de spinner mudo. */
+    public interface QueueListener {
+        void onQueued(int activeConnections);
+    }
+
     /** Entrada de diretório vinda do LIST (nome, pasta?, tamanho se houver). */
     public static class Entry {
         public final String name;
@@ -62,6 +69,35 @@ public class FtpClient implements Closeable {
     private static final java.util.concurrent.Semaphore GATE =
             new java.util.concurrent.Semaphore(2, true);
     private boolean gateHeld = false;
+    /** Prioridade do usuario (video/download de captura):
+     *  conexoes normais (fundo/miniaturas/vigia/biblioteca)
+     *  esperam enquanto houver prioridade esperando/ativa,
+     *  em vez de disputar as 2 vagas do gate em FIFO justo.
+     *  Era isso que fazia video/download nem comecar quando
+     *  a galeria/fila ja ocupava o FTP. */
+    private static final java.util.concurrent.atomic.AtomicInteger
+            PRIORITY_WAITING =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+    private static final java.util.concurrent.atomic.AtomicInteger
+            PRIORITY_ACTIVE =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+    private boolean priority = false;
+    private boolean priorityCounted = false;
+    private QueueListener queueListener;
+    private String queueLabel = "ftp";
+
+    /** Rotulo p/ log + listener de fila; chamar antes de connect(). */
+    public void setQueueListener(String label,
+                                 QueueListener listener) {
+        this.queueLabel = label == null || label.isEmpty()
+                ? "ftp" : label;
+        this.queueListener = listener;
+    }
+
+    /** Marcar ANTES de connect(): acao direta do usuario. */
+    public void setPriority(boolean priority) {
+        this.priority = priority;
+    }
 
     /** Clientes abertos agora, p/ encerramento limpo em massa
      *  (antes de atualizar o app: sessao fantasma no FTP do
@@ -105,15 +141,64 @@ public class FtpClient implements Closeable {
     public long getConnectMs() { return connectMs; }
 
     public void connect() throws IOException {
+        long queueStartMs = System.currentTimeMillis();
+        boolean willWait = GATE.availablePermits() == 0
+                || (!priority && PRIORITY_WAITING.get()
+                        + PRIORITY_ACTIVE.get() > 0);
+        if (willWait) {
+            int active = 2 - GATE.availablePermits();
+            ActionLog.record(context, "ftp",
+                    "fila: " + queueLabel
+                            + " aguardando vaga (conexoes ativas="
+                            + active + ", prioridade ativa="
+                            + PRIORITY_ACTIVE.get()
+                            + ", prioridade na fila="
+                            + PRIORITY_WAITING.get() + ")");
+            if (queueListener != null) {
+                try { queueListener.onQueued(active); }
+                catch (Exception ignored) {}
+            }
+        }
         try {
-            if (!GATE.tryAcquire(60,
+            if (priority) {
+                PRIORITY_WAITING.incrementAndGet();
+                priorityCounted = true;
+            } else {
+                // Fundo espera a prioridade do usuario liberar
+                // (teto p/ nunca travar eterno se algo vazar).
+                long deadline = System.currentTimeMillis()
+                        + 180000;
+                while (PRIORITY_WAITING.get()
+                        + PRIORITY_ACTIVE.get() > 0
+                        && System.currentTimeMillis() < deadline) {
+                    Thread.sleep(200);
+                }
+            }
+            if (!GATE.tryAcquire(priority ? 25 : 60,
                     java.util.concurrent.TimeUnit.SECONDS)) {
                 throw new IOException("ftp_gate_timeout");
             }
             gateHeld = true;
+            if (willWait) {
+                ActionLog.record(context, "ftp",
+                        "fila: " + queueLabel + " liberado apos "
+                                + (System.currentTimeMillis()
+                                        - queueStartMs)
+                                + " ms de espera");
+            }
+            if (priority) {
+                PRIORITY_WAITING.decrementAndGet();
+                PRIORITY_ACTIVE.incrementAndGet();
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("ftp_gate_interrupted");
+        } catch (IOException e) {
+            if (priority && priorityCounted && !gateHeld) {
+                PRIORITY_WAITING.decrementAndGet();
+                priorityCounted = false;
+            }
+            throw e;
         }
         try {
             connectLocked();
@@ -126,6 +211,7 @@ public class FtpClient implements Closeable {
     private void connectLocked() throws IOException {
         long start = System.currentTimeMillis();
         control = new Socket();
+        try { control.setTcpNoDelay(true); } catch (Exception ignored) {}
         control.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
         control.setSoTimeout(READ_TIMEOUT_MS);
         reader = new BufferedReader(new InputStreamReader(
@@ -273,7 +359,16 @@ public class FtpClient implements Closeable {
     /** Baixa um arquivo direto para disco, com progresso (saves grandes). */
     public long downloadToFile(String path, File dest,
                                ProgressListener progress) throws IOException {
-        long total = size(path);
+        return downloadToFile(path, dest, progress, -1);
+    }
+
+    /** knownTotal > 0 pula o SIZE (uma ida a menos antes de
+     *  comecar; a galeria ja sabe o tamanho pelo LIST). */
+    public long downloadToFile(String path, File dest,
+                               ProgressListener progress,
+                               long knownTotal) throws IOException {
+        long total = knownTotal > 0 ? knownTotal : size(path);
+        if (progress != null) progress.onProgress(0, total);
         Socket data = openDataSocket();
         int code = command("RETR " + path);
         if (code >= 400) {
@@ -284,13 +379,33 @@ public class FtpClient implements Closeable {
         if (parent != null && !parent.exists()) parent.mkdirs();
         long received = 0;
         try (InputStream in = data.getInputStream();
-             FileOutputStream out = new FileOutputStream(dest)) {
-            byte[] buf = new byte[65536];
+             java.io.BufferedOutputStream out =
+                     new java.io.BufferedOutputStream(
+                             new FileOutputStream(dest), 262144)) {
+            byte[] buf = new byte[262144];
             int n;
+            long lastProgressMs = 0;
+            int lastPct = -1;
             while ((n = in.read(buf)) != -1) {
                 out.write(buf, 0, n);
                 received += n;
-                if (progress != null) progress.onProgress(received, total);
+                // Freio no progresso: sem ele era um
+                // runOnUiThread por pacote lido, disputando
+                // CPU com a propria transferencia.
+                if (progress != null) {
+                    long now = System.currentTimeMillis();
+                    int pct = total > 0 ? (int) (received
+                            * 100 / total) : -1;
+                    if (now - lastProgressMs >= 250
+                            || pct != lastPct) {
+                        lastProgressMs = now;
+                        lastPct = pct;
+                        progress.onProgress(received, total);
+                    }
+                }
+            }
+            if (progress != null) {
+                progress.onProgress(received, total);
             }
             out.flush();
         } finally {
@@ -408,7 +523,7 @@ public class FtpClient implements Closeable {
         }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (InputStream in = data.getInputStream()) {
-            byte[] buf = new byte[16384];
+            byte[] buf = new byte[65536];
             int n;
             while ((n = in.read(buf)) != -1) {
                 out.write(buf, 0, n);
@@ -542,6 +657,12 @@ public class FtpClient implements Closeable {
         // servidores em rede local às vezes anunciam IP errado.
         int dataPort = Integer.parseInt(m.group(5)) * 256 + Integer.parseInt(m.group(6));
         Socket data = new Socket();
+        // Janela de recepcao grande: video/download de captura
+        // e arquivo grande em Wi-Fi; buffer padrao pequeno
+        // estrangulava a vazao do PS4.
+        try { data.setReceiveBufferSize(1048576); }
+        catch (Exception ignored) {}
+        try { data.setTcpNoDelay(true); } catch (Exception ignored) {}
         data.connect(new InetSocketAddress(host, dataPort), CONNECT_TIMEOUT_MS);
         data.setSoTimeout(READ_TIMEOUT_MS);
         return data;
@@ -650,7 +771,14 @@ public class FtpClient implements Closeable {
         } catch (IOException ignored) {}
         if (gateHeld) {
             gateHeld = false;
+            if (priority && priorityCounted) {
+                PRIORITY_ACTIVE.decrementAndGet();
+                priorityCounted = false;
+            }
             GATE.release();
+        } else if (priority && priorityCounted) {
+            PRIORITY_WAITING.decrementAndGet();
+            priorityCounted = false;
         }
     }
 }

@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
             ACCENT = Color.parseColor("#0070D1");
             ACCENT_DARK = Color.parseColor("#0070D1");
             ACCENT_END = Color.parseColor("#0070D1");
-            NAV_BG = Color.parseColor("#000000");
+            NAV_BG = Color.parseColor("#0A0A0A");
             PLACEHOLDER = Color.parseColor("#1A1A1A");
             CARD_RADIUS = 2;
             BUTTON_RADIUS = 2;
@@ -157,10 +157,10 @@ public class MainActivity extends Activity {
             ACCENT = Color.parseColor("#22D3EE");
             ACCENT_DARK = Color.parseColor("#DB2777");
             ACCENT_END = Color.parseColor("#F97316");
-            NAV_BG = Color.argb(238, 27, 5, 51);
+            NAV_BG = Color.argb(240, 42, 10, 74);
             PLACEHOLDER = Color.parseColor("#3B0764");
             CARD_RADIUS = 24;
-            BUTTON_RADIUS = 18;
+            BUTTON_RADIUS = 14;
         } else {
             // PS5 azul (padrão): gradiente azul elétrico, vidro.
             BG_TOP = Color.parseColor("#020617");
@@ -172,10 +172,10 @@ public class MainActivity extends Activity {
             ACCENT = Color.parseColor("#38BDF8");
             ACCENT_DARK = Color.parseColor("#2563EB");
             ACCENT_END = Color.parseColor("#0EA5E9");
-            NAV_BG = Color.argb(235, 5, 9, 20);
+            NAV_BG = Color.argb(240, 7, 20, 46);
             PLACEHOLDER = Color.parseColor("#12325E");
             CARD_RADIUS = 24;
-            BUTTON_RADIUS = 18;
+            BUTTON_RADIUS = 14;
         }
     }
 
@@ -232,6 +232,7 @@ public class MainActivity extends Activity {
     private final List<NavIconView> navIcons = new ArrayList<>();
     private final List<TextView> navLabels = new ArrayList<>();
     private final List<View> navIndicators = new ArrayList<>();
+    private final List<FrameLayout> navCircles = new ArrayList<>();
     private int currentPage = 0;
 
     // Início / perfil
@@ -328,6 +329,8 @@ public class MainActivity extends Activity {
     private String diagFtpError = "";
     private String diagBanner = "";
     private String diagRpi = "";
+    /** ""=nao verificado, "none"=nenhum, senao "/mnt/usb0,..." */
+    private String diagUsb = "";
     private String payloadFirmware = "";
     private HenDetector.HenInfo henInfo = new HenDetector.HenInfo();
     private TextView henBadgeView;
@@ -349,6 +352,7 @@ public class MainActivity extends Activity {
     private String payloadModel = "";
     private volatile boolean capturesScanning = false;
     private volatile boolean capturesDialogOpen = false;
+    private volatile boolean capturesOpening = false;
     private volatile int capturesGeneration = 0;
     private volatile long capturesScanStartedMs = 0;
     private volatile String capturesLastError = "";
@@ -459,6 +463,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        CrashLog.install(this);
         // Progresso travado de versao/sessao anterior (vigia
         // preso) nao sobrevive a atualizacao do app.
         TransferNotifier.cancelStaleProgress(this);
@@ -501,6 +506,8 @@ public class MainActivity extends Activity {
         }
 
         FrameLayout root = new FrameLayout(this);
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
         if (themeVice) {
             GradientDrawable sunset = new GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
@@ -515,6 +522,8 @@ public class MainActivity extends Activity {
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
+        column.setClipChildren(false);
+        column.setClipToPadding(false);
         root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -610,10 +619,41 @@ public class MainActivity extends Activity {
         // ("Bibli-oteca") no M23. Rótulo em linha única, 11sp com
         // autosize até 9sp: "Biblioteca" cabe nos ~72dp de cada aba
         // numa tela de 360dp. Área de toque de 68dp de altura.
+        // v0.19: barra flutuante arredondada com margem lateral.
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackgroundColor(NAV_BG);
-        nav.setPadding(dp(2), 0, dp(2), dp(6));
+        // Fundo no tom do tema (nada de azul/preto destoando no
+        // Vice Neon): roxo profundo no Vice, marinho no PS5,
+        // quase preto no PS4 minimalista.
+        // Translúcida (frosted, alpha ~0.85): o fundo do tema
+        // aparece de leve atrás, rótulos seguem legíveis.
+        int[] navColors = themeVice
+                ? new int[]{Color.argb(217, 42, 10, 74),
+                        Color.argb(217, 74, 16, 89)}
+                : themePs4
+                ? new int[]{Color.argb(222, 5, 5, 5),
+                        Color.argb(222, 16, 16, 16)}
+                : new int[]{Color.argb(222, 7, 20, 46),
+                        Color.argb(222, 11, 36, 80)};
+        GradientDrawable navBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, navColors);
+        navBg.setCornerRadius(dp(themePs4 ? 14 : 26));
+        navBg.setStroke(dp(1), GLASS_BORDER);
+        nav.setBackground(navBg);
+        nav.setElevation(dp(8));
+        nav.setClipChildren(false);
+        nav.setClipToPadding(false);
+        // Barra compacta: 60dp de altura (era ~88dp). O espaço
+        // pro círculo ativo subir fica reservado no wrapper
+        // (10dp acima da barra), então nada corta e a barra
+        // em si não cresce.
+        nav.setPadding(dp(6), dp(3), dp(6), dp(3));
+        FrameLayout.LayoutParams navLp =
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        navLp.topMargin = dp(10);
+        nav.setLayoutParams(navLp);
         // Barra enxuta (v0.16): Inicio, Biblioteca, Trofeus,
         // Mais. Instalar/Sistema/Capturas/Arquivos/Mods/
         // Relatorio/Configuracoes vivem na secao Mais.
@@ -626,25 +666,27 @@ public class MainActivity extends Activity {
 
             LinearLayout item = column();
             item.setGravity(Gravity.CENTER_HORIZONTAL);
-            item.setPadding(dp(1), 0, dp(1), dp(4));
+            item.setPadding(dp(1), 0, dp(1), 0);
             item.setClickable(true);
             item.setFocusable(true);
+            item.setClipChildren(false);
+            item.setClipToPadding(false);
             item.setContentDescription(label);
 
-            View indicator = new View(this);
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(
-                    dp(28), dp(3));
-            ip.bottomMargin = dp(6);
-            indicator.setLayoutParams(ip);
-            item.addView(indicator);
-            navIndicators.add(indicator);
-
+            // Circulo do icone: inativo transparente e plano;
+            // ativo vira botao circular elevado que sobe acima
+            // da barra (estilo referencia), icone branco dentro.
+            FrameLayout circle = new FrameLayout(this);
             NavIconView iconView = new NavIconView(this, iconKind[i]);
             iconView.setColor(MUTED);
-            LinearLayout.LayoutParams iconParams =
-                    new LinearLayout.LayoutParams(dp(24), dp(24));
+            FrameLayout.LayoutParams iconParams =
+                    new FrameLayout.LayoutParams(dp(22), dp(22));
+            iconParams.gravity = Gravity.CENTER;
             iconView.setLayoutParams(iconParams);
-            item.addView(iconView);
+            circle.addView(iconView);
+            item.addView(circle, new LinearLayout.LayoutParams(
+                    dp(40), dp(40)));
+            navCircles.add(circle);
             navIcons.add(iconView);
 
             TextView labelView = text(label, 11, MUTED, false);
@@ -659,7 +701,7 @@ public class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT);
-            labelParams.topMargin = dp(4);
+            labelParams.topMargin = dp(1);
             labelView.setLayoutParams(labelParams);
             item.addView(labelView);
             navLabels.add(labelView);
@@ -668,9 +710,24 @@ public class MainActivity extends Activity {
                 @Override public void onClick(View v) { showPage(index); }
             });
             navItems.add(item);
-            nav.addView(item, new LinearLayout.LayoutParams(0, dp(68), 1f));
+            nav.addView(item, new LinearLayout.LayoutParams(0, dp(54), 1f));
         }
-        return nav;
+        // Wrapper reserva os 10dp acima da barra pro círculo
+        // ativo (40dp, sobe 12dp) ficar inteiro dentro dos
+        // limites do pai: sem corte, sem barra mais alta.
+        // Total ocupado: 10 + 60 + margens, contra ~104dp antes.
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setClipChildren(false);
+        wrap.setClipToPadding(false);
+        wrap.addView(nav);
+        LinearLayout.LayoutParams wrapLp =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        wrapLp.leftMargin = dp(14); wrapLp.rightMargin = dp(14);
+        wrapLp.bottomMargin = dp(10); wrapLp.topMargin = dp(2);
+        wrap.setLayoutParams(wrapLp);
+        return wrap;
     }
 
     private void showPage(int index) {
@@ -683,21 +740,33 @@ public class MainActivity extends Activity {
         int navActive = index <= 2 ? index : 3;
         for (int i = 0; i < navIcons.size(); i++) {
             boolean active = i == navActive;
-            navIcons.get(i).setColor(active ? ACCENT : MUTED);
+            navIcons.get(i).setColor(active
+                    ? Color.WHITE : MUTED);
             navLabels.get(i).setTextColor(active ? ACCENT : MUTED);
             navLabels.get(i).setTypeface(active
                     ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            navIndicators.get(i).setBackgroundColor(
-                    active ? ACCENT : Color.TRANSPARENT);
+            FrameLayout circle = navCircles.get(i);
             if (active) {
-                GradientDrawable pill = new GradientDrawable();
-                pill.setColor(themePs4
-                        ? Color.parseColor("#1C1C1C")
-                        : Color.argb(36, 56, 189, 248));
-                pill.setCornerRadius(dp(themePs4 ? 2 : 18));
-                navItems.get(i).setBackground(pill);
+                // Gradiente do tema: Vice rosa->laranja (por do
+                // sol), PS5 azul->ciano, PS4 azul classico solido.
+                GradientDrawable disc = themePs4
+                        ? new GradientDrawable()
+                        : new GradientDrawable(
+                                GradientDrawable.Orientation.TL_BR,
+                                themeVice
+                                ? new int[]{ACCENT_DARK, ACCENT_END}
+                                : new int[]{ACCENT_DARK, ACCENT});
+                if (themePs4) disc.setColor(ACCENT);
+                disc.setShape(GradientDrawable.OVAL);
+                // Sem borda/outline: circulo limpo, so sombra
+                // sutil da elevacao (pedido do Pedro).
+                circle.setBackground(disc);
+                circle.setElevation(dp(8));
+                circle.setTranslationY(-dp(12));
             } else {
-                navItems.get(i).setBackground(null);
+                circle.setBackground(null);
+                circle.setElevation(0);
+                circle.setTranslationY(0);
             }
         }
         if (index == 1 && allGames.isEmpty() && !libraryLoading) {
@@ -735,7 +804,7 @@ public class MainActivity extends Activity {
 
     private ScrollView scrollPage(LinearLayout content) {
         ScrollView scroll = new ScrollView(this);
-        content.setPadding(dp(20), dp(28), dp(20), dp(24));
+        content.setPadding(dp(20), dp(28), dp(20), dp(28));
         scroll.addView(content);
         return scroll;
     }
@@ -753,9 +822,9 @@ public class MainActivity extends Activity {
         bg.setCornerRadius(dp(CARD_RADIUS));
         bg.setStroke(dp(themePs4 ? 1 : 1), GLASS_BORDER);
         card.setBackground(bg);
-        if (!themePs4) card.setElevation(dp(6));
-        card.setPadding(dp(themePs4 ? 14 : 18), dp(themePs4 ? 12 : 16),
-                dp(themePs4 ? 14 : 18), dp(themePs4 ? 12 : 16));
+        if (!themePs4) card.setElevation(dp(2));
+        card.setPadding(dp(themePs4 ? 14 : 16), dp(themePs4 ? 12 : 14),
+                dp(themePs4 ? 14 : 16), dp(themePs4 ? 12 : 14));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -799,7 +868,7 @@ public class MainActivity extends Activity {
         b.setEllipsize(null);
         b.setMinHeight(dp(minHeightDp));
         b.setMinimumHeight(dp(minHeightDp));
-        b.setPadding(dp(16), dp(12), dp(16), dp(12));
+        b.setPadding(dp(12), dp(6), dp(12), dp(6));
         b.setAutoSizeTextTypeUniformWithConfiguration(
                 11, maxSp, 1, TypedValue.COMPLEX_UNIT_SP);
     }
@@ -808,22 +877,19 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(label);
         b.setTextColor(Color.WHITE);
-        b.setTextSize(15);
+        b.setTextSize(14);
         b.setTypeface(Typeface.DEFAULT_BOLD);
-        styleButtonText(b, 15, 52);
-        if (themePs4) {
-            GradientDrawable flat = new GradientDrawable();
-            flat.setColor(ACCENT_DARK);
-            flat.setCornerRadius(dp(BUTTON_RADIUS));
-            b.setBackground(flat);
-        } else {
-            b.setBackground(gradient(ACCENT_DARK, ACCENT_END));
-            b.setElevation(dp(6));
-        }
+        styleButtonText(b, 14, 44);
+        // v0.19: botao primario discreto (solido, sem neon/
+        // elevacao pesada), referencia do port iOS.
+        GradientDrawable flat = new GradientDrawable();
+        flat.setColor(ACCENT_DARK);
+        flat.setCornerRadius(dp(BUTTON_RADIUS));
+        b.setBackground(flat);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.topMargin = dp(14);
+        p.topMargin = dp(10);
         b.setLayoutParams(p);
         return b;
     }
@@ -832,8 +898,8 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(label);
         b.setTextColor(TEXT);
-        b.setTextSize(14);
-        styleButtonText(b, 14, 50);
+        b.setTextSize(13);
+        styleButtonText(b, 13, 42);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(GLASS);
         bg.setCornerRadius(dp(BUTTON_RADIUS));
@@ -842,7 +908,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.topMargin = dp(12);
+        p.topMargin = dp(8);
         b.setLayoutParams(p);
         return b;
     }
@@ -857,7 +923,7 @@ public class MainActivity extends Activity {
         bg.setCornerRadius(dp(999));
         bg.setStroke(dp(1), GLASS_BORDER);
         t.setBackground(bg);
-        t.setPadding(dp(10), dp(5), dp(10), dp(5));
+        t.setPadding(dp(8), dp(4), dp(8), dp(4));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -978,7 +1044,8 @@ public class MainActivity extends Activity {
         e.setHint(hint);
         e.setHintTextColor(MUTED);
         e.setTextColor(TEXT);
-        e.setTextSize(16);
+        e.setTextSize(15);
+        e.setMinHeight(dp(44));
         e.setInputType(inputType);
         e.setSingleLine(true);
         GradientDrawable bg = new GradientDrawable();
@@ -986,7 +1053,7 @@ public class MainActivity extends Activity {
         bg.setCornerRadius(dp(BUTTON_RADIUS));
         bg.setStroke(dp(1), GLASS_BORDER);
         e.setBackground(bg);
-        e.setPadding(dp(14), dp(12), dp(14), dp(12));
+        e.setPadding(dp(14), dp(9), dp(14), dp(9));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1018,9 +1085,19 @@ public class MainActivity extends Activity {
     private View buildHomePage() {
         LinearLayout content = column();
 
+        LinearLayout brandRow = new LinearLayout(this);
+        brandRow.setOrientation(LinearLayout.HORIZONTAL);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView brand = text("HEN COMPANION", 12, ACCENT, true);
         brand.setLetterSpacing(0.25f);
-        content.addView(brand);
+        brandRow.addView(brand, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ImageView hcLogo = new ImageView(this);
+        hcLogo.setImageBitmap(HcIcon.bitmap());
+        hcLogo.setContentDescription("HEN Companion");
+        brandRow.addView(hcLogo,
+                new LinearLayout.LayoutParams(dp(36), dp(36)));
+        content.addView(brandRow);
 
         // Tag de status moderna: pílula com ponto pulsante +
         // "Conectado" + IP pequeno; última atualização discreta.
@@ -2892,7 +2969,17 @@ public class MainActivity extends Activity {
 
         LinearLayout catRow = new LinearLayout(this);
         catRow.setOrientation(LinearLayout.HORIZONTAL);
-        catRow.setPadding(0, dp(6), 0, 0);
+        GradientDrawable segBg = new GradientDrawable();
+        segBg.setColor(GLASS);
+        segBg.setCornerRadius(dp(999));
+        segBg.setStroke(dp(1), GLASS_BORDER);
+        catRow.setBackground(segBg);
+        catRow.setPadding(dp(4), dp(4), dp(4), dp(4));
+        LinearLayout.LayoutParams catLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        catLp.topMargin = dp(10);
+        catRow.setLayoutParams(catLp);
         String[] catLabels = {getString(R.string.cat_games),
                 getString(R.string.cat_apps), getString(R.string.cat_all)};
         for (int i = 0; i < catLabels.length; i++) {
@@ -2908,7 +2995,7 @@ public class MainActivity extends Activity {
             categoryButtons.add(b);
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) cp.leftMargin = dp(12);
+            if (i > 0) cp.leftMargin = dp(4);
             catRow.addView(b, cp);
         }
         content.addView(catRow);
@@ -3027,6 +3114,7 @@ public class MainActivity extends Activity {
             LinearLayout cell;
             ImageView cover;
             TextView name;
+            TextView sizeView;
             TextView star;
             TextView versionTag;
             View platinumBadge;
@@ -3040,6 +3128,7 @@ public class MainActivity extends Activity {
                 platinumBadge = frame.getChildAt(3);
                 playBtn = (TextView) frame.getChildAt(4);
                 name = (TextView) cell.getChildAt(1);
+                sizeView = (TextView) cell.getChildAt(2);
             } else {
                 cell = column();
                 cover = new ImageView(MainActivity.this);
@@ -3125,9 +3214,18 @@ public class MainActivity extends Activity {
                 name.setMaxLines(2);
                 name.setPadding(0, dp(5), 0, 0);
                 cell.addView(name);
+                sizeView = text("", 11, MUTED, false);
+                sizeView.setSingleLine(true);
+                sizeView.setPadding(0, dp(1), 0, 0);
+                cell.addView(sizeView);
             }
             final GameTitle game = visibleGames.get(pos);
             name.setText(game.name);
+            // Tamanho ja medido/cacheado; desconhecido = nada.
+            long dispSize = game.displaySizeBytes();
+            sizeView.setText(dispSize > 0 ? gb(dispSize) : "");
+            sizeView.setVisibility(dispSize > 0
+                    ? View.VISIBLE : View.GONE);
             boolean fav = favorites.contains(game.id);
             star.setText(fav ? "★" : "☆");
             star.setTextColor(fav ? YELLOW : Color.WHITE);
@@ -3209,7 +3307,7 @@ public class MainActivity extends Activity {
     private void updateGridHeight() {
         if (gridView == null) return;
         int rows = (visibleGames.size() + 2) / 3;
-        int height = rows * dp(150) + dp(20);
+        int height = rows * dp(168) + dp(20);
         gridView.getLayoutParams().height = Math.max(height, dp(160));
         gridView.requestLayout();
     }
@@ -3236,13 +3334,12 @@ public class MainActivity extends Activity {
             if (active) {
                 GradientDrawable bg = new GradientDrawable();
                 bg.setColor(ACCENT_DARK);
-                bg.setCornerRadius(dp(BUTTON_RADIUS));
+                bg.setCornerRadius(dp(999));
                 b.setBackground(bg);
             } else {
                 GradientDrawable bg = new GradientDrawable();
-                bg.setColor(GLASS);
-                bg.setCornerRadius(dp(BUTTON_RADIUS));
-                bg.setStroke(dp(1), GLASS_BORDER);
+                bg.setColor(Color.TRANSPARENT);
+                bg.setCornerRadius(dp(999));
                 b.setBackground(bg);
             }
         }
@@ -3844,7 +3941,8 @@ public class MainActivity extends Activity {
 
     // Link publico do projeto: preencher quando o repositorio
     // existir. Vazio = compartilhamento sem link (nunca inventar).
-    private static final String PROJECT_GITHUB_URL = "";
+    private static final String PROJECT_GITHUB_URL =
+            "github.com/iPedriNNz/Hen-Companion";
 
     private String shareLibraryText(int gameCount) {
         String text = getString(R.string.share_text, gameCount);
@@ -3947,7 +4045,7 @@ public class MainActivity extends Activity {
         int rowH = coverH + labelH + 16;
         int headerH = 272;
         int sectionH = 64;
-        int footerH = 84;
+        int footerH = 120;
         int maxH = 4200;
         // Quantas linhas cabem no teto de altura.
         int avail = maxH - headerH - footerH;
@@ -4041,7 +4139,12 @@ public class MainActivity extends Activity {
             footer = getString(R.string.share_more, hidden)
                     + "  ·  " + footer;
         }
-        canvas.drawText(footer, margin, h - 48, paint);
+        Bitmap hc = HcIcon.bitmap();
+        canvas.drawBitmap(hc, null, new RectF(margin, h - 104,
+                margin + 64, h - 40), paint);
+        canvas.drawText(footer, margin + 84, h - 78, paint);
+        paint.setTextSize(26f);
+        canvas.drawText(PROJECT_GITHUB_URL, margin + 84, h - 42, paint);
         return bmp;
     }
 
@@ -5333,7 +5436,21 @@ public class MainActivity extends Activity {
                     indexed = index.size();
                     for (final Capture c : netMissing) {
                         if (generation != capturesGeneration) break;
-                        waitThumbsIdle();
+                        // Pausar SEGURANDO a conexao ocupava 1
+                        // das 2 vagas do FTP e o video/download
+                        // do usuario esperava atras: solta antes
+                        // de esperar e reconecta depois.
+                        if (videoStreamActive
+                                || captureTransferActive
+                                || installTransferActive
+                                || speedRunning
+                                || capturesScanning) {
+                            ftp.close();
+                            waitThumbsIdle();
+                            ftp = new FtpClient(
+                                    MainActivity.this, ip, 2121);
+                            ftp.connect();
+                        }
                         if (!connected
                                 || generation != capturesGeneration) {
                             break;
@@ -5583,6 +5700,28 @@ public class MainActivity extends Activity {
     }
 
     private void showCapturesDialog() {
+        // Abertura unica: toque repetido enquanto a galeria
+        // monta (ou ja aberta) nao empilha outra tela. A
+        // montagem pesada roda no frame seguinte, depois que
+        // o botao ja mostrou o estado carregando.
+        if (capturesOpening) return;
+        if (capturesDialog != null && capturesDialog.isShowing()) {
+            applyCapturesToDialog();
+            return;
+        }
+        capturesOpening = true;
+        payloadHandler.post(new Runnable() {
+            @Override public void run() {
+                try {
+                    showCapturesDialogNow();
+                } finally {
+                    capturesOpening = false;
+                }
+            }
+        });
+    }
+
+    private void showCapturesDialogNow() {
         capturesDialogOpen = true;
         if (capturesCache.isEmpty()) loadCapturesCache();
         if (capturesDialog != null && capturesDialog.isShowing()) {
@@ -5733,7 +5872,10 @@ public class MainActivity extends Activity {
                     }
                 });
         filterButtons.get(capturesFilter).performClick();
-        applyCapturesToDialog();
+        // Sem applyCapturesToDialog aqui: o clique do filtro
+        // ja montou chips e grade; aplicar de novo montava
+        // tudo duas vezes na abertura.
+        refreshCapturesStatus();
         // Nada pesado na abertura: miniaturas e (se o cache
         // estiver velho) varredura comecam depois que a tela
         // ja apareceu, em segundo plano com progresso visivel.
@@ -6264,6 +6406,17 @@ public class MainActivity extends Activity {
                 String error = null;
                 File dest = null;
                 FtpClient ftp = new FtpClient(MainActivity.this, ip, 2121);
+                ftp.setPriority(true);
+                ftp.setQueueListener("foto", new FtpClient.QueueListener() {
+                    @Override public void onQueued(int active) {
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                status.setText(getString(
+                                        R.string.ftp_queue_waiting));
+                            }
+                        });
+                    }
+                });
                 try {
                     ftp.connect();
                     File dir = new File(getCacheDir(), "captures");
@@ -6520,6 +6673,22 @@ public class MainActivity extends Activity {
                         });
                     }
                 });
+        server.setQueueListener(new FtpClient.QueueListener() {
+            @Override public void onQueued(int active) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (holder[0] == null
+                                || !holder[0].isShowing()) return;
+                        if (!fullscreen[0]) {
+                            status.setVisibility(View.VISIBLE);
+                        }
+                        status.setTextColor(MUTED);
+                        status.setText(getString(
+                                R.string.ftp_queue_waiting));
+                    }
+                });
+            }
+        });
         serverHolder[0] = server;
         final String url;
         try {
@@ -6885,6 +7054,20 @@ public class MainActivity extends Activity {
                 String error = null;
                 File dest = null;
                 FtpClient ftp = new FtpClient(MainActivity.this, ip, 2121);
+                ftp.setPriority(true);
+                ftp.setQueueListener("download captura",
+                        new FtpClient.QueueListener() {
+                    @Override public void onQueued(int active) {
+                        transfer.indeterminate(getString(
+                                R.string.ftp_queue_waiting));
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                status.setText(getString(
+                                        R.string.ftp_queue_waiting));
+                            }
+                        });
+                    }
+                });
                 try {
                     ftp.connect();
                     File dir = share
@@ -6913,7 +7096,7 @@ public class MainActivity extends Activity {
                                         }
                                     });
                                 }
-                            });
+                            }, capture.size);
                     if (capture.size > 0 && got != capture.size) {
                         part.delete();
                         throw new java.io.IOException(getString(
@@ -8776,7 +8959,7 @@ public class MainActivity extends Activity {
                 : 0;
         LinearLayout totalCard = glassCard();
         TextView total = text(getString(R.string.trophies_total_card,
-                trophyTotalUnlocked, trophyTotalCount), 24, TEXT, true);
+                trophyTotalUnlocked, trophyTotalCount), 20, TEXT, true);
         totalCard.addView(total);
         TextView sub = text(getString(R.string.trophies_percent_games,
                 percent, trophySets.size()), 13, ACCENT, true);
@@ -8785,39 +8968,62 @@ public class MainActivity extends Activity {
         totalCard.addView(progressBar(percent));
         trophySummaryContainer.addView(totalCard);
 
-        for (int row = 0; row < 2; row++) {
-            LinearLayout line = new LinearLayout(this);
-            line.setOrientation(LinearLayout.HORIZONTAL);
-            for (int col = 0; col < 2; col++) {
-                int grade = row * 2 + col + 1;
-                LinearLayout card = glassCard();
-                LinearLayout inner = new LinearLayout(this);
-                inner.setOrientation(LinearLayout.HORIZONTAL);
-                inner.setGravity(Gravity.CENTER_VERTICAL);
-                TrophyIconView icon = new TrophyIconView(this, grade,
-                        trophyGradeUnlocked[grade] == 0);
-                inner.addView(icon, new LinearLayout.LayoutParams(
-                        dp(34), dp(34)));
-                LinearLayout texts = column();
-                texts.setPadding(dp(12), 0, 0, 0);
-                TextView label = text(gradeLabel(grade), 12, MUTED, true);
-                texts.addView(label);
-                TextView count = text(trophyGradeUnlocked[grade] + "/"
-                        + trophyGradeTotal[grade], 19,
-                        gradeColor(grade), true);
-                count.setPadding(0, dp(2), 0, 0);
-                texts.addView(count);
-                inner.addView(texts);
-                card.addView(inner);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                lp.topMargin = dp(12);
-                if (col == 0) lp.rightMargin = dp(6);
-                else lp.leftMargin = dp(6);
-                line.addView(card, lp);
-            }
-            trophySummaryContainer.addView(line);
+        // Contagem geral em linha unica de 4 (Platina/Ouro/
+        // Prata/Bronze): icone em cima, rotulo, contagem embaixo.
+        // Autosize protege rotulo/contagem longa (141/2296) em
+        // tela estreita sem cortar.
+        LinearLayout gradesCard = glassCard();
+        LinearLayout gradesRow = new LinearLayout(this);
+        gradesRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int grade = 1; grade <= 4; grade++) {
+            LinearLayout cell = column();
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cell.setPadding(dp(2), 0, dp(2), 0);
+            TrophyIconView icon = new TrophyIconView(this, grade,
+                    trophyGradeUnlocked[grade] == 0);
+            cell.addView(icon, new LinearLayout.LayoutParams(
+                    dp(26), dp(26)));
+            TextView label = text(gradeLabel(grade), 11, MUTED, true);
+            label.setGravity(Gravity.CENTER);
+            label.setSingleLine(true);
+            label.setMaxLines(1);
+            label.setIncludeFontPadding(false);
+            label.setAutoSizeTextTypeUniformWithConfiguration(
+                    9, 11, 1, TypedValue.COMPLEX_UNIT_SP);
+            LinearLayout.LayoutParams labelLp =
+                    new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT);
+            labelLp.topMargin = dp(4);
+            label.setLayoutParams(labelLp);
+            cell.addView(label);
+            TextView count = text(trophyGradeUnlocked[grade] + "/"
+                    + trophyGradeTotal[grade], 14,
+                    gradeColor(grade), true);
+            count.setGravity(Gravity.CENTER);
+            count.setSingleLine(true);
+            count.setMaxLines(1);
+            count.setIncludeFontPadding(false);
+            count.setAutoSizeTextTypeUniformWithConfiguration(
+                    10, 14, 1, TypedValue.COMPLEX_UNIT_SP);
+            LinearLayout.LayoutParams countLp =
+                    new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT);
+            countLp.topMargin = dp(2);
+            count.setLayoutParams(countLp);
+            cell.addView(count);
+            gradesRow.addView(cell, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
+        gradesCard.addView(gradesRow);
+        LinearLayout.LayoutParams gradesLp =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+        gradesLp.topMargin = dp(12);
+        gradesCard.setLayoutParams(gradesLp);
+        trophySummaryContainer.addView(gradesCard);
     }
 
     /**
@@ -8857,9 +9063,9 @@ public class MainActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             Bitmap recentIcon = trophyItemIcon(r.set, r.item);
             if (recentIcon == null) recentIcon = coverForTrophySet(r.set);
-            row.addView(coverThumbOrInitial(recentIcon, 52, r.set.name));
+            row.addView(coverThumbOrInitial(recentIcon, 44, r.set.name));
             TrophyIconView icon = new TrophyIconView(this, r.item.grade, false);
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(30), dp(30));
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(24), dp(24));
             ip.leftMargin = dp(10);
             row.addView(icon, ip);
             LinearLayout col = column();
@@ -9950,11 +10156,61 @@ public class MainActivity extends Activity {
 
     private TextView payloadStatusView2;
 
-    private Button moreButton(String label, final Runnable action) {
-        Button b = ghostButton(label);
+    private Button moreButton(final String label,
+                              final Runnable action) {
+        final Button b = ghostButton(label);
         b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        final boolean[] opening = {false};
         b.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { action.run(); }
+            @Override public void onClick(View v) {
+                // Toque repetido nao empilha tela: o primeiro
+                // toque trava o botao, mostra carregando e a
+                // abertura roda no frame seguinte (a montagem
+                // pesada nao congela sem feedback). O botao
+                // segue travado um instante apos abrir para
+                // engolir toques ja enfileirados.
+                if (opening[0]) return;
+                opening[0] = true;
+                b.setEnabled(false);
+                // Animacao de carregando: spinner girando +
+                // pontos, em vez de texto seco parado.
+                final String[] frames = {"\u25D0", "\u25D3",
+                        "\u25D1", "\u25D2"};
+                final String baseLabel = getString(
+                        R.string.opening_loading)
+                        .replace("\u2026", "").replace("...", "");
+                final int[] tick = {0};
+                final Runnable[] anim = new Runnable[1];
+                anim[0] = new Runnable() {
+                    @Override public void run() {
+                        if (!opening[0]) return;
+                        String dots = "";
+                        for (int i = 0; i < (tick[0] % 4); i++) {
+                            dots += ".";
+                        }
+                        b.setText(frames[tick[0] % 4] + "  "
+                                + baseLabel + dots);
+                        tick[0]++;
+                        b.postDelayed(anim[0], 140);
+                    }
+                };
+                anim[0].run();
+                b.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            action.run();
+                        } finally {
+                            b.postDelayed(new Runnable() {
+                                @Override public void run() {
+                                    opening[0] = false;
+                                    b.setEnabled(true);
+                                    b.setText(label);
+                                }
+                            }, 700);
+                        }
+                    }
+                }, 60);
+            }
         });
         return b;
     }
@@ -9980,7 +10236,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(
                     getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.18.8";
+            return "0.19.0";
         }
     }
 
@@ -10166,6 +10422,32 @@ public class MainActivity extends Activity {
         logAction("about", "aba Sobre aberta (v"
                 + installedVersionName() + ")");
         LinearLayout box = column();
+        // Mascote (galinha) na aba Sobre; nunca icone launcher.
+        try {
+            android.widget.ImageView mascot =
+                    new android.widget.ImageView(this);
+            // Mascote vem em base64 nos assets (texto no repo,
+            // sem binario solto); decodifica aqui.
+            java.io.InputStream in = getAssets()
+                    .open("mascote_hen.jpg.b64");
+            java.io.ByteArrayOutputStream raw =
+                    new java.io.ByteArrayOutputStream();
+            byte[] chunk = new byte[8192]; int n;
+            while ((n = in.read(chunk)) > 0) raw.write(chunk, 0, n);
+            in.close();
+            byte[] jpg = android.util.Base64.decode(
+                    raw.toString("UTF-8"), android.util.Base64.DEFAULT);
+            mascot.setImageBitmap(android.graphics.BitmapFactory
+                    .decodeByteArray(jpg, 0, jpg.length));
+            mascot.setAdjustViewBounds(true);
+            mascot.setScaleType(
+                    android.widget.ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams mlp =
+                    new LinearLayout.LayoutParams(dp(150), dp(168));
+            mlp.gravity = Gravity.CENTER_HORIZONTAL;
+            mascot.setLayoutParams(mlp);
+            box.addView(mascot);
+        } catch (Exception ignored) { }
         box.addView(text(getString(R.string.about_version,
                 installedVersionName()), 18, TEXT, true));
         TextView sig = text(getString(
@@ -11435,7 +11717,14 @@ HcIcon.bitmap());
                 builder.setStyle(new android.app.Notification
                         .BigPictureStyle()
                         .bigPicture(cover)
+                        .setBigContentTitle(title)
                         .setSummaryText(body));
+            } else {
+                // Expandida mostra titulo/corpo completos
+                builder.setStyle(new android.app.Notification
+                        .BigTextStyle()
+                        .setBigContentTitle(title)
+                        .bigText(body));
             }
             nm.notify(id, builder.build());
         } catch (Exception ignored) {}
@@ -11725,6 +12014,9 @@ HcIcon.bitmap());
             INSTALL_NOTES = new java.util.concurrent
                     .ConcurrentHashMap<>();
     private static volatile Runnable installUiListener;
+    private static final java.util.Set<String> STABILIZED_ONCE =
+            java.util.Collections.newSetFromMap(
+                    new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
 
     // Reconciliacao RPI x vigia: UMA instalacao = UMA
     // notificacao/card. O envio via RPI registra a instalacao
@@ -12838,7 +13130,18 @@ HcIcon.bitmap());
                                         labelById);
                                 continue;
                             }
-                            if (stabilized) {
+                            if (stabilized
+                                    && !STABILIZED_ONCE.add(id)) {
+                                // Ja estabilizou: nao loga nem
+                                // refresca de novo; so limpa.
+                                notes.remove(id);
+                                INSTALL_NOTES.remove(id);
+                                keysById.remove(id);
+                                labelById.remove(id);
+                                it.remove();
+                                saveWatcherTracked(tracked,
+                                        labelById);
+                            } else if (stabilized) {
                                 if (note != null
                                         && KnownTitles
                                                 .recentlyNotified(
@@ -13082,8 +13385,9 @@ HcIcon.bitmap());
                             notifyUser("notify_launch",
                                     getString(R.string.launch_success,
                                             game.name),
-                                    getString(R.string
-                                                    .launch_success_body),
+                                    getString(game.isApp
+                                                    ? R.string.launch_success_body_app
+                                                    : R.string.launch_success_body),
                                     4301, game.cover != null
                                             ? game.cover
                                             : resolveTitleCover(
@@ -14443,6 +14747,18 @@ HcIcon.bitmap());
                         : getString(R.string.diag_unknown_payload),
                 MUTED));
         addDiagDivider();
+        diagRows.addView(diagRow(getString(R.string.diag_usb_storage),
+                diagUsb.isEmpty()
+                        ? getString(R.string.diag_not_checked)
+                        : diagUsb.equals("none")
+                                ? getString(
+                                        R.string.diag_usb_not_detected)
+                                : getString(
+                                        R.string.diag_usb_detected_no_size,
+                                        diagUsb),
+                diagUsb.isEmpty() || diagUsb.equals("none")
+                        ? MUTED : GREEN));
+        addDiagDivider();
         diagRows.addView(diagRow(getString(R.string.diag_model),
                 payloadActive && !payloadModel.isEmpty()
                         ? payloadModel
@@ -14501,6 +14817,31 @@ HcIcon.bitmap());
         return getString(R.string.diag_uptime_m, Math.max(1, min));
     }
 
+    /** HD externo via FTP: presenca apenas. LIST em
+     *  /mnt/usb0, /mnt/usb1 e /mnt/ext0 (armazenamento
+     *  estendido) que responde = detectado. Espaco livre/total
+     *  NAO vem por FTP de forma confiavel: exige statvfs no
+     *  payload (payload novo = consentimento novo), entao aqui
+     *  nunca se inventa numero. Retorna "none" ou os caminhos. */
+    private String probeUsbStorage(FtpClient ftp) {
+        StringBuilder found = new StringBuilder();
+        for (String path : new String[]{"/mnt/usb0", "/mnt/usb1",
+                "/mnt/ext0"}) {
+            try {
+                ftp.listEntries(path);
+                if (found.length() > 0) found.append(", ");
+                found.append(path);
+            } catch (Exception ignored) {
+                // 550/sem acesso: nao detectado neste caminho.
+            }
+        }
+        String result = found.length() == 0
+                ? "none" : found.toString();
+        logAction("system", "HD externo USB via FTP: " + result
+                + " (espaco sem leitura)");
+        return result;
+    }
+
     private void refreshSystemPage() {
         if (diagRows == null) return;
         final String ip = ip();
@@ -14521,10 +14862,12 @@ HcIcon.bitmap());
                 String ftpErr = "";
                 String banner = "";
                 FtpClient ftp = new FtpClient(MainActivity.this, ip, 2121);
+                String usb = "";
                 try {
                     ftp.connect();
                     ftpMs = ftp.getConnectMs();
                     banner = ftp.getBanner().replace('\n', ' ').trim();
+                    usb = probeUsbStorage(ftp);
                     sb.append(getString(R.string.sys_ftp_ok, ftpMs))
                             .append("\n");
                     sb.append(getString(R.string.sys_banner, banner))
@@ -14551,6 +14894,7 @@ HcIcon.bitmap());
                 final String fErr = ftpErr;
                 final String fBanner = banner;
                 final String fRpi = rpi;
+                final String fUsb = usb;
                 final String msg = sb.toString();
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
@@ -14573,6 +14917,7 @@ HcIcon.bitmap());
                             refreshHenUi();
                         }
                         diagRpi = fRpi;
+                        if (!fUsb.isEmpty()) diagUsb = fUsb;
                         prefs.edit().putString("system_snapshot",
                                 msg).apply();
                         if (systemStatusView != null) {
@@ -16510,7 +16855,7 @@ HcIcon.bitmap());
         StringBuilder sb = new StringBuilder();
         sb.append("## ").append(getString(R.string.diag_share_title))
                 .append("\n\n");
-        sb.append("- App: HEN Companion v0.18.8 (versionCode 38)\n");
+        sb.append("- App: HEN Companion v0.19.0 (versionCode 39)\n");
         sb.append("- ").append(getString(R.string.report_phone))
                 .append(": ").append(android.os.Build.MANUFACTURER)
                 .append(" ").append(android.os.Build.MODEL)
@@ -18269,10 +18614,17 @@ HcIcon.bitmap());
         long sessionElapsed = SessionTracker.observe(this,
                 titleId, resolvedName);
         if (titleId.isEmpty()) {
+            // Titulo fechou (jogo/app -> nada, ex. fechar RPI):
+            // transicao normal, nunca crash; loga uma vez.
+            if (!monitoredTitleId.isEmpty()) {
+                logAction("payload", "titulo em primeiro plano "
+                        + "fechou: " + monitoredTitleId);
+            }
             monitoredTitleId = "";
             monitoredTitleName = "";
             monitoredSinceMs = 0;
-            new PlaytimeNotifier(this).clear();
+            try { new PlaytimeNotifier(this).clear(); }
+            catch (Exception ignored) {}
         } else {
             monitoredTitleId = titleId;
             monitoredTitleName = resolvedName;

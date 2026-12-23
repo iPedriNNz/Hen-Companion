@@ -117,6 +117,22 @@ public class TransferNotifier {
         return b;
     }
 
+    /** Expandida mostra titulo/corpo completos, sem "...".
+     *  Com capa, BigPicture; sem capa, BigText. */
+    private void expanded(Notification.Builder b, String body,
+                          Bitmap cover) {
+        if (cover != null) {
+            b.setStyle(new Notification.BigPictureStyle()
+                    .bigPicture(cover)
+                    .setBigContentTitle(title)
+                    .setSummaryText(body));
+        } else {
+            b.setStyle(new Notification.BigTextStyle()
+                    .setBigContentTitle(title)
+                    .bigText(body));
+        }
+    }
+
     private void post(Notification.Builder b) {
         if (!enabled()) return;
         try {
@@ -139,6 +155,7 @@ public class TransferNotifier {
                 .setProgress(0, 0, true)
                 .setOngoing(true)
                 .setAutoCancel(false);
+        expanded(b, body, null);
         post(b);
     }
 
@@ -182,6 +199,7 @@ public class TransferNotifier {
         } else {
             b.setProgress(0, 0, true);
         }
+        expanded(b, body.toString(), null);
         post(b);
     }
 
@@ -204,6 +222,7 @@ public class TransferNotifier {
                 .setProgress(0, 0, true)
                 .setOngoing(true)
                 .setAutoCancel(false);
+        expanded(b, body, null);
         post(b);
     }
 
@@ -219,11 +238,8 @@ public class TransferNotifier {
                 .setProgress(0, 0, false)
                 .setOngoing(false)
                 .setAutoCancel(true);
-        if (cover != null) {
-            b.setLargeIcon(cover);
-            b.setStyle(new Notification.BigPictureStyle()
-                    .bigPicture(cover).setSummaryText(body));
-        }
+        if (cover != null) b.setLargeIcon(cover);
+        expanded(b, body, cover);
         post(b);
     }
 
@@ -237,6 +253,7 @@ public class TransferNotifier {
                 .setProgress(0, 0, false)
                 .setOngoing(false)
                 .setAutoCancel(true);
+        expanded(b, body, null);
         post(b);
     }
 

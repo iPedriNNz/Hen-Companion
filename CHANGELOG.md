@@ -1,5 +1,27 @@
 # Changelog / Relatório de atualização
 
+## v0.19.0 — 2026-12-22
+
+PT: repaginada visual (barra flutuante transparente com
+círculo elevado, botões menores, troféus em fileira,
+tamanho em GB na biblioteca, logo HC discreta na Home),
+card de compartilhamento com logo/link, mascote na aba
+Sobre, capturador de crash, notificação expandindo com
+texto completo, vídeo/download com prioridade no FTP e
+aviso de fila, galeria com animação de carregando sem
+empilhar tela e HD externo USB detectado no Sistema.
+Payload 0.5.4 sem mudança, instala por cima da v0.18.8.
+
+EN: visual refresh (transparent floating bar with raised
+circle, smaller buttons, trophies in a row, GB sizes in
+the library, discreet HC logo on Home), share card with
+logo/link, mascot on the About screen, crash catcher,
+notifications expanding with full text, video/download
+with FTP priority and queue notice, gallery with loading
+animation and no stacked screens, and external USB drive
+detected on the System screen. Payload 0.5.4 unchanged,
+installs over v0.18.8.
+
 ## v0.18.8 — 2026-12-21
 
 PT: progresso do RPI de verdade, uma notificação por

@@ -252,6 +252,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="notify_playing_text">%1$s · %2$s</string>
     <string name="theme_hint2">PS5 blue: gradient, glass and rounded corners. PS4 minimalist: flat black, square corners and classic blue.</string>
     <string name="captures">Captures</string>
+    <string name="opening_loading">Loading…</string>
     <string name="go_captures">📸  Screenshots and recordings</string>
     <string name="captures_scanning">Looking for captures on the PS4 via FTP…</string>
     <string name="captures_none">No captures found. Paths tried:\n%1$s</string>
@@ -586,6 +587,7 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="launch_opening">Opening %1$s on the PS4…</string>
     <string name="launch_success">%1$s opened on the PS4</string>
     <string name="launch_success_body">Confirmed by the console: it is the foreground game now.</string>
+    <string name="launch_success_body_app">Confirmed by the console: it is the foreground app now.</string>
     <string name="launch_failed">Could not open %1$s: %2$s</string>
     <string name="launch_failed_title">Could not open %1$s</string>
     <string name="launch_timeout">the console accepted the request, but the game did not become foreground within 90 s (check the PS4)</string>
@@ -758,4 +760,8 @@ The diagnostics below show the paths tried — send a screenshot of it if it kee
     <string name="update_changelog_title">What\'s new in this version</string>
     <string name="update_changelog_loading">Loading what\'s new…</string>
     <string name="update_changelog_unavailable">Could not load the list of changes right now. The full list is in the CHANGELOG on the official GitHub; the update is still available as usual.</string>
+    <string name="ftp_queue_waiting">Queued: another transfer is using the PS4 connection. It starts on its own when it frees up…</string>
+    <string name="diag_usb_storage">USB external drive</string>
+    <string name="diag_usb_detected_no_size">%1$s detected · space not readable (needs payload)</string>
+    <string name="diag_usb_not_detected">Not detected</string>
 </resources>

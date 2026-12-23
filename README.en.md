@@ -376,7 +376,7 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 | 14.04 | GoldHEN | 🟢 **Community tested** (PSXP channel, presentation video on 2026-12-22: [Controle seu PS4 Desbloqueado pelo Celular!](https://youtu.be/VzMbqaU_VSs), in Portuguese) |
 | 13.52 | GoldHEN v2.4b18.12 (FTP v2.2) | 🟢 **Tested** on a real console (app v0.18.0 + payload up to 0.5.4; launching and switching games from the phone validated) |
 | 13.02 | GoldHEN v2.4b18.2 | 🟢 **Community-tested** (PS4 Slim; all features working, user report on 2026-12-19) |
-| 12.50 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the app closing when selecting a `.pkg` to transfer (PS4 Slim; see known bugs below); fix attempted in v0.18.1, **awaiting retest** by the reporter |
+| 12.50 | GoldHEN | 🟢 **Community tested** — PS4 Slim; the bug closing when selecting a `.pkg` was **fixed and confirmed on retest** by the reporter (2026-12-23) |
 | 9.00 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the captures screen staying on loading (see known bugs below); fix attempted in v0.18.1, **awaiting retest** on 9.00 |
 | 13.52 | nexHEN | 🟡 Likely (same FTP 2121/BinLoader 9090/RPI 12801/12800 ports), **not tested** |
 | Others | GoldHEN/nexHEN/others | 🔴 Experimental; unknown banners go into the shareable diagnostic |
@@ -384,13 +384,13 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 
 **🟢 Tested:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · home Wi-Fi. **By the community:** firmware 14.04 (PSXP, on video) · PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (all features working).
 
-**🟡/🔴 Pending community tests:** other firmwares (including v0.18.1 retest on 9.00 and 12.50) · nexHEN · PS4 Pro · other phones and Android versions · other GoldHEN versions.
+**🟡/🔴 Pending community tests:** other firmwares (including v0.18.1 retest on 9.00) · nexHEN · PS4 Pro · other phones and Android versions · other GoldHEN versions.
 
 **🐛 Known bugs (fix attempted in v0.18.1, awaiting retest):**
 
 - **Firmware 9.00 — captures screen stuck on loading:** 1 user report (2026-12-19) that the gallery stays loading when connected, with no technical report. v0.18.1 closes the infinite-loading paths (time caps, partial list, visible error with retry), but this is **not yet confirmed** on 9.00 — **awaiting retest**. If you are on 9.00, try v0.18.1 and tell us in an [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) with the app's technical report.
 
-- **Firmware 12.50 — app closes when selecting a `.pkg`:** 1 user report (2026-12-20, PS4 Slim, GoldHEN v2.4b19, Poco F5/Android 15 — [issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1), with a full technical report) that the app closed when selecting a `.pkg` for transfer. v0.18.1 hardens the crash paths when picking/sending the file (visible error + log instead of closing), but this is **not yet confirmed** on the reporter's device — **awaiting retest**. If it happens to you, tell us in an [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) with the app's technical report.
+- ~~**Firmware 12.50 — app closes when selecting a `.pkg`**~~ ✅ **Fixed and confirmed:** the reporter (PS4 Slim, GoldHEN v2.4b19 — [issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1)) retested on 2026-12-23 and confirmed it is fixed, copying the `.pkg` without activating RPI on the PS4.
 
 Tested on any of these? Tell us in a [compatibility issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose) — that is how an item moves from pending to tested, no guessing.
 
@@ -401,7 +401,7 @@ Reports from users on real consoles, credited to whoever tested:
 - ✅ **PSXP** — firmware **14.04**: tested and presented the app on video ([Controle seu PS4 Desbloqueado pelo Celular!](https://youtu.be/VzMbqaU_VSs), 2026-12-22).
 - ✅ **u/Outside_Salt_9372** — PS4 Slim, firmware **13.02**, GoldHEN v2.4b18.2: everything working perfectly; the v0.18.5 install notifications were also confirmed by him.
 - ✅ **u/Top_Ability_8252** — firmware **13.52**: working perfectly.
-- ⚠️ **u/NirmalAndy23** — PS4 Slim, firmware **12.50**, GoldHEN v2.4b19: the app connects and reads the console, but closed when selecting a `.pkg` to transfer; fix attempted in v0.18.1, **awaiting retest** ([issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1)).
+- ✅ **u/NirmalAndy23** — PS4 Slim, firmware **12.50**, GoldHEN v2.4b19: retested on 2026-12-23 and confirmed the bug closing when selecting a `.pkg` is fixed ([issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1)).
 - ⚠️ **u/euphorinc** — firmware **9.00**: captures screen staying on loading; fix attempted in v0.18.1, **awaiting retest**.
 
 ## Compatibility and pending items (not tested / experimental)

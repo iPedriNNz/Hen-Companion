@@ -1,4 +1,4 @@
-English | [Português](README.md)
+English | [Português](README.md) | [Español](README.es.md)
 
 # HEN Companion
 

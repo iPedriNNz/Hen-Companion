@@ -84,6 +84,19 @@ public class FtpClient implements Closeable {
     private boolean priority = false;
     private boolean priorityCounted = false;
     private QueueListener queueListener;
+    private static final java.util.List<String> WAITING =
+            java.util.Collections.synchronizedList(
+                    new java.util.ArrayList<String>());
+
+    public static java.util.List<String> waitingLabels() {
+        synchronized (WAITING) {
+            return new java.util.ArrayList<>(WAITING);
+        }
+    }
+
+    public static int activeConnections() {
+        return 2 - GATE.availablePermits();
+    }
     private String queueLabel = "ftp";
 
     /** Rotulo p/ log + listener de fila; chamar antes de connect(). */
@@ -146,6 +159,7 @@ public class FtpClient implements Closeable {
                 || (!priority && PRIORITY_WAITING.get()
                         + PRIORITY_ACTIVE.get() > 0);
         if (willWait) {
+            WAITING.add(queueLabel);
             int active = 2 - GATE.availablePermits();
             ActionLog.record(context, "ftp",
                     "fila: " + queueLabel
@@ -179,6 +193,7 @@ public class FtpClient implements Closeable {
                 throw new IOException("ftp_gate_timeout");
             }
             gateHeld = true;
+            WAITING.remove(queueLabel);
             if (willWait) {
                 ActionLog.record(context, "ftp",
                         "fila: " + queueLabel + " liberado apos "
@@ -191,6 +206,7 @@ public class FtpClient implements Closeable {
                 PRIORITY_ACTIVE.incrementAndGet();
             }
         } catch (InterruptedException e) {
+            WAITING.remove(queueLabel);
             Thread.currentThread().interrupt();
             throw new IOException("ftp_gate_interrupted");
         } catch (IOException e) {

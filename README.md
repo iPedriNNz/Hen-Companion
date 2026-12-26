@@ -9,7 +9,7 @@
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue?style=for-the-badge)
-![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es-9B59B6?style=for-the-badge)
+![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es%20%7C%20pl-9B59B6?style=for-the-badge)
 ![Visitas](https://komarev.com/ghpvc/?username=iPedriNNz-Hen-Companion&label=Visitas&color=FF6B35&style=for-the-badge)
 
 Aplicativo Android open source para gerenciar o **seu próprio
@@ -26,9 +26,11 @@ opcional**, de código aberto, que vive só na memória do console
 > não distribui, hospeda nem linka jogos ou qualquer conteúdo
 > protegido, e não embute binários de terceiros.
 
-**Estado descrito neste README: v0.19.0** (versionCode 39, payload
+**Estado descrito neste README: v0.19.1** (versionCode 45, payload
 0.5.4, sem mudança no payload). Abrir e trocar de jogo pelo celular
 
+> **v0.19.1:** polonês novo e idioma pelo celular com fallback para inglês (língua sem suporte não cai mais no português; quem atualizar e estiver preso em outro idioma troca sozinho para o idioma detectado), troféu novo aparece e notifica (banco + arquivo companheiro `-wal`, vigia de 1 min), vigia de instalação corrigido após excluir jogo, capturas com seleção múltipla, mods/cheats sem itens do sistema por padrão, gráfico de temperatura da sessão, notificação de temperatura que sai sozinha ao esfriar, aviso único recomendando segundo plano + bateria irrestrita (botão para cada coisa e opção de negar), Home limpa (tocar foto/nome edita), fila FTP visível, aviso em pasta sensível do FTP, confirmação ao reenviar/desativar payload, indicador de rolagem e campo sem valor real some da tela. Payload 0.5.4 sem mudança, instala por cima da v0.19.0.
+>
 > **v0.18.8:** progresso da instalação via RPI corrigido — o RPI responde os números em **hexadecimal** e o app lia zero para sempre: a barrinha carregava sem fim e a conclusão saía ambígua. Agora o progresso é real (com log), **uma instalação gera uma notificação e um card na Home** (RPI e vigia reconciliados, sem duplicar nem "confira na TV" — é PS4), a biblioteca atualiza em segundos ao concluir e a notificação de segundo plano não fica presa em "Aguardando conexão" nem com capa fantasma. Ícone HC em pegada **Vice Neon**: H ciano, C laranja um pouco menor. Payload 0.5.4 sem mudança.
 >
 > **v0.18.7:** instalação direta via RPI nas **duas portas** — **12801** (forks novos do Remote Package Installer) e **12800** (RPI clássico do flatz): o app sonda as duas, usa a que responder para instalar e acompanhar o progresso, e registra a porta no log, em Sistema e no relatório técnico; fallback para FTP só quando nenhuma responde. O RPI também passa a contar como **app** (não jogo) na biblioteca e nas notificações, e o toque na notificação **"jogando agora"** (e no alerta de superaquecimento em segundo plano) agora abre o app. Payload 0.5.4 sem mudança.
@@ -243,9 +245,9 @@ internet.
   GoldHEN quando ela não é detectável — opcional, mas muito
   necessário para diagnosticar.
 - **Temas e idiomas** — temas PS5 azul elétrico, PS4 minimalista
-  e Vice Neon; português, inglês e espanhol seguindo o idioma do
-  celular, com troca manual e efeito imediato (trocar idioma/tema
-  não desconecta).
+  e Vice Neon; português, inglês, espanhol e polonês seguindo o idioma do
+  celular (língua sem suporte cai no inglês), com troca manual e
+  efeito imediato (trocar idioma/tema não desconecta).
 
 ## Com e sem o payload (ele é opcional)
 
@@ -581,9 +583,11 @@ vazio/carregando/erro.
 
 ### Idiomas pelo celular, com troca manual
 
-Português, inglês e espanhol com paridade de strings. Na primeira
-abertura o app usa o idioma do celular se suportado; a troca
-manual fica em Configurações, com efeito imediato e sem
+Português, inglês, espanhol e polonês com paridade de strings.
+Na primeira abertura o app usa o idioma do celular se suportado;
+língua sem suporte cai no inglês. Quem atualizar estando em
+outro idioma troca sozinho para o idioma detectado do celular.
+A troca manual fica em Configurações, com efeito imediato e sem
 desconectar do console.
 
 ### Package name mantido para atualizar por cima

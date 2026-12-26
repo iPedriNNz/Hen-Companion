@@ -50,8 +50,12 @@ public class TrophyReader {
             throws IOException {
         SQLiteDatabase db = null;
         try {
+            // Copia LOCAL (nunca volta pro console): abrir
+            // gravavel pra o SQLite aplicar o -wal baixado junto
+            // e fazer checkpoint. Somente-leitura ignorava o wal
+            // e trofeu recem-ganho nao aparecia.
             db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null,
-                    SQLiteDatabase.OPEN_READONLY);
+                    SQLiteDatabase.OPEN_READWRITE);
             List<String> tables = listTables(db);
             diagnostics.append("tabelas: ").append(join(tables))
                     .append('\n');

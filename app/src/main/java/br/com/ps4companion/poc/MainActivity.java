@@ -313,6 +313,20 @@ public class MainActivity extends Activity {
     private int trophyTotalUnlocked = 0;
     private int trophyTotalCount = 0;
     private boolean trophiesLoading = false;
+    private volatile boolean forceTrophyReread = false;
+    private final java.util.Set<String> selectedCaptures =
+            new java.util.HashSet<>();
+    private Button capturesDeleteBtn;
+    private boolean modsShowAll = false;
+    private Button modsFilterBtn;
+    private TextView ftpQueueView;
+    private final java.util.List<Integer> tempHistory =
+            new java.util.ArrayList<>();
+    private long tempHistoryLastMs = 0;
+    private View tempGraphView;
+    private final java.util.ArrayDeque<Runnable> speedQueue =
+            new java.util.ArrayDeque<>();
+    private String speedRunningKind = "";
     private boolean trophiesLoadedOnce = false;
     private final android.os.Handler trophySearchHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
@@ -329,8 +343,10 @@ public class MainActivity extends Activity {
     private String diagFtpError = "";
     private String diagBanner = "";
     private String diagRpi = "";
-    /** ""=nao verificado, "none"=nenhum, senao "/mnt/usb0,..." */
+    /** ""=nao verificado, "none"=nenhum, senao caminhos com
+     *  conteudo real (so diagnostico/log, nunca na tela). */
     private String diagUsb = "";
+    private volatile String lastLoggedUsb = null;
     private String payloadFirmware = "";
     private HenDetector.HenInfo henInfo = new HenDetector.HenInfo();
     private TextView henBadgeView;
@@ -350,6 +366,8 @@ public class MainActivity extends Activity {
     private long payloadTotalBytes = -1;
     private long payloadUptimeSeconds = -1;
     private String payloadModel = "";
+    private boolean payloadModelUptimeLogged = false;
+    private boolean payloadForceResend = false;
     private volatile boolean capturesScanning = false;
     private volatile boolean capturesDialogOpen = false;
     private volatile boolean capturesOpening = false;
@@ -426,16 +444,32 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Idioma: escolha manual salva ("pt"/"en"/"es") ou, sem escolha,
-     * o idioma do celular se suportado; senão português (padrão).
+     * Idioma: escolha manual salva ("pt"/"en"/"es"/"pl") ou, sem
+     * escolha, o idioma do celular se suportado (pt/es/pl/en);
+     * qualquer outro idioma cai no inglês (fallback).
      * Para adicionar um idioma: crie res/values-<código>/strings.xml
      * e inclua o código em SUPPORTED_LANGUAGES.
      */
-    private static final String[] SUPPORTED_LANGUAGES = {"pt", "en", "es"};
+    private static final String[] SUPPORTED_LANGUAGES = {"pt", "en", "es", "pl"};
 
     @Override
     protected void attachBaseContext(Context base) {
         SharedPreferences p = base.getSharedPreferences(PREFS, MODE_PRIVATE);
+        // Atualizacao para a v0.19.1 (versionCode 45): quem estava
+        // preso em outro idioma (ex.: celular em polones caindo no
+        // portugues padrao) troca sozinho para o idioma detectado
+        // do celular. So nesta atualizacao e so se ja havia versao
+        // anterior instalada; instalacao nova ja nasce no detectado.
+        // Depois, a troca manual em Configuracoes vale normalmente.
+        int lastVersionCode = p.getInt("last_version_code", 0);
+        if (lastVersionCode > 0 && lastVersionCode < 45
+                && !p.getBoolean("lang_auto_switch_45", false)) {
+            p.edit().putString("language", "auto")
+                    .putBoolean("lang_auto_switch_45", true)
+                    .putInt("last_version_code", 45).apply();
+        } else if (lastVersionCode < 45) {
+            p.edit().putInt("last_version_code", 45).apply();
+        }
         String chosen = p.getString("language", "auto");
         String lang = null;
         if (chosen != null && !"auto".equals(chosen)) {
@@ -446,7 +480,7 @@ public class MainActivity extends Activity {
         if (lang == null) {
             String system = base.getResources().getConfiguration()
                     .getLocales().get(0).getLanguage();
-            lang = "pt";
+            lang = "en";
             for (String sup : SUPPORTED_LANGUAGES) {
                 if (sup.equals(system)) lang = sup;
             }
@@ -563,6 +597,21 @@ public class MainActivity extends Activity {
                 ensureUpdateGate(null);
             }
         }, 1200);
+        // Aviso unico (v0.19.1): recomenda segundo plano + bateria
+        // irrestrita, com botao para cada coisa e opcao de negar.
+        // Espera o gate de atualizacao resolver para nao empilhar
+        // dialogo sobre dialogo.
+        if (savedInstanceState == null) {
+            pageHost.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (!updateGateResolved) {
+                        pageHost.postDelayed(this, 1500);
+                        return;
+                    }
+                    showBackgroundRecommendationOnce();
+                }
+            }, 3500);
+        }
         verifyPayloadNow();
         loadCachedLibrary();
         // Base de titulos conhecidos (aviso de novo na
@@ -804,6 +853,10 @@ public class MainActivity extends Activity {
 
     private ScrollView scrollPage(LinearLayout content) {
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
         content.setPadding(dp(20), dp(28), dp(20), dp(28));
         scroll.addView(content);
         return scroll;
@@ -1160,6 +1213,11 @@ public class MainActivity extends Activity {
         bgStatusView.setVisibility(bgStatusText.isEmpty()
                 ? View.GONE : View.VISIBLE);
         content.addView(bgStatusView);
+        ftpQueueView = text("", 12, MUTED, false);
+        ftpQueueView.setPadding(dp(2), dp(6), 0, 0);
+        ftpQueueView.setVisibility(View.GONE);
+        content.addView(ftpQueueView);
+        refreshFtpQueueView();
         updateConnectionUi();
         updateTemperatureUi(payloadTempC, payloadSocTempC,
                 payloadActive);
@@ -1182,11 +1240,21 @@ public class MainActivity extends Activity {
         // Sem clipToOutline: a foto ja chega recortada em circulo
         // (circularAvatar). O clip+outline escondia a foto em
         // alguns aparelhos mesmo com cache certo (440x440).
+        avatarView.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                showEditProfileDialog();
+            }
+        });
         row.addView(avatarView, new LinearLayout.LayoutParams(dp(64), dp(64)));
 
         LinearLayout nameCol = column();
         nameCol.setPadding(dp(14), 0, 0, 0);
         profileNameView = text(getString(R.string.player), 22, TEXT, true);
+        profileNameView.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                showEditProfileDialog();
+            }
+        });
         profileSourceView = text(getString(R.string.profile_not_loaded), 12, MUTED, false);
         nameCol.addView(profileNameView);
         nameCol.addView(profileSourceView);
@@ -1194,19 +1262,6 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         profileCard.addView(row);
 
-        Button editProfile = ghostButton(getString(R.string.edit_profile_manual));
-        editProfile.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { showEditProfileDialog(); }
-        });
-        profileCard.addView(editProfile);
-        Button refreshProfile = ghostButton(
-                getString(R.string.refresh_profile));
-        refreshProfile.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                refreshProfileOnly();
-            }
-        });
-        profileCard.addView(refreshProfile);
         profileDiagView = text("", 11, MUTED, false);
         profileDiagView.setVisibility(View.GONE);
         // UM botao central com TODOS os relatorios (perfil,
@@ -1214,6 +1269,8 @@ public class MainActivity extends Activity {
         // erros): nada de parede de texto espalhada nas telas.
         Button techReport = ghostButton(
                 getString(R.string.tech_report));
+        techReport.setTextSize(12);
+        techReport.setAlpha(0.75f);
         techReport.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 showTechnicalReport();
@@ -1324,11 +1381,29 @@ public class MainActivity extends Activity {
         payloadResendBtnHome.setOnClickListener(
                 new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        resendPayload();
+                        confirmResendPayload();
                     }
                 });
         content.addView(payloadResendBtnHome);
         return scrollPage(content);
+    }
+
+    private void refreshFtpQueueView() {
+        if (ftpQueueView == null) return;
+        java.util.List<String> waiting =
+                FtpClient.waitingLabels();
+        int active = FtpClient.activeConnections();
+        if (waiting.isEmpty()) {
+            ftpQueueView.setVisibility(View.GONE);
+            return;
+        }
+        ftpQueueView.setVisibility(View.VISIBLE);
+        ftpQueueView.setText(getString(R.string.ftp_queue_visible,
+                active, waiting.size(),
+                join(waiting, ", ")));
+        ftpQueueView.postDelayed(new Runnable() {
+            @Override public void run() { refreshFtpQueueView(); }
+        }, 2000);
     }
 
     private void updateConnectionUi() {
@@ -1631,7 +1706,7 @@ public class MainActivity extends Activity {
             profileSourceView.setText(
                     getString(R.string.profile_refreshing));
         }
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String info = "";
                 FtpClient ftp = new FtpClient(MainActivity.this, ip, 2121);
@@ -1810,6 +1885,7 @@ public class MainActivity extends Activity {
                         runOnUiThread(new Runnable() {
                             @Override public void run() {
                                 if (connected && !trophiesLoading) {
+                                    forceTrophyReread = true;
                                     loadTrophies();
                                 }
                             }
@@ -1887,6 +1963,12 @@ public class MainActivity extends Activity {
     /** Submissao blindada: executor encerrado (onDestroy/
      *  recreate) ou tarefa que explode nunca vira crash na
      *  thread que chamou; erro vai pro log. */
+    private boolean safeExecute(
+            java.util.concurrent.ExecutorService exec,
+            final Runnable task) {
+        return safeExecute(exec, task, "executor");
+    }
+
     private boolean safeExecute(
             java.util.concurrent.ExecutorService exec,
             final Runnable task, final String area) {
@@ -3202,8 +3284,10 @@ public class MainActivity extends Activity {
                 playBtn.setBackground(playBg);
                 playBtn.setContentDescription(
                         getString(R.string.open_on_ps4));
+                playBtn.setElevation(dp(4));
+                playBtn.setPadding(0, 0, 0, dp(1));
                 FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(
-                        dp(34), dp(34));
+                        dp(40), dp(40));
                 pp.gravity = Gravity.BOTTOM | Gravity.END;
                 pp.rightMargin = dp(6);
                 pp.bottomMargin = dp(6);
@@ -3265,7 +3349,7 @@ public class MainActivity extends Activity {
             btnBg.setStroke(dp(1), Color.argb(200, 255, 255, 255));
             playBtn.setBackground(btnBg);
             playBtn.setText(isSwitch ? "\u21C4" : "\u25B6");
-            playBtn.setTextSize(isSwitch ? 16 : 13);
+            playBtn.setTextSize(15);
             playBtn.setContentDescription(getString(isSwitch
                     ? R.string.switch_on_ps4
                     : R.string.open_on_ps4));
@@ -3571,6 +3655,8 @@ public class MainActivity extends Activity {
 
         boolean fav = favorites.contains(game.id);
         ScrollView detailScroll = new ScrollView(this);
+        detailScroll.setVerticalScrollBarEnabled(true);
+        detailScroll.setScrollbarFadingEnabled(false);
         detailScroll.addView(box);
         holder[0] = themedDialog(game.name, detailScroll,
                 new String[]{getString(fav ? R.string.unfavorite
@@ -3958,7 +4044,7 @@ public class MainActivity extends Activity {
         final String profile = profileNameView != null
                 ? profileNameView.getText().toString() : getString(R.string.player);
         toast(getString(R.string.share_generating));
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 try {
                     Bitmap image = renderLibraryImage(games, profile, mode);
@@ -4938,7 +5024,7 @@ public class MainActivity extends Activity {
             // da fila; rodar direto mantem a sequencia.
             scanTask.run();
         } else {
-            executor.execute(scanTask);
+            safeExecute(executor, scanTask);
         }
     }
 
@@ -5395,7 +5481,7 @@ public class MainActivity extends Activity {
         final int total = capturesCache.size();
         final String ip = ip();
         refreshCapturesStatus();
-        thumbsExecutor.execute(new Runnable() {
+        safeExecute(thumbsExecutor, new Runnable() {
             @Override public void run() {
                 long thumbStart = System.currentTimeMillis();
                 int done = 0;
@@ -5644,7 +5730,7 @@ public class MainActivity extends Activity {
     private void buildCaptureNameMapAsync() {
         if (captureNameMapBuilding) return;
         captureNameMapBuilding = true;
-        thumbsExecutor.execute(new Runnable() {
+        safeExecute(thumbsExecutor, new Runnable() {
             @Override public void run() {
                 Map<String, String> map = new HashMap<>();
                 try {
@@ -5812,6 +5898,17 @@ public class MainActivity extends Activity {
             filterRow.addView(b, lp);
         }
         box.addView(filterRow);
+        capturesDeleteBtn = ghostButton(
+                getString(R.string.captures_select_hint));
+        capturesDeleteBtn.setTextColor(RED);
+        capturesDeleteBtn.setVisibility(View.GONE);
+        capturesDeleteBtn.setOnClickListener(
+                new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        confirmDeleteSelectedCaptures();
+                    }
+                });
+        box.addView(capturesDeleteBtn);
         capturesGameRow = new LinearLayout(this);
         capturesGameRow.setOrientation(LinearLayout.HORIZONTAL);
         capturesGameRow.setPadding(0, dp(8), 0, 0);
@@ -5857,6 +5954,8 @@ public class MainActivity extends Activity {
         diagBox.setVisibility(View.GONE);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
         scroll.addView(box);
         capturesDialog = themedDialog(
                 getString(R.string.captures_library_title), scroll,
@@ -6210,14 +6309,33 @@ public class MainActivity extends Activity {
                 meta.setMaxLines(2);
                 meta.setEllipsize(TextUtils.TruncateAt.END);
                 cell.addView(meta);
+                if (selectedCaptures.contains(c.remotePath)) {
+                    TextView check = text("✓", 22, Color.WHITE, true);
+                    check.setGravity(Gravity.CENTER);
+                    GradientDrawable checkBg = new GradientDrawable();
+                    checkBg.setShape(GradientDrawable.OVAL);
+                    checkBg.setColor(ACCENT_DARK);
+                    check.setBackground(checkBg);
+                    FrameLayout.LayoutParams cp =
+                            new FrameLayout.LayoutParams(dp(30), dp(30));
+                    cp.gravity = Gravity.TOP | Gravity.END;
+                    cp.topMargin = dp(6);
+                    cp.rightMargin = dp(6);
+                    frame.addView(check, cp);
+                    thumb.setAlpha(0.65f);
+                }
                 cell.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        openCapture(c);
+                        if (!selectedCaptures.isEmpty()) {
+                            toggleCaptureSelection(c);
+                        } else {
+                            openCapture(c);
+                        }
                     }
                 });
                 cell.setOnLongClickListener(new View.OnLongClickListener() {
                     @Override public boolean onLongClick(View v) {
-                        showCaptureActions(c);
+                        toggleCaptureSelection(c);
                         return true;
                     }
                 });
@@ -6225,6 +6343,131 @@ public class MainActivity extends Activity {
             }
             return row;
         }
+    }
+
+    private void toggleCaptureSelection(Capture c) {
+        if (selectedCaptures.contains(c.remotePath)) {
+            selectedCaptures.remove(c.remotePath);
+        } else {
+            selectedCaptures.add(c.remotePath);
+        }
+        updateCapturesDeleteBtn();
+        if (capturesGridHost != null) {
+            renderCaptureGrid(capturesGridHost, capturesCache,
+                    capturesFilter);
+        }
+    }
+
+    private void updateCapturesDeleteBtn() {
+        if (capturesDeleteBtn == null) return;
+        if (selectedCaptures.isEmpty()) {
+            capturesDeleteBtn.setVisibility(View.GONE);
+            return;
+        }
+        long total = 0;
+        for (Capture c : capturesCache) {
+            if (selectedCaptures.contains(c.remotePath)
+                    && c.size > 0) total += c.size;
+        }
+        capturesDeleteBtn.setVisibility(View.VISIBLE);
+        capturesDeleteBtn.setText(getString(
+                R.string.captures_delete_selected,
+                selectedCaptures.size(), mb(total)));
+    }
+
+    private void confirmDeleteSelectedCaptures() {
+        if (selectedCaptures.isEmpty()) return;
+        long total = 0;
+        for (Capture c : capturesCache) {
+            if (selectedCaptures.contains(c.remotePath)
+                    && c.size > 0) total += c.size;
+        }
+        final long totalBytes = total;
+        themedDialog(getString(R.string.captures_delete_title),
+                text(getString(R.string.captures_delete_msg,
+                        selectedCaptures.size(), mb(totalBytes)),
+                        14, TEXT, false),
+                new String[]{getString(R.string.cancel),
+                        getString(R.string.files_delete)},
+                new Runnable[]{null, new Runnable() {
+                    @Override public void run() {
+                        deleteSelectedCaptures(totalBytes);
+                    }
+                }});
+    }
+
+    private void deleteSelectedCaptures(final long totalBytes) {
+        final java.util.List<Capture> targets =
+                new java.util.ArrayList<>();
+        for (Capture c : capturesCache) {
+            if (selectedCaptures.contains(c.remotePath)) {
+                targets.add(c);
+            }
+        }
+        selectedCaptures.clear();
+        updateCapturesDeleteBtn();
+        safeExecute(executor, new Runnable() {
+            @Override public void run() {
+                int deleted = 0;
+                long freed = 0;
+                FtpClient ftp = new FtpClient(
+                        MainActivity.this, ip(), 2121);
+                try {
+                    ftp.connect();
+                    for (Capture c : targets) {
+                        try {
+                            int code = ftp.deleteFile(c.remotePath);
+                            if (code >= 200 && code < 300) {
+                                deleted++;
+                                if (c.size > 0) freed += c.size;
+                            }
+                        } catch (Exception e) {
+                            logAction("captures",
+                                    "excluir falhou " + c.name
+                                            + ": " + shortError(e));
+                        }
+                    }
+                } catch (Exception e) {
+                    logAction("captures", "excluir lote falhou: "
+                            + shortError(e));
+                } finally {
+                    ftp.close();
+                }
+                final int deletedFinal = deleted;
+                final long freedFinal = freed;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        java.util.Iterator<Capture> it =
+                                capturesCache.iterator();
+                        java.util.Set<String> gone =
+                                new java.util.HashSet<>();
+                        for (Capture c : targets) {
+                            gone.add(c.remotePath);
+                        }
+                        if (deletedFinal == targets.size()) {
+                            while (it.hasNext()) {
+                                if (gone.contains(
+                                        it.next().remotePath)) {
+                                    it.remove();
+                                }
+                            }
+                        }
+                        if (capturesGridHost != null) {
+                            renderCaptureGrid(capturesGridHost,
+                                    capturesCache, capturesFilter);
+                        }
+                        toast(getString(
+                                R.string.captures_deleted,
+                                deletedFinal, targets.size(),
+                                mb(freedFinal)));
+                        logAction("captures", "excluidas "
+                                + deletedFinal + "/"
+                                + targets.size() + " liberado "
+                                + mb(freedFinal));
+                    }
+                });
+            }
+        });
     }
 
     private void showCaptureActions(final Capture c) {
@@ -6401,7 +6644,7 @@ public class MainActivity extends Activity {
         final Dialog progress = themedDialog(
                 getString(R.string.capture_photo), box, null, null);
         progress.setCancelable(false);
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String error = null;
                 File dest = null;
@@ -7049,7 +7292,7 @@ public class MainActivity extends Activity {
         box.addView(bar, bp);
         final Dialog progress = themedDialog(capture.name, box, null,
                 null);
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String error = null;
                 File dest = null;
@@ -7225,7 +7468,7 @@ public class MainActivity extends Activity {
             return;
         }
         toast(getString(R.string.saves_scanning));
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 final List<SaveGroup> groups = new ArrayList<>();
                 String error = null;
@@ -7580,6 +7823,8 @@ public class MainActivity extends Activity {
         }
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
         scroll.addView(box);
         holder[0] = themedDialog(getString(R.string.saves_manage_title),
                 scroll, new String[]{getString(R.string.close)},
@@ -7612,7 +7857,7 @@ public class MainActivity extends Activity {
             return;
         }
         toast(getString(R.string.saves_restoring, b.gameName));
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 int done = 0;
                 String error = null;
@@ -7716,7 +7961,7 @@ public class MainActivity extends Activity {
         transfer.start(getString(
                 R.string.transfer_saves_progress, 0,
                 0));
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 int filesDone = 0;
                 int filesTotal = 0;
@@ -7980,7 +8225,7 @@ public class MainActivity extends Activity {
                 ? getString(R.string.updating_with_cache, allGames.size())
                 : getString(R.string.reading_titles));
 
-        executor.execute(new Runnable() {
+        boolean librarySubmitted = safeExecute(executor, new Runnable() {
             @Override public void run() {
                 final List<GameTitle> found = new ArrayList<>();
                 final StringBuilder diag = new StringBuilder();
@@ -8879,7 +9124,13 @@ public class MainActivity extends Activity {
 
         Button refresh = primaryButton(getString(R.string.trophies_refresh));
         refresh.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { loadTrophies(); }
+            @Override public void onClick(View v) {
+                // Manual = releitura forcada, sem depender de
+                // tamanho/data do cache (trofeu novo pode nao
+                // mudar nenhum dos dois).
+                forceTrophyReread = true;
+                loadTrophies();
+            }
         });
         content.addView(refresh);
 
@@ -9236,6 +9487,8 @@ public class MainActivity extends Activity {
             box.addView(row);
         }
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
         scroll.addView(box);
         themedDialog(set.name, scroll,
                 new String[]{getString(R.string.close)},
@@ -9275,7 +9528,7 @@ public class MainActivity extends Activity {
                 ? R.string.trophies_loading
                 : R.string.updating_background));
 
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 final StringBuilder diag = new StringBuilder();
                 final List<TrophyData.TrophySet> foundSets = new ArrayList<>();
@@ -9374,6 +9627,27 @@ public class MainActivity extends Activity {
                     @Override public void run() {
                         trophiesLoading = false;
                         trophiesLoadedOnce = true;
+                        forceTrophyReread = false;
+                        if (!foundSets.isEmpty() && !cache) {
+                            int prevUnlocked = prefs.getInt(
+                                    "trophy_unlocked_total", -1);
+                            int nowUnlocked = totals[0];
+                            if (prevUnlocked >= 0
+                                    && nowUnlocked > prevUnlocked) {
+                                notifyUser("notify_trophies",
+                                        getString(R.string.trophy_new_title),
+                                        getString(R.string.trophy_new_body,
+                                                nowUnlocked - prevUnlocked),
+                                        4306, null, true);
+                                logAction("trophies",
+                                        "trofeu novo detectado: +"
+                                                + (nowUnlocked
+                                                        - prevUnlocked));
+                            }
+                            prefs.edit().putInt(
+                                    "trophy_unlocked_total",
+                                    nowUnlocked).apply();
+                        }
                         trophyDiagView.setText(diag.toString().trim());
                         prefs.edit().putString("trophy_diag",
                                 diag.toString().trim())
@@ -9861,7 +10135,17 @@ public class MainActivity extends Activity {
             File dir = new File(getCacheDir(), "trophies");
             if (!dir.exists()) dir.mkdirs();
             File dest = new File(dir, user + ".db");
-            if (stampUnchanged(ftp, path, dest)
+            // Trofeu recem-ganho pode viver so no -wal ao lado do
+            // banco (SQLite WAL, sem checkpoint ainda): baixar so
+            // o .db mostra o estado antigo mesmo forcando. O
+            // carimbo junta db+wal pra cache nao esconder isso.
+            String combinedStamp = remoteStamp(ftp, path) + "#"
+                    + remoteStamp(ftp, path + "-wal");
+            String stampPref = "trophy_stamp_" + user;
+            if (!forceTrophyReread
+                    && dest.exists() && dest.length() > 0
+                    && combinedStamp.equals(
+                            prefs.getString(stampPref, ""))
                     && TrophyReader.looksLikeSqlite(dest)) {
                 StringBuilder schema = new StringBuilder();
                 TrophyData.Result cached =
@@ -9877,7 +10161,21 @@ public class MainActivity extends Activity {
                 }
             }
             File tmp = new File(dir, user + ".db.tmp");
+            new File(dir, user + ".db.tmp-wal").delete();
+            new File(dir, user + ".db.tmp-shm").delete();
             long bytes = ftp.downloadToFile(path, tmp, null);
+            long walBytes = 0;
+            try {
+                walBytes = ftp.downloadToFile(path + "-wal",
+                        new File(dir, user + ".db.tmp-wal"), null);
+            } catch (Exception noWal) {
+                walBytes = 0; // sem -wal: banco ja com checkpoint
+            }
+            if (walBytes <= 0) {
+                new File(dir, user + ".db.tmp-wal").delete();
+            }
+            diag.append("wal ").append(Math.max(0, walBytes))
+                    .append(" byte(s); ");
             if (bytes <= 0 || !TrophyReader.looksLikeSqlite(tmp)) {
                 diag.append("baixou ").append(bytes)
                         .append(" byte(s), mas não parece SQLite\n");
@@ -9891,10 +10189,20 @@ public class MainActivity extends Activity {
             if (result.schemaRecognized) {
                 trophyDbDownloads++;
                 if (dest.exists()) dest.delete();
+                // -wal velho nunca pode ser reaplicado num banco
+                // novo: a leitura acima ja fundiu o wal no tmp
+                // (abertura local gravavel = checkpoint na copia).
+                new File(dir, user + ".db-wal").delete();
+                new File(dir, user + ".db-shm").delete();
+                new File(dir, user + ".db.tmp-wal").delete();
+                new File(dir, user + ".db.tmp-shm").delete();
                 tmp.renameTo(dest);
                 saveStamp(ftp, path);
+                prefs.edit().putString(stampPref, combinedStamp)
+                        .apply();
                 diag.append("conjuntos: ").append(result.sets.size())
-                        .append('\n');
+                        .append(", conquistados: ")
+                        .append(result.totalUnlocked).append('\n');
             } else {
                 diag.append("esquema não reconhecido\n");
                 tmp.delete();
@@ -10054,7 +10362,7 @@ public class MainActivity extends Activity {
 
     /** Na abertura, carrega troféus do cache para o detalhe do jogo. */
     private void loadCachedTrophies() {
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 final TrophyData.Result cached = readCachedTrophies(null);
                 if (cached == null || !cached.schemaRecognized) return;
@@ -10236,7 +10544,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(
                     getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.19.0";
+            return "0.19.1";
         }
     }
 
@@ -10291,7 +10599,7 @@ public class MainActivity extends Activity {
         if (proceed != null) pendingAfterUpdateGate.add(proceed);
         if (updateGateInProgress) return;
         updateGateInProgress = true;
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String tag = "";
                 String assetName = "";
@@ -10429,21 +10737,21 @@ public class MainActivity extends Activity {
             // Mascote vem em base64 nos assets (texto no repo,
             // sem binario solto); decodifica aqui.
             java.io.InputStream in = getAssets()
-                    .open("mascote_hen.jpg.b64");
+                    .open("mascote_hen.png.b64");
             java.io.ByteArrayOutputStream raw =
                     new java.io.ByteArrayOutputStream();
             byte[] chunk = new byte[8192]; int n;
             while ((n = in.read(chunk)) > 0) raw.write(chunk, 0, n);
             in.close();
-            byte[] jpg = android.util.Base64.decode(
+            byte[] png = android.util.Base64.decode(
                     raw.toString("UTF-8"), android.util.Base64.DEFAULT);
             mascot.setImageBitmap(android.graphics.BitmapFactory
-                    .decodeByteArray(jpg, 0, jpg.length));
+                    .decodeByteArray(png, 0, png.length));
             mascot.setAdjustViewBounds(true);
             mascot.setScaleType(
                     android.widget.ImageView.ScaleType.FIT_CENTER);
             LinearLayout.LayoutParams mlp =
-                    new LinearLayout.LayoutParams(dp(150), dp(168));
+                    new LinearLayout.LayoutParams(dp(150), dp(189));
             mlp.gravity = Gravity.CENTER_HORIZONTAL;
             mascot.setLayoutParams(mlp);
             box.addView(mascot);
@@ -10503,6 +10811,8 @@ public class MainActivity extends Activity {
         license.setPadding(0, dp(14), 0, 0);
         box.addView(license);
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
         scroll.addView(box);
         scroll.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(520)));
@@ -10543,11 +10853,13 @@ public class MainActivity extends Activity {
                 R.string.update_changelog_loading), 13, MUTED,
                 false);
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
         scroll.addView(body);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(180)));
         box.addView(scroll);
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String section = null;
                 String error = null;
@@ -10657,7 +10969,7 @@ public class MainActivity extends Activity {
         }
         updateChecking = true;
         if (manual) toast(getString(R.string.update_checking));
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String tag = "";
                 String assetName = "";
@@ -10935,7 +11247,7 @@ public class MainActivity extends Activity {
                 new Runnable[]{null});
         logAction("update", "baixando " + assetName
                 + " da release oficial");
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String error = null;
                 File dest = null;
@@ -11491,7 +11803,8 @@ public class MainActivity extends Activity {
                 {"auto", getString(R.string.language_auto)},
                 {"pt", getString(R.string.language_pt)},
                 {"en", getString(R.string.language_en)},
-                {"es", getString(R.string.language_es)}};
+                {"es", getString(R.string.language_es)},
+                {"pl", getString(R.string.language_pl)}};
         for (String[] opt : langOptionsS) {
             final String code = opt[0];
             Button b = ghostButton((code.equals(currentLangS)
@@ -11514,6 +11827,8 @@ public class MainActivity extends Activity {
         });
         box.addView(systemBtn);
         ScrollView settingsScroll = new ScrollView(this);
+        settingsScroll.setVerticalScrollBarEnabled(true);
+        settingsScroll.setScrollbarFadingEnabled(false);
         settingsScroll.addView(box);
         settingsScroll.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(520)));
@@ -11604,6 +11919,66 @@ public class MainActivity extends Activity {
                         R.string.settings_battery_failed));
             }
         }
+    }
+
+    /** Aviso unico da v0.19.1: recomenda ativar as notificacoes
+     *  em segundo plano e liberar o uso irrestrito de bateria,
+     *  com um botao para cada coisa e opcao de negar (Agora nao).
+     *  Negar nao trava nada e nao insiste: so aparece uma vez.
+     *  Se os dois ja estiverem ativos, nem aparece. */
+    private void showBackgroundRecommendationOnce() {
+        if (isFinishing()) return;
+        boolean bgOn = prefs.getBoolean(
+                "keep_alive_background", false);
+        boolean battOk = batteryUnrestricted();
+        if (prefs.getBoolean("bg_recommend_shown_45", false)) {
+            return;
+        }
+        prefs.edit().putBoolean("bg_recommend_shown_45", true)
+                .apply();
+        if (bgOn && battOk) return;
+        LinearLayout box = column();
+        box.addView(text(getString(
+                R.string.bg_recommend_body), 14, TEXT, false));
+        final Button bgBtn = ghostButton(getString(bgOn
+                ? R.string.bg_recommend_bg_done
+                : R.string.bg_recommend_bg_button));
+        bgBtn.setEnabled(!bgOn);
+        bgBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                prefs.edit().putBoolean(
+                        "keep_alive_background", true).apply();
+                ensureNotificationPermission();
+                KeepAliveService.start(MainActivity.this);
+                logAction("background",
+                        "segundo plano ligado pelo aviso");
+                bgBtn.setText(getString(
+                        R.string.bg_recommend_bg_done));
+                bgBtn.setEnabled(false);
+            }
+        });
+        box.addView(bgBtn);
+        final Button battBtn = ghostButton(getString(battOk
+                ? R.string.bg_recommend_battery_done
+                : R.string.bg_recommend_battery_button));
+        battBtn.setEnabled(!battOk);
+        battBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                logAction("background",
+                        "liberacao de bateria pedida pelo aviso");
+                requestBatteryExemption();
+            }
+        });
+        box.addView(battBtn);
+        themedDialog(getString(R.string.bg_recommend_title), box,
+                new String[]{getString(
+                        R.string.bg_recommend_decline)},
+                new Runnable[]{new Runnable() {
+                    @Override public void run() {
+                        logAction("background",
+                                "aviso de segundo plano dispensado");
+                    }
+                }});
     }
 
     /** Oferta única (nunca insiste) ao ligar o segundo plano. */
@@ -11768,6 +12143,7 @@ HcIcon.bitmap());
         @Override public void run() {
             int minutes = librarySyncMinutes();
             if (minutes > 0) libraryLightCheck();
+            trophyLightCheck();
             // Instalacao ativa (RPI/vigia): checagem leve em
             // ciclo curto p/ a biblioteca pegar o titulo novo
             // em segundos, nao no proximo minuto. A leve so
@@ -11805,6 +12181,95 @@ HcIcon.bitmap());
         if (minutes > 0) {
             librarySyncHandler.postDelayed(librarySyncRunnable,
                     minutes * 60000L);
+        }
+    }
+
+    private volatile boolean trophyLightCheckRunning = false;
+
+    /**
+     * Vigia leve de trofeus: no ciclo da biblioteca, so confere
+     * SIZE+MDTM do banco e do -wal (2 sondas por usuario, sem
+     * baixar nada). Mudou -> releitura forcada, que atualiza a
+     * tela e notifica trofeu novo. Sem carimbo confiavel, relê
+     * se a ultima leitura tem mais de 5 min.
+     */
+    private void trophyLightCheck() {
+        if (!connected || ip().isEmpty() || trophiesLoading
+                || trophyLightCheckRunning || installTransferActive
+                || captureTransferActive || !trophiesLoadedOnce) {
+            return;
+        }
+        trophyLightCheckRunning = true;
+        final String ip = ip();
+        if (!safeExecute(executor, new Runnable() {
+            @Override public void run() {
+                try {
+                    java.util.Set<String> users =
+                            new java.util.HashSet<>();
+                    String saved = prefs.getString("ps4_user_ids", "");
+                    for (String id : saved.split(",")) {
+                        if (id.trim().matches("[0-9a-fA-F]{8}")) {
+                            users.add(id.trim());
+                        }
+                    }
+                    File dir = new File(getCacheDir(), "trophies");
+                    File[] files = dir.listFiles();
+                    if (files != null) {
+                        for (File f : files) {
+                            String n = f.getName();
+                            if (n.endsWith(".db")) {
+                                users.add(n.replace(".db", ""));
+                            }
+                        }
+                    }
+                    boolean changed = false;
+                    boolean anyStamp = false;
+                    FtpClient ftp = new FtpClient(
+                            MainActivity.this, ip, 2121);
+                    try {
+                        ftp.connect();
+                        for (String user : users) {
+                            String path = "/user/home/" + user
+                                    + "/trophy/db/trophy_local.db";
+                            String stamp = remoteStamp(ftp, path)
+                                    + "#" + remoteStamp(ftp,
+                                            path + "-wal");
+                            if (stamp.length() > 1) anyStamp = true;
+                            if (!stamp.equals(prefs.getString(
+                                    "trophy_stamp_" + user, ""))) {
+                                changed = true;
+                            }
+                        }
+                    } finally {
+                        ftp.close();
+                    }
+                    long lastRead = prefs.getLong(
+                            "trophy_reading_at_ms", 0);
+                    if (!anyStamp && System.currentTimeMillis()
+                            - lastRead > 5L * 60 * 1000) {
+                        changed = true;
+                    }
+                    if (changed && connected && !trophiesLoading) {
+                        logAction("trophies",
+                                "vigia: banco de trofeus mudou, "
+                                        + "relendo");
+                        runOnUiThread(new Runnable() {
+                            @Override public void run() {
+                                if (connected && !trophiesLoading) {
+                                    forceTrophyReread = true;
+                                    loadTrophies();
+                                }
+                            }
+                        });
+                    }
+                } catch (Exception ignored) {
+                    // vigia silencioso: proximo ciclo tenta de novo
+                } finally {
+                    trophyLightCheckRunning = false;
+                }
+            }
+        }, "trophies")) {
+            trophyLightCheckRunning = false;
         }
     }
 
@@ -12552,7 +13017,7 @@ HcIcon.bitmap());
                                             || !libraryNameOrId(rid)
                                                     .equalsIgnoreCase(
                                                             rid);
-                                    if (inLibrary && !rknown) {
+                                    if (inLibrary) {
                                         TransferNotifier
                                                 .cancelByKey(
                                                         MainActivity.this,
@@ -12906,6 +13371,38 @@ HcIcon.bitmap());
                                     INSTALL_STATES.get(id);
                             boolean knownAtStart = curSt != null
                                     && curSt.knownAtStart;
+                            // Ja instalado e estavel na biblioteca:
+                            // nao e instalacao, limpa acompanhamento
+                            // (bug 24/12: GTA/Hogwarts/Def Jam
+                            // aparecendo como instalando).
+                            if (present && knownAtStart
+                                    && KnownTitles.knownIds(
+                                            MainActivity.this)
+                                            .contains(id)) {
+                                if (note != null) note.cancel();
+                                if (keys != null) {
+                                    baseline.addAll(keys);
+                                    saveWatcherSet(
+                                            "watcher_baseline_keys",
+                                            baseline);
+                                }
+                                notes.remove(id);
+                                INSTALL_NOTES.remove(id);
+                                INSTALL_STATES.remove(id);
+                                notifyInstallUi();
+                                keysById.remove(id);
+                                labelById.remove(id);
+                                it.remove();
+                                saveWatcherTracked(tracked,
+                                        labelById);
+                                logAction("install",
+                                        "vigia: " + label + " ("
+                                                + id + ") ja "
+                                                + "instalado, "
+                                                + "acompanhamento "
+                                                + "limpo");
+                                continue;
+                            }
                             // Tempo real: apareceu na biblioteca
                             // (conhecidos ou lista em memoria com
                             // nome) = instalou. Fecha progresso
@@ -13312,7 +13809,7 @@ HcIcon.bitmap());
                 ? R.string.launch_switching : R.string.launch_opening,
                 isSwitch ? currentName : game.name, game.name));
         final String host = ip();
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 PayloadClient.LaunchResult result = isSwitch
                         ? PayloadClient.switchGame(host, game.id,
@@ -14364,7 +14861,7 @@ HcIcon.bitmap());
         final String ip = ip();
         installStatusView.setTextColor(MUTED);
         installStatusView.setText(getString(R.string.sending_payload, name));
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String error = null;
                 Socket socket = new Socket();
@@ -14443,10 +14940,43 @@ HcIcon.bitmap());
         payloadTempView = text("", 12, MUTED, false);
         payloadTempView.setPadding(dp(4), dp(10), dp(4), 0);
         content.addView(payloadTempView);
+        tempGraphView = new View(this) {
+            @Override protected void onDraw(
+                    android.graphics.Canvas canvas) {
+                super.onDraw(canvas);
+                if (tempHistory.size() < 2) return;
+                android.graphics.Paint paint =
+                        new android.graphics.Paint();
+                paint.setColor(ACCENT);
+                paint.setStrokeWidth(dp(2));
+                paint.setStyle(
+                        android.graphics.Paint.Style.STROKE);
+                paint.setAntiAlias(true);
+                int min = 40, max = 90;
+                android.graphics.Path path =
+                        new android.graphics.Path();
+                for (int i = 0; i < tempHistory.size(); i++) {
+                    float x = getWidth() * i
+                            / (float) (tempHistory.size() - 1);
+                    float frac = (tempHistory.get(i) - min)
+                            / (float) (max - min);
+                    frac = Math.max(0f, Math.min(1f, frac));
+                    float y = getHeight() * (1f - frac);
+                    if (i == 0) path.moveTo(x, y);
+                    else path.lineTo(x, y);
+                }
+                canvas.drawPath(path, paint);
+            }
+        };
+        tempGraphView.setLayoutParams(
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(64)));
+        content.addView(tempGraphView);
         tempFanView = text(getString(R.string.temp_fan_short),
                 12, MUTED, false);
         tempFanView.setPadding(dp(4), dp(4), dp(4), 0);
-        content.addView(tempFanView);
+        tempFanView.setVisibility(View.GONE); // cooler sem leitura some da UI
         updateTemperatureUi(payloadTempC, payloadSocTempC,
                 payloadActive);
 
@@ -14583,12 +15113,7 @@ HcIcon.bitmap());
                 // Liga/desliga sem recreate(): trocar a chave não
                 // pode derrubar a conexão com o PS4.
                 if (payloadEnabled()) {
-                    declinePayload();
-                    payloadActive = false;
-                    payloadPolling = false;
-                    payloadHandler.removeCallbacks(payloadPollRunnable);
-                    finishMonitoredSession();
-                    refreshPayloadStatusUi();
+                    confirmDeactivatePayload();
                 } else {
                     // Ligar aqui NUNCA grava consentimento direto:
                     // abre o mesmo aviso completo, vinculado a esta
@@ -14605,7 +15130,7 @@ HcIcon.bitmap());
         payloadResendBtn.setOnClickListener(
                 new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        resendPayload();
+                        confirmResendPayload();
                     }
                 });
         payloadCard.addView(payloadResendBtn);
@@ -14614,26 +15139,6 @@ HcIcon.bitmap());
         payloadDiagView.setVisibility(View.GONE);
         content.addView(payloadCard);
         refreshPayloadStatusUi();
-
-        content.addView(sectionLabel(getString(R.string.playtime_section)));
-        LinearLayout playCard = glassCard();
-        playCard.addView(text(getString(R.string.playtime_explain),
-                13, MUTED, false));
-        PlaytimeStore playtime = new PlaytimeStore(this);
-        playtime.ensureSchema();
-        payloadPlayView = text(getString(payloadActive
-                ? R.string.playtime_status_active
-                : R.string.playtime_status,
-                playtime.sessionCount()), 13, TEXT, true);
-        TextView playStatus = payloadPlayView;
-        playStatus.setPadding(0, dp(10), 0, 0);
-        playCard.addView(playStatus);
-        TextView notifyReady = text(getString(R.string.playtime_notify_ready),
-                12, MUTED, false);
-        notifyReady.setPadding(0, dp(8), 0, 0);
-        playCard.addView(notifyReady);
-        new PlaytimeNotifier(this).ensureChannel();
-        content.addView(playCard);
 
         content.addView(sectionLabel(getString(R.string.about_section)));
         LinearLayout aboutCard = glassCard();
@@ -14724,28 +15229,46 @@ HcIcon.bitmap());
                                 payloadRespondingVersion)
                         : getString(R.string.diag_payload_inactive),
                 payloadActive ? GREEN : MUTED));
+        if (payloadActive && !payloadFirmware.isEmpty()) {
         addDiagDivider();
         diagRows.addView(diagRow(getString(R.string.diag_firmware),
                 payloadActive && !payloadFirmware.isEmpty()
                         ? prettyFirmware(payloadFirmware)
                         : getString(R.string.diag_unknown_payload),
                 MUTED));
+        }
+        if (payloadActive && payloadFreeBytes >= 0) {
         addDiagDivider();
+        boolean diskLow = payloadActive && payloadFreeBytes >= 0
+                && payloadFreeBytes < 50L * 1024 * 1024 * 1024;
+        boolean diskCritical = payloadActive
+                && payloadFreeBytes >= 0
+                && payloadFreeBytes < 20L * 1024 * 1024 * 1024;
         diagRows.addView(diagRow(getString(R.string.diag_free_space),
                 payloadActive && payloadFreeBytes >= 0
-                        ? gb(payloadFreeBytes)
-                        : getString(R.string.diag_unknown), MUTED));
+                        ? gb(payloadFreeBytes) + (diskCritical
+                                ? " ⚠️ " + getString(
+                                        R.string.disk_almost_full)
+                                : diskLow ? " ⚠️" : "")
+                        : getString(R.string.diag_unknown),
+                diskCritical ? RED : diskLow ? YELLOW : MUTED));
+        }
+        if (payloadActive && payloadDirectMemBytes > 0) {
         addDiagDivider();
         diagRows.addView(diagRow(getString(R.string.diag_memory),
                 payloadActive && payloadDirectMemBytes > 0
                         ? gb(payloadDirectMemBytes)
                         : getString(R.string.diag_unknown), MUTED));
+        }
+        if (payloadActive && payloadTotalBytes > 0) {
         addDiagDivider();
         diagRows.addView(diagRow(getString(R.string.diag_storage_total),
                 payloadActive && payloadTotalBytes > 0
                         ? gb(payloadTotalBytes)
                         : getString(R.string.diag_unknown_payload),
                 MUTED));
+        }
+        if (!diagUsb.isEmpty() && !diagUsb.equals("none")) {
         addDiagDivider();
         diagRows.addView(diagRow(getString(R.string.diag_usb_storage),
                 diagUsb.isEmpty()
@@ -14754,25 +15277,31 @@ HcIcon.bitmap());
                                 ? getString(
                                         R.string.diag_usb_not_detected)
                                 : getString(
-                                        R.string.diag_usb_detected_no_size,
-                                        diagUsb),
+                                        R.string.diag_usb_detected_no_size),
                 diagUsb.isEmpty() || diagUsb.equals("none")
                         ? MUTED : GREEN));
+        }
+        if (!payloadModel.isEmpty()) {
         addDiagDivider();
         diagRows.addView(diagRow(getString(R.string.diag_model),
-                payloadActive && !payloadModel.isEmpty()
+                !payloadModel.isEmpty()
                         ? payloadModel
-                        : getString(R.string.diag_unknown_payload),
+                        : getString(payloadActive
+                                ? R.string.diag_not_reported_console
+                                : R.string.diag_unknown_payload),
                 MUTED));
+        }
+        if (payloadActive && payloadUptimeSeconds >= 0) {
         addDiagDivider();
         diagRows.addView(diagRow(getString(R.string.diag_uptime),
                 payloadActive && payloadUptimeSeconds >= 0
                         ? formatUptime(payloadUptimeSeconds)
-                        : getString(R.string.diag_unknown_payload),
+                        : getString(payloadActive
+                                ? R.string.diag_not_reported_console
+                                : R.string.diag_unknown_payload),
                 MUTED));
-        addDiagDivider();
-        diagRows.addView(diagRow(getString(R.string.diag_cooler),
-                getString(R.string.diag_cooler_unavailable), MUTED));
+        }
+        // Cooler sem leitura: some da UI, log mantem.
         addDiagDivider();
         int count = prefs.getInt("library_count", 0);
         String when = lastSyncMs > 0
@@ -14793,9 +15322,14 @@ HcIcon.bitmap());
         if (raw == null) return "";
         String m = raw.replaceAll("[^\\x20-\\x7E]", " ").trim()
                 .replaceAll("\\s+", " ");
-        if (m.matches("(?i)CUH[- ]?\\d{4}.*")
-                || m.toLowerCase(Locale.US)
-                        .contains("playstation")) {
+        java.util.regex.Matcher cuh = java.util.regex.Pattern
+                .compile("(?i)CUH[- ]?\\d{4}[A-Z]?")
+                .matcher(m);
+        if (cuh.find()) return cuh.group().toUpperCase(Locale.US);
+        String low = m.toLowerCase(Locale.US);
+        if (low.contains("playstation") || low.equals("ps4")
+                || low.startsWith("ps4 ") || low.contains("ps4 slim")
+                || low.contains("ps4 pro")) {
             return m;
         }
         return "";
@@ -14817,28 +15351,39 @@ HcIcon.bitmap());
         return getString(R.string.diag_uptime_m, Math.max(1, min));
     }
 
-    /** HD externo via FTP: presenca apenas. LIST em
-     *  /mnt/usb0, /mnt/usb1 e /mnt/ext0 (armazenamento
-     *  estendido) que responde = detectado. Espaco livre/total
+    /** HD externo via FTP: presenca apenas, e so com conteudo
+     *  real dentro do caminho. Ponto de montagem vazio responde
+     *  LIST sem itens mesmo sem HD plugado, entao responder nao
+     *  basta: exige pelo menos 1 entrada. Espaco livre/total
      *  NAO vem por FTP de forma confiavel: exige statvfs no
      *  payload (payload novo = consentimento novo), entao aqui
-     *  nunca se inventa numero. Retorna "none" ou os caminhos. */
+     *  nunca se inventa numero. Retorna "none" ou os caminhos
+     *  com conteudo (caminhos so pro diagnostico/log). */
     private String probeUsbStorage(FtpClient ftp) {
         StringBuilder found = new StringBuilder();
         for (String path : new String[]{"/mnt/usb0", "/mnt/usb1",
                 "/mnt/ext0"}) {
             try {
-                ftp.listEntries(path);
+                java.util.List<FtpClient.Entry> entries =
+                        ftp.listEntries(path);
+                if (entries == null || entries.isEmpty()) continue;
                 if (found.length() > 0) found.append(", ");
-                found.append(path);
+                found.append(path).append(" (")
+                        .append(entries.size()).append(" itens)");
             } catch (Exception ignored) {
                 // 550/sem acesso: nao detectado neste caminho.
             }
         }
         String result = found.length() == 0
                 ? "none" : found.toString();
-        logAction("system", "HD externo USB via FTP: " + result
-                + " (espaco sem leitura)");
+        // Log uma vez por mudanca de estado, sem spam a cada
+        // refresh da tela Sistema.
+        String state = result.equals("none") ? "none" : "connected";
+        if (!state.equals(lastLoggedUsb)) {
+            lastLoggedUsb = state;
+            logAction("system", "HD externo USB via FTP: " + result
+                    + " (espaco sem leitura)");
+        }
         return result;
     }
 
@@ -14854,7 +15399,7 @@ HcIcon.bitmap());
             updateDiagRows();
             return;
         }
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 StringBuilder sb = new StringBuilder();
                 sb.append(getString(R.string.sys_ip, ip)).append("\n");
@@ -15304,6 +15849,8 @@ HcIcon.bitmap());
         box.addView(fmListContainer);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
         scroll.addView(box);
         themedDialog(getString(R.string.files_title), scroll,
                 new String[]{getString(R.string.close)},
@@ -15318,7 +15865,7 @@ HcIcon.bitmap());
             fmStatusView.setTextColor(MUTED);
             fmStatusView.setText(getString(R.string.files_loading, path));
         }
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 List<FtpClient.Entry> entries = null;
                 String error = null;
@@ -15396,7 +15943,10 @@ HcIcon.bitmap());
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView icon = text(entry.directory ? "📁" : "📄", 20,
+            boolean sensitive = isCriticalPath(
+                    joinPath(fmPath, entry.name));
+            TextView icon = text(sensitive ? "⚠️"
+                    : entry.directory ? "📁" : "📄", 20,
                     TEXT, false);
             row.addView(icon);
             LinearLayout col = column();
@@ -15422,7 +15972,26 @@ HcIcon.bitmap());
             card.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (entry.directory) {
-                        fmPath = joinPath(fmPath, entry.name);
+                        final String target =
+                                joinPath(fmPath, entry.name);
+                        if (isCriticalPath(target)
+                                && !isCriticalPath(fmPath)) {
+                            themedDialog("⚠️ " + entry.name,
+                                    text(getString(
+                                            R.string.files_sensitive_msg,
+                                            target), 14, RED, true),
+                                    new String[]{getString(
+                                            R.string.files_cancel),
+                                            getString(R.string.files_enter)},
+                                    new Runnable[]{null, new Runnable() {
+                                        @Override public void run() {
+                                            fmPath = target;
+                                            loadFileList();
+                                        }
+                                    }});
+                            return;
+                        }
+                        fmPath = target;
                         loadFileList();
                     } else {
                         showFileActions(entry);
@@ -15490,7 +16059,7 @@ HcIcon.bitmap());
                 this, "notify_install", "ftp", entry.name);
         transfer.start(getString(
                 R.string.transfer_downloading, entry.name));
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String error = null;
                 FtpClient ftp = new FtpClient(MainActivity.this, ip(), 2121);
@@ -15642,7 +16211,7 @@ HcIcon.bitmap());
 
     /** Ação FTP curta (criar/renomear/excluir) com recarregar a lista. */
     private void ftpAction(final FtpAction action, final String label) {
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 String error = null;
                 FtpClient ftp = new FtpClient(MainActivity.this, ip(), 2121);
@@ -15677,7 +16246,7 @@ HcIcon.bitmap());
         final Runnable doUpload = new Runnable() {
             @Override public void run() {
                 final String path = joinPath(fmPath, name);
-                executor.execute(new Runnable() {
+                safeExecute(executor, new Runnable() {
                     @Override public void run() {
                         String error = null;
                         TransferNotifier transfer =
@@ -15858,6 +16427,19 @@ HcIcon.bitmap());
         modsErrorBox.addView(modsDismiss);
         modsErrorBox.setVisibility(View.GONE);
         box.addView(modsErrorBox);
+        modsFilterBtn = ghostButton(getString(modsShowAll
+                ? R.string.mods_show_mine
+                : R.string.mods_show_all));
+        modsFilterBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                modsShowAll = !modsShowAll;
+                modsFilterBtn.setText(getString(modsShowAll
+                        ? R.string.mods_show_mine
+                        : R.string.mods_show_all));
+                renderMods();
+            }
+        });
+        box.addView(modsFilterBtn);
         Button modsRefresh = primaryButton(
                 getString(R.string.mods_refresh));
         modsRefresh.setOnClickListener(new View.OnClickListener() {
@@ -15871,6 +16453,8 @@ HcIcon.bitmap());
         modsDiagView.setPadding(0, dp(10), 0, 0);
         modsDiagView.setVisibility(View.GONE);
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
         scroll.addView(box);
         themedDialog(getString(R.string.mods_title), scroll,
                 new String[]{getString(R.string.close)},
@@ -15917,7 +16501,7 @@ HcIcon.bitmap());
         if (modsStatusView != null && !modsLoaded) {
             modsStatusView.setText(getString(R.string.mods_loading));
         }
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() { loadModsInternal(false); }
         });
     }
@@ -16199,6 +16783,20 @@ HcIcon.bitmap());
                 || item.titleId.toLowerCase(Locale.US).contains(q);
     }
 
+    /** Filtro conservador: só some grupo com nome claramente
+     *  de sistema/GoldHEN; busca sempre mostra tudo. */
+    private boolean isSystemModGroup(ModGroup group) {
+        String n = group.name.toLowerCase(Locale.US);
+        String[] systemNames = {"goldhen", "hen_", "plugin_loader",
+                "kernel", "orbis", "sce", "system", "ftp_server",
+                "debug_settings", "henplugin", "goldhen_",
+                "game_patch", "app_dumper", "pkg_backup"};
+        for (String key : systemNames) {
+            if (n.contains(key)) return true;
+        }
+        return false;
+    }
+
     private void renderMods() {
         if (modsListContainer == null) return;
         modsListContainer.removeAllViews();
@@ -16207,6 +16805,22 @@ HcIcon.bitmap());
                 : modsSearchField.getText().toString().trim()
                         .toLowerCase(Locale.US);
         List<ModGroup> groups = groupMods(modsItems);
+        int hiddenSystem = 0;
+        if (!modsShowAll && modsSearchField != null
+                && modsSearchField.getText().toString()
+                        .trim().isEmpty()) {
+            java.util.Iterator<ModGroup> git = groups.iterator();
+            while (git.hasNext()) {
+                if (isSystemModGroup(git.next())) {
+                    git.remove();
+                    hiddenSystem++;
+                }
+            }
+        }
+        if (hiddenSystem > 0 && modsStatusView != null) {
+            modsStatusView.setText(getString(
+                    R.string.mods_hidden_system, hiddenSystem));
+        }
         String[] kinds = {"plugins", "cheats", "patches"};
         int[] titles = {R.string.mods_plugins, R.string.mods_cheats,
                 R.string.mods_patches};
@@ -16425,7 +17039,7 @@ HcIcon.bitmap());
     /** Renomeia os arquivos do grupo/item e recarrega a mesma tela. */
     private void toggleModItems(final List<ModItem> items,
                                 final boolean targetEnabled) {
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 int ok = 0;
                 String error = null;
@@ -16855,7 +17469,8 @@ HcIcon.bitmap());
         StringBuilder sb = new StringBuilder();
         sb.append("## ").append(getString(R.string.diag_share_title))
                 .append("\n\n");
-        sb.append("- App: HEN Companion v0.19.0 (versionCode 39)\n");
+        sb.append("- App: HEN Companion v").append(installedVersionName())
+                .append(" (versionCode 45)\n");
         sb.append("- ").append(getString(R.string.report_phone))
                 .append(": ").append(android.os.Build.MANUFACTURER)
                 .append(" ").append(android.os.Build.MODEL)
@@ -17243,7 +17858,7 @@ HcIcon.bitmap());
                 new String[0], new Runnable[0]);
         progress.setCancelable(false);
         final String host = ip();
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 PayloadClient.Status status = null;
                 if (!host.isEmpty() && payloadEnabled()
@@ -17320,6 +17935,8 @@ HcIcon.bitmap());
         TextView body = text(report, 11, MUTED, false);
         body.setTextIsSelectable(true);
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
         scroll.addView(body);
         box.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(420)));
@@ -17462,12 +18079,33 @@ HcIcon.bitmap());
     }
 
     private boolean beginSpeed(TextView result) {
+        return beginSpeed(result, "", null);
+    }
+
+    /** Teste de rede em fila: comecar outro nao mata o que
+     *  esta rodando; ele espera e roda em seguida. Tocar de
+     *  novo no MESMO teste cancela o atual. */
+    private boolean beginSpeed(TextView result, String kind,
+                               Runnable queuedRun) {
         if (speedRunning) {
-            speedCancelled.set(true);
-            PayloadClient.cancelSpeedTest();
+            if (kind.equals(speedRunningKind) || queuedRun == null) {
+                speedCancelled.set(true);
+                PayloadClient.cancelSpeedTest();
+            } else {
+                speedQueue.add(queuedRun);
+                if (result != null) {
+                    result.setText(getString(
+                            R.string.speed_queued,
+                            speedQueue.size()));
+                }
+                logAction("speed", "teste " + kind
+                        + " entrou na fila (posicao "
+                        + speedQueue.size() + ")");
+            }
             return false;
         }
         speedRunning = true;
+        speedRunningKind = kind;
         speedCancelled.set(false);
         return true;
     }
@@ -17475,6 +18113,13 @@ HcIcon.bitmap());
     private void endSpeed() {
         speedRunning = false;
         speedPs4Running = false;
+        speedRunningKind = "";
+        final Runnable next = speedQueue.poll();
+        if (next != null) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { next.run(); }
+            });
+        }
     }
 
     private String speedProgressText(long bytes) {
@@ -17487,7 +18132,9 @@ HcIcon.bitmap());
 
     /** Internet do celular: mesmo servidor público, só no toque. */
     private void runPhoneSpeed() {
-        if (!beginSpeed(speedPhoneResult)) return;
+        if (!beginSpeed(speedPhoneResult, "phone", new Runnable() {
+            @Override public void run() { runPhoneSpeed(); }
+        })) return;
         final String[] target = parseSpeedUrl();
         if (target == null) {
             endSpeed();
@@ -17587,7 +18234,9 @@ HcIcon.bitmap());
     /** Rede local celular ↔ PS4: latência FTP, download limitado
      *  de um arquivo conhecido e upload temporário apagado. */
     private void runLocalSpeed() {
-        if (!beginSpeed(speedLocalResult)) return;
+        if (!beginSpeed(speedLocalResult, "local", new Runnable() {
+            @Override public void run() { runLocalSpeed(); }
+        })) return;
         if (!connected || ip().isEmpty()) {
             endSpeed();
             speedLocalResult.setText(
@@ -17710,7 +18359,9 @@ HcIcon.bitmap());
 
     /** Internet do PS4: o payload baixa do servidor mostrado. */
     private void runPs4Speed() {
-        if (!beginSpeed(speedPs4Result)) return;
+        if (!beginSpeed(speedPs4Result, "ps4", new Runnable() {
+            @Override public void run() { runPs4Speed(); }
+        })) return;
         if (!connected || ip().isEmpty()) {
             endSpeed();
             speedPs4Result.setText(
@@ -17971,7 +18622,7 @@ HcIcon.bitmap());
         // Reenviar aparece sempre que permitido, conectado e o
         // payload atual nao esta confirmado ativo.
         boolean showResend = payloadEnabled() && connected
-                && !payloadActive && payloadAssetPresent();
+                && payloadAssetPresent();
         if (payloadResendBtn != null) {
             payloadResendBtn.setVisibility(
                     showResend ? View.VISIBLE : View.GONE);
@@ -18014,6 +18665,38 @@ HcIcon.bitmap());
      *  (caso real do Pedro: permitido, nao ativo, teve que
      *  ativar/desativar na mao). Reenvia com estado visivel
      *  e log; sem consentimento, abre o aviso completo. */
+    private void confirmDeactivatePayload() {
+        themedDialog(getString(R.string.payload_deactivate),
+                text(getString(R.string.payload_deactivate_confirm),
+                        14, TEXT, false),
+                new String[]{getString(R.string.files_cancel),
+                        getString(R.string.payload_deactivate)},
+                new Runnable[]{null, new Runnable() {
+                    @Override public void run() {
+                        declinePayload();
+                        payloadActive = false;
+                        payloadPolling = false;
+                        payloadHandler.removeCallbacks(
+                                payloadPollRunnable);
+                        finishMonitoredSession();
+                        refreshPayloadStatusUi();
+                        logAction("payload",
+                                "desativado pelo usuario (confirmado)");
+                    }
+                }});
+    }
+
+    private void confirmResendPayload() {
+        themedDialog(getString(R.string.payload_resend),
+                text(getString(R.string.payload_resend_confirm),
+                        14, TEXT, false),
+                new String[]{getString(R.string.files_cancel),
+                        getString(R.string.payload_resend)},
+                new Runnable[]{null, new Runnable() {
+                    @Override public void run() { resendPayload(); }
+                }});
+    }
+
     private void resendPayload() {
         if (!payloadHasCurrentConsent() || payloadOff()) {
             showPayloadConsentDialog();
@@ -18027,8 +18710,9 @@ HcIcon.bitmap());
             toast(getString(R.string.payload_resending));
             return;
         }
+        payloadForceResend = payloadActive;
         logAction("payload",
-                "reenvio manual pedido (permitido mas nao ativo)");
+                "reenvio manual pedido (confirmado)");
         toast(getString(R.string.payload_resending));
         maybeSendPayloadThenPoll();
     }
@@ -18059,7 +18743,7 @@ HcIcon.bitmap());
         payloadVerifying = true;
         refreshPayloadStatusUi();
         final String host = ip();
-        executor.execute(new Runnable() {
+        safeExecute(executor, new Runnable() {
             @Override public void run() {
                 final PayloadClient.Status status =
                         PayloadClient.probe(host);
@@ -18133,6 +18817,8 @@ HcIcon.bitmap());
      */
     private void showPayloadConsentDialog() {
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setScrollbarFadingEnabled(false);
         scroll.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(420)));
         scroll.addView(text(getString(R.string.payload_first_msg),
@@ -18176,7 +18862,8 @@ HcIcon.bitmap());
             refreshPayloadStatusUi();
             return;
         }
-        if (payloadActive && System.currentTimeMillis()
+        if (!payloadForceResend && payloadActive
+                && System.currentTimeMillis()
                 - lastPayloadOkMs < 60000) {
             // Ja confirmado ha pouco: reconexao rapida nao
             // re-sonda/reenvia nem loga "reenvio" a toa.
@@ -18241,9 +18928,31 @@ HcIcon.bitmap());
         PayloadClient.Status status = PayloadClient.probe(host);
         if (status != null) {
             payloadRespondingVersion = status.version;
-            if (PAYLOAD_EXPECTED_VERSION.equals(status.version)) {
+            if (PAYLOAD_EXPECTED_VERSION.equals(status.version)
+                    && !payloadForceResend) {
                 return status;
             }
+            if (PAYLOAD_EXPECTED_VERSION.equals(status.version)
+                    && payloadForceResend) {
+                logAction("payload", "reenvio forcado: QUIT na v"
+                        + status.version + " antes de reenviar");
+                PayloadClient.quit(host);
+                boolean freedForce = false;
+                for (int i = 0; i < 5; i++) {
+                    sleepQuiet(700);
+                    if (PayloadClient.probe(host) == null) {
+                        freedForce = true; break;
+                    }
+                }
+                payloadForceResend = false;
+                if (!freedForce) {
+                    logAction("payload", "payload nao liberou apos"
+                            + " QUIT; nada enviado por cima");
+                    return status;
+                }
+                payloadRespondingVersion = "";
+                // cai para o envio abaixo
+            } else {
             // Versao antiga: QUIT uma vez, espera curta. Se
             // continuar respondendo, nao envia por cima; a
             // tela mostra a versao antiga e orienta reiniciar.
@@ -18267,7 +18976,9 @@ HcIcon.bitmap());
                 return null;
             }
             payloadRespondingVersion = "";
+            }
         }
+        payloadForceResend = false;
         if (!payloadAssetPresent()) {
             logAction("payload", "asset ausente nesta versao,"
                     + " nada enviado");
@@ -18414,6 +19125,7 @@ HcIcon.bitmap());
                     .putInt("main_temp_c",
                             Math.max(cpuC, socC)).apply();
         }
+        refreshFtpQueueView();
         if (homeTempView != null) {
             if (active && (cpuC >= 0 || socC >= 0)) {
                 int hot = Math.max(cpuC, socC);
@@ -18430,6 +19142,16 @@ HcIcon.bitmap());
                         R.string.home_temp_none));
                 homeTempView.setTextColor(MUTED);
             }
+        }
+        if (active && Math.max(cpuC, socC) > 0
+                && System.currentTimeMillis()
+                        - tempHistoryLastMs > 10000) {
+            tempHistoryLastMs = System.currentTimeMillis();
+            tempHistory.add(Math.max(cpuC, socC));
+            while (tempHistory.size() > 120) {
+                tempHistory.remove(0);
+            }
+            if (tempGraphView != null) tempGraphView.invalidate();
         }
         checkOverheat(cpuC, socC, active);
         paintSensorCard(tempCpuCard, tempCpuValueView,
@@ -18463,6 +19185,13 @@ HcIcon.bitmap());
         int threshold = prefs.getInt("overheat_threshold_c", 75);
         if (hot < threshold - 3) {
             overheatWasHot = false;
+            // Esfriou: notificacao de temperatura sai sozinha.
+            try {
+                android.app.NotificationManager nm =
+                        (android.app.NotificationManager)
+                        getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(4305);
+            } catch (Exception ignored) {}
             return;
         }
         if (hot < threshold || overheatWasHot) return;
@@ -18539,10 +19268,37 @@ HcIcon.bitmap());
         payloadDirectMemBytes = payloadActive
                 ? status.directMemBytes : -1;
         payloadTotalBytes = payloadActive ? status.totalBytes : -1;
-        payloadUptimeSeconds = payloadActive
-                ? status.uptimeSeconds : -1;
-        payloadModel = payloadActive
-                ? cleanConsoleModel(status.model) : "";
+        // Modelo/uptime: leitura vazia/invalida de um poll nao
+        // apaga a ultima boa (payload ativo com campo vazio nao
+        // e "payload nao leu"). Modelo bom persiste p/ proxima
+        // abertura; uptime fica so em memoria (envelhece).
+        if (payloadActive) {
+            if (status.uptimeSeconds >= 0) {
+                payloadUptimeSeconds = status.uptimeSeconds;
+            }
+            String cleanModel = cleanConsoleModel(status.model);
+            if (!cleanModel.isEmpty()) {
+                payloadModel = cleanModel;
+                prefs.edit().putString("last_model",
+                        cleanModel).apply();
+            } else if (payloadModel.isEmpty()) {
+                payloadModel = prefs.getString("last_model", "");
+            }
+            if ((cleanModel.isEmpty()
+                    || status.uptimeSeconds < 0)
+                    && !payloadModelUptimeLogged) {
+                payloadModelUptimeLogged = true;
+                logAction("payload", "status sem modelo/uptime"
+                        + " utilizavel (modelo cru="
+                        + (status.model == null ? ""
+                                : status.model)
+                        + ", uptime=" + status.uptimeSeconds
+                        + "); mantendo ultima leitura boa");
+            }
+        } else {
+            payloadUptimeSeconds = -1;
+            payloadModelUptimeLogged = false;
+        }
         if (payloadActive && status.consoleName != null
                 && plausibleConsoleName(status.consoleName)) {
             prefs.edit().putString("ps4_console_name",

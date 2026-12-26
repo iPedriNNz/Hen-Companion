@@ -9,7 +9,7 @@ English | [Português](README.md)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
-![Languages](https://img.shields.io/badge/Languages-pt%20%7C%20en%20%7C%20es-9B59B6?style=for-the-badge)
+![Languages](https://img.shields.io/badge/Languages-pt%20%7C%20en%20%7C%20es%20%7C%20pl-9B59B6?style=for-the-badge)
 ![Visitors](https://komarev.com/ghpvc/?username=iPedriNNz-Hen-Companion&label=Visitors&color=FF6B35&style=for-the-badge)
 
 An open-source Android app to manage **your own jailbroken
@@ -27,9 +27,11 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**State described in this README: v0.19.0** (versionCode 39,
+**State described in this README: v0.19.1** (versionCode 45,
 payload 0.5.4, payload unchanged). Launching and switching games
 
+> **v0.19.1:** new Polish language and phone-language detection with English fallback (an unsupported language no longer falls back to Portuguese; updating while stuck in another language switches automatically to the detected phone language), new trophies show up and notify (database plus its `-wal` companion file, 1-minute watcher), install watcher fixed after deleting a game, multi-select captures, mods/cheats hide system items by default, session temperature graph, temperature notification that clears itself when it cools down, a one-time prompt recommending background mode + unrestricted battery (a button for each, plus a decline option), cleaner Home (tap photo/name to edit), visible FTP queue, warning on sensitive FTP folders, confirmation before resending/disabling the payload, scroll indicator, and fields with no real value hide from the screen. Payload 0.5.4 unchanged, installs over v0.19.0.
+>
 > **v0.18.8:** RPI install progress fixed — RPI answers its numbers in **hexadecimal** and the app kept reading zero: the progress bar spun forever and completion came out ambiguous. Progress is now real (and logged), **one install means one notification and one Home card** (RPI and watcher reconciled, no duplicates and no "check the TV" — it's the PS4), the library refreshes within seconds of completion, and the background notification no longer gets stuck on "Waiting for connection" or with a ghost cover. HC icon in a **Vice Neon** style: cyan H, slightly smaller orange C. Payload 0.5.4 unchanged.
 >
 > **v0.18.7:** direct RPI install on **both ports** — **12801** (newer Remote Package Installer forks) and **12800** (classic flatz RPI): the app probes both, uses whichever answers to install and track progress, and logs the port (log, System and technical report); FTP fallback only when neither answers. RPI also counts as an **app** (not a game) in the library and notifications, and tapping the **"now playing"** notification (and the background overheating alert) now opens the app. Payload 0.5.4 unchanged.
@@ -253,8 +255,9 @@ server and without exposing the console to the internet.
   masked IP), asking for the GoldHEN version when it is not
   detectable — optional, but very much needed for diagnostics.
 - **Themes and languages** — PS5 electric blue, minimalist PS4,
-  and Vice Neon themes; Portuguese, English, and Spanish following
-  the phone's language, with manual switching and immediate effect
+  and Vice Neon themes; Portuguese, English, Spanish, and Polish following
+  the phone's language (unsupported languages fall back to
+  English), with manual switching and immediate effect
   (switching language/theme does not disconnect).
 
 ## With and without the payload (it is optional)
@@ -600,10 +603,12 @@ empty/loading/error states.
 
 ### Languages from the phone, with manual switching
 
-Portuguese, English, and Spanish with string parity. On first
-opening, the app uses the phone's language if supported; manual
-switching lives in Settings, with immediate effect and without
-disconnecting from the console.
+Portuguese, English, Spanish, and Polish with string parity.
+On first opening, the app uses the phone's language if supported;
+unsupported languages fall back to English. Updating while in
+another language switches automatically to the detected phone
+language. Manual switching lives in Settings, with immediate
+effect and without disconnecting from the console.
 
 ### Package name kept for in-place updates
 

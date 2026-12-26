@@ -1,5 +1,46 @@
 # Changelog / Relatório de atualização
 
+## v0.19.1 — 2026-12-26
+
+PT: polonês novo (issue #2) e idioma pelo celular com fallback
+para inglês — língua sem suporte não cai mais no português, e
+quem atualizar estando preso em outro idioma troca sozinho para
+o idioma detectado do celular. Troféu novo aparece e notifica
+(banco de troféus + arquivo companheiro `-wal`, vigia leve de
+1 min). Vigia de instalação corrigido: excluir um jogo grande e
+baixar outro não marca mais jogo já instalado como instalando.
+Capturas com seleção múltipla para excluir, mods/cheats sem
+itens do sistema/GoldHEN por padrão (mostrar tudo reversível),
+gráfico de temperatura da sessão, notificação de temperatura
+que sai sozinha ao esfriar, aviso único recomendando ativar
+notificações em segundo plano e liberar bateria irrestrita
+(botão para cada coisa e opção de negar), Home limpa (tocar na
+foto/nome edita), fila FTP visível, teste de rede em fila,
+aviso em pasta sensível do FTP, confirmação ao
+reenviar/desativar payload, indicador de rolagem, campo sem
+valor real some da tela e mascote sem fundo. Payload 0.5.4 sem
+mudança, instala por cima da v0.19.0.
+
+EN: new Polish language (issue #2) and phone-language detection
+with English fallback — an unsupported language no longer falls
+back to Portuguese, and updating while stuck in another
+language switches automatically to the detected phone language.
+New trophies show up and notify (trophy database plus its
+`-wal` companion file, light 1-minute watcher). Install watcher
+fixed: deleting a large game and downloading another no longer
+marks already-installed games as installing. Multi-select
+captures for deletion, mods/cheats hide system/GoldHEN items by
+default (reversible show-all), session temperature graph,
+temperature notification that clears itself when it cools down,
+a one-time prompt recommending background notifications and
+unrestricted battery (a button for each, plus a decline
+option), cleaner Home (tap photo/name to edit), visible FTP
+queue, queued network tests, warning on sensitive FTP folders,
+confirmation before resending/disabling the payload, scroll
+indicator, fields with no real value hide from the screen, and
+a transparent-background mascot. Payload 0.5.4 unchanged,
+installs over v0.19.0.
+
 ## v0.19.0 — 2026-12-22
 
 PT: repaginada visual (barra flutuante transparente com

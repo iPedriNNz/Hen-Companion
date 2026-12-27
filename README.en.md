@@ -4,8 +4,8 @@ English | [Português](README.md) | [Español](README.es.md)
 
 <p align="center"><img src="docs/mascote-hen.png" alt="HEN Companion mascot" width="220"></p>
 
-![Release](https://img.shields.io/github/v/release/iPedriNNz/Hen-Companion?style=for-the-badge&color=25D366&label=Release)
-![Downloads](https://img.shields.io/github/downloads/iPedriNNz/Hen-Companion/total?style=for-the-badge&color=387EF5&label=Downloads)
+![Release](https://img.shields.io/badge/Release-v0.19.1-25D366?style=for-the-badge)
+![Downloads](https://img.shields.io/badge/Downloads-862%2B-387EF5?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)

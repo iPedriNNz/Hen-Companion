@@ -163,7 +163,7 @@ server and without exposing the console to the internet.
   (firmware, jailbreak, payload, log) to copy and send along when
   something goes wrong.
 
-## Features (v0.18)
+## Features (v0.19.1)
 
 - **Network discovery** — on opening, the app tells you on screen
   that it will look for the PS4 on the local network (inside your
@@ -330,7 +330,7 @@ username coming from the console, and launching/switching games.
 ## Hardware actually tested
 
 Everything below was tested on the developer's real console and
-phone, across versions up to v0.18. Whatever is not on this list
+phone, across versions up to v0.19.1. Whatever is not on this list
 has not been tested — it is on the pending list.
 
 | Item | Tested |
@@ -370,7 +370,7 @@ Details of this environment:
   "brick" it — and it only runs with your explicit,
   per-version consent.
 
-### Firmware × jailbreak matrix (v0.18 state)
+### Firmware × jailbreak matrix (v0.19.1 state)
 
 Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 not tested / experimental · ⚪ future
 
@@ -437,7 +437,7 @@ Reports from users on real consoles, credited to whoever tested:
   - Profile name/photo over FTP are not always accessible (the
     PSN photo is the known case); initial/manual photo is the
     honest path.
-- **Out of scope for v0.18** (recorded future priorities, with no
+- **Currently out of scope** (recorded future priorities, with no
   promised date): ~~installing `.pkg` directly via RPI~~ ✅ done
   in v0.18.7 (both ports, 12801/12800, confirmed on a real
   console), and ~~an install-finished notification~~ ✅ done
@@ -453,7 +453,7 @@ build-tools 34.0.0).
 
 ```bash
 ANDROID_HOME=~/android-sdk ./build.sh
-# produces hen-companion-v0.18.apk
+# produces hen-companion-v0.19.1.apk
 ```
 
 The embedded payload lives at
@@ -486,7 +486,7 @@ app/src/main/java/br/com/ps4companion/poc/
 ├── ErrorLog.java        # latest errors for diagnostics
 ├── VideoStreamServer.java # local video streaming for captures
 └── ShareProvider.java   # shares the library image
-app/src/main/res/        # icon and strings (values, values-pt, values-en, values-es)
+app/src/main/res/        # icon and strings (values, values-pt, values-en, values-es, values-pl)
 app/src/main/assets/     # hen-companion-payload.elf (optional payload)
 payload/                 # open payload source (main.c, Makefile, README)
 build.sh                 # manual build, no Gradle

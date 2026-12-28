@@ -158,7 +158,7 @@ internet.
   desbloqueio, payload, log) pra copiar e mandar junto quando
   algo der problema.
 
-## Funcionalidades (v0.18)
+## Funcionalidades (v0.19.1)
 
 - **Descoberta na rede** — ao abrir, o app avisa na tela que vai
   procurar o PS4 na rede local (só dentro de casa). Achando um
@@ -317,7 +317,7 @@ abrir/trocar jogo.
 ## Hardware testado de verdade
 
 Tudo abaixo foi testado em console e celular reais do
-desenvolvedor, ao longo das versões até a v0.18. O que não está
+desenvolvedor, ao longo das versões até a v0.19.1. O que não está
 nesta lista, não foi testado — está na lista de pendências.
 
 | Item | Testado |
@@ -355,7 +355,7 @@ Detalhes desse ambiente:
   na memória e não grava no sistema, então não "bricka" — e só
   roda com o teu consentimento explícito, por versão.
 
-### Matriz firmware × desbloqueio (estado v0.18)
+### Matriz firmware × desbloqueio (estado v0.19.1)
 
 Legenda: 🟢 testado em console real · 🟡 provável, aguardando teste · 🔴 não testado / experimental · ⚪ futuro
 
@@ -421,7 +421,7 @@ Relatos de usuários em consoles reais, com o nome de quem testou:
   - Nome/foto de perfil via FTP nem sempre acessíveis (foto da
     PSN é o caso conhecido); inicial/foto manual é o caminho
     honesto.
-- **Fora do escopo da v0.18** (prioridades futuras registradas,
+- **Fora do escopo atual** (prioridades futuras registradas,
   sem promessa de data): ~~instalar `.pkg` direto via RPI~~ ✅
   feito na v0.18.7 (duas portas, 12801/12800, confirmado no
   console) e ~~notificação de instalação pronta~~ ✅ feito na
@@ -437,7 +437,7 @@ build-tools 34.0.0).
 
 ```bash
 ANDROID_HOME=~/android-sdk ./build.sh
-# gera hen-companion-v0.18.apk
+# gera hen-companion-v0.19.1.apk
 ```
 
 O payload embutido fica em
@@ -469,7 +469,7 @@ app/src/main/java/br/com/ps4companion/poc/
 ├── ErrorLog.java        # últimos erros p/ diagnóstico
 ├── VideoStreamServer.java # streaming local de vídeo das capturas
 └── ShareProvider.java   # compartilha a imagem da biblioteca
-app/src/main/res/        # ícone e strings (values, values-pt, values-en, values-es)
+app/src/main/res/        # ícone e strings (values, values-pt, values-en, values-es, values-pl)
 app/src/main/assets/     # hen-companion-payload.elf (payload opcional)
 payload/                 # fonte aberto do payload (main.c, Makefile, README)
 build.sh                 # compilação manual, sem Gradle

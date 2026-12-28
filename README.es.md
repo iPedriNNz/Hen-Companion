@@ -162,7 +162,7 @@ y sin exponer la consola a internet.
   (firmware, desbloqueo, payload, registro) para copiar y enviar cuando
   algo sale mal.
 
-## Funciones (v0.18)
+## Funciones (v0.19.1)
 
 - **Descubrimiento en red** — al abrirla, la aplicación te dice en pantalla
   que buscará la PS4 en la red local (solo dentro de tu
@@ -328,7 +328,7 @@ nombre de usuario procedente de la consola e iniciar/cambiar juegos.
 ## Hardware realmente probado
 
 Todo lo que sigue se probó en la consola y el teléfono reales del
-desarrollador, en versiones hasta la v0.18. Lo que no está en esta lista
+desarrollador, en versiones hasta la v0.19.1. Lo que no está en esta lista
 no se ha probado: está en la lista de pendientes.
 
 | Elemento | Probado |
@@ -368,7 +368,7 @@ Detalles de este entorno:
   dejarla "brick", y solo se ejecuta con tu consentimiento explícito
   por versión.
 
-### Matriz firmware × jailbreak (estado v0.18)
+### Matriz firmware × jailbreak (estado v0.19.1)
 
 Leyenda: 🟢 probado en una consola real · 🟡 probable, en espera de una prueba · 🔴 no probado / experimental · ⚪ futuro
 
@@ -435,7 +435,7 @@ Informes de usuarios en consolas reales, con crédito a quien probó:
   - El nombre/foto de perfil por FTP no siempre son accesibles (la
     foto de PSN es el caso conocido); inicial/foto manual es el
     camino honesto.
-- **Fuera del alcance de v0.18** (prioridades futuras registradas, sin
+- **Fuera del alcance actual** (prioridades futuras registradas, sin
   fecha prometida): ~~instalar `.pkg` directamente mediante RPI~~ ✅ hecho
   en v0.18.7 (ambos puertos, 12801/12800, confirmado en una consola
   real), y ~~una notificación de instalación finalizada~~ ✅ hecho
@@ -451,7 +451,7 @@ build-tools 34.0.0).
 
 ```bash
 ANDROID_HOME=~/android-sdk ./build.sh
-# produce hen-companion-v0.18.apk
+# produce hen-companion-v0.19.1.apk
 ```
 
 El payload integrado vive en
@@ -484,7 +484,7 @@ app/src/main/java/br/com/ps4companion/poc/
 ├── ErrorLog.java        # últimos errores para diagnósticos
 ├── VideoStreamServer.java # streaming local de video para capturas
 └── ShareProvider.java   # comparte la imagen de la biblioteca
-app/src/main/res/        # icono y cadenas (values, values-pt, values-en, values-es)
+app/src/main/res/        # icono y cadenas (values, values-pt, values-en, values-es, values-pl)
 app/src/main/assets/     # hen-companion-payload.elf (payload opcional)
 payload/                 # fuente abierta del payload (main.c, Makefile, README)
 build.sh                 # compilación manual, sin Gradle

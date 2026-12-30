@@ -1,6 +1,10 @@
 # Changelog / Relatório de atualização
 
+> **Resumo técnico:** app Android `br.com.ps4companion.poc`, versão atual **v0.19.2** (versionCode 70), payload opcional **0.5.4** sem mudança, instala por cima da v0.19.1 sem perder dados. Portas locais: FTP GoldHEN `2121`, BinLoader `9090`, Remote Package Installer `12801` (forks) / `12800` (clássico), payload `9023`. Sem Wake-on-LAN. Status de bugs: [issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1) (PS4 Slim, firmware 12.50, fechar ao selecionar `.pkg`) **corrigida e confirmada no reteste de 2026-12-23**; resta aguardando reteste a tela de capturas no firmware **9.00**. Detalhe de portas/fluxo em [docs/PROTOCOL.md](docs/PROTOCOL.md).
+
 ## v0.19.2 — 2026-12-30
+
+> Status consolidado: issue #1 (12.50) corrigida e confirmada em 2026-12-23; único reteste pendente é capturas no 9.00.
 
 ### lang:pt
 
@@ -915,13 +919,10 @@ Payload 0.5.4 unchanged, installs over v0.18.1.
 ## v0.18.1 — 2026-12-21
 
 PT: atualização de correções defensivas + duas opções novas. Payload
-0.5.4 sem mudança. **Os dois bugs abaixo estão com correção tentada
-e aguardando reteste de quem relatou — ainda não confirmados como
-resolvidos.**
+0.5.4 sem mudança. **Na época, os dois bugs abaixo estavam com correção tentada e aguardando reteste. Atualização: o de 12.50 (issue #1) foi confirmado corrigido em 2026-12-23; o de capturas no 9.00 segue aguardando reteste.**
 
 EN: defensive-fix update + two new options. Payload 0.5.4
-unchanged. **Both bugs below have a fix attempted and are awaiting
-retest by the reporters — not yet confirmed fixed.**
+unchanged. **At the time, both bugs below had a fix attempted and were awaiting retest. Update: the 12.50 one (issue #1) was confirmed fixed on 2026-12-23; the 9.00 captures one is still awaiting retest.**
 
 ### Correções tentadas / Fix attempts (aguardando reteste / awaiting retest)
 

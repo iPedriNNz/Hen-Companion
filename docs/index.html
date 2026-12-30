@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEN Companion — Gerenciar PS4 GoldHEN pelo celular Android</title>
+<meta name="description" content="App Android open source para gerenciar PS4 desbloqueado com GoldHEN pela rede local: instalar PKG sem PC, abrir e trocar de jogo, temperatura, troféus, capturas e mods. Sem servidor, sem conta.">
+<meta name="keywords" content="PS4 GoldHEN Android, gerenciar PS4 pelo celular, instalar PKG PS4 sem PC, Remote Package Installer, temperatura PS4 GoldHEN, troféus PS4, HEN Companion">
+<link rel="canonical" href="https://ipedrinnz.github.io/Hen-Companion/">
+<meta property="og:title" content="HEN Companion — PS4 GoldHEN pelo celular">
+<meta property="og:description" content="Instalar .pkg sem PC, abrir jogo de outro cômodo, temperatura, troféus e capturas no Android. Open source, rede local, sem servidor.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://raw.githubusercontent.com/iPedriNNz/Hen-Companion/main/docs/mascote-hen.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"HEN Companion","applicationCategory":"UtilitiesApplication","operatingSystem":"Android 8.0+","softwareVersion":"0.19.2","license":"https://opensource.org/licenses/MIT","downloadUrl":"https://github.com/iPedriNNz/Hen-Companion/releases/latest","description":"Gerenciar PS4 GoldHEN pelo celular Android na rede local: instalar PKG sem PC, temperatura, troféus, capturas e mods."}</script>
+<style>
+:root{--bg:#070a12;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--txt:#eef2ff;--mut:#a7b0c8;--acc:#38e8b0;--acc2:#8b5cf6}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#1b2a6b,transparent),radial-gradient(800px 500px at 90% 0,#3b1470,transparent),var(--bg);color:var(--txt);line-height:1.6}
+.wrap{max-width:1040px;margin:auto;padding:28px 20px 64px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px}nav a{color:var(--mut);text-decoration:none;margin-left:16px}
+.hero{text-align:center;padding:56px 0 36px}.hero img{width:170px;max-width:55vw}
+h1{font-size:clamp(2.2rem,6vw,4rem);margin:.2em 0;line-height:1.05}h2{margin-top:48px}
+.sub{color:var(--mut);font-size:1.15rem;max-width:720px;margin:14px auto}
+.btn{display:inline-block;background:linear-gradient(135deg,var(--acc),#22c55e);color:#04120c;font-weight:800;padding:14px 26px;border-radius:999px;text-decoration:none;margin:8px}
+.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;backdrop-filter:blur(8px)}
+.card h3{margin-top:0}.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}.shots img{width:100%;border-radius:16px;border:1px solid var(--line)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0}
+footer{color:var(--mut);text-align:center;margin-top:56px;font-size:.95rem}code{background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body><div class="wrap">
+<nav><strong>🐔 HEN Companion</strong><span><a href="#recursos">Recursos</a><a href="#compatibilidade">Compatibilidade</a><a href="#faq">FAQ</a><a href="https://github.com/iPedriNNz/Hen-Companion">GitHub</a></span></nav>
+<header class="hero">
+<img src="mascote-hen.png" alt="Mascote do HEN Companion">
+<h1>Seu PS4 GoldHEN,<br>no celular.</h1>
+<p class="sub">Gerenciar PS4 GoldHEN pelo celular Android, instalar PKG sem PC nem pendrive, abrir jogo de outro cômodo, ver temperatura, troféus e capturas. Tudo pela rede local de casa, sem servidor e sem conta.</p>
+<a class="btn" href="https://github.com/iPedriNNz/Hen-Companion/releases/latest">⬇️ Baixar o APK (v0.19.2)</a>
+<a class="btn ghost" href="https://github.com/iPedriNNz/Hen-Companion">Código no GitHub</a>
+<p class="mut">Android 8.0+ · Payload opcional 0.5.4 · 12 idiomas · Licença MIT · Open source</p>
+</header>
+
+<h2 id="recursos">O que ele faz na prática</h2>
+<div class="grid">
+<div class="card"><h3>🎮 Abrir e trocar de jogo</h3><p>Toca na capa na biblioteca do celular e o jogo abre no PS4, com notificação com capa. App aberto é avisado como “Aberto agora”.</p></div>
+<div class="card"><h3>📦 Instalar .pkg sem PC</h3><p>Arquivo sai do Android direto pro console. Com payload ativo o app abre o Remote Package Installer sozinho; sem payload, RPI aberto ou FTP. Fila de vários .pkg.</p></div>
+<div class="card"><h3>🌡️ Temperatura do PS4</h3><p>CPU/SoC ao vivo, histórico com média e pico e alerta de superaquecimento.</p></div>
+<div class="card"><h3>🏆 Troféus e capturas</h3><p>Troféus por usuário com data/hora no fuso do celular, guia PowerPyx, fotos e vídeos para baixar e compartilhar.</p></div>
+<div class="card"><h3>🧩 Mods por jogo</h3><p>Mods, plugins e cheats agrupados pelo jogo instalado, com busca que não trava.</p></div>
+<div class="card"><h3>🔔 Notificações honestas</h3><p>Instalação e patch concluídos avisam com nome do jogo. Erro sempre avisa, nada termina em silêncio.</p></div>
+</div>
+
+<h2>Telas</h2>
+<div class="shots">
+<img src="screenshots/inicio.jpg" alt="Tela inicial do HEN Companion" loading="lazy">
+<img src="screenshots/biblioteca.jpg" alt="Biblioteca de jogos PS4 no celular" loading="lazy">
+<img src="screenshots/trofeus.jpg" alt="Troféus PS4 no celular" loading="lazy">
+<img src="screenshots/sistema.jpg" alt="Sistema e temperatura do PS4" loading="lazy">
+<img src="screenshots/instalar.jpg" alt="Instalar PKG no PS4 pelo Android" loading="lazy">
+<img src="screenshots/mods.jpg" alt="Mods plugins e cheats PS4" loading="lazy">
+</div>
+
+<h2 id="compatibilidade">Compatibilidade, sem chute</h2>
+<table>
+<tr><th>Firmware</th><th>Estado</th></tr>
+<tr><td>14.04 · 13.02 · 12.50</td><td>🟢 Testado pela comunidade (12.50: issue #1 corrigida e confirmada em 23/12/2026)</td></tr>
+<tr><td>13.52</td><td>🟢 Testado em console real do desenvolvedor</td></tr>
+<tr><td>9.00</td><td>🟡 Parcial, capturas aguardando reteste</td></tr>
+<tr><td>nexHEN</td><td>🟡 Provável pelas mesmas portas, não testado</td></tr>
+<tr><td>PS5 / etaHEN</td><td>⚪ Futuro experimental, nada implementado</td></tr>
+</table>
+<p class="mut">Portas locais: FTP <code>2121</code> · RPI <code>12801</code>/<code>12800</code> · BinLoader <code>9090</code> · Payload <code>9023</code>. Nunca exponha para a internet; fora de casa só via VPN. Detalhe em <a href="PROTOCOL.md">PROTOCOL.md</a>.</p>
+
+<h2 id="faq">Perguntas frequentes</h2>
+<details><summary>Precisa de PC ou pendrive para instalar .pkg?</summary><p>Não. O arquivo sai do celular direto para o PS4 na mesma rede.</p></details>
+<details><summary>Funciona sem o payload?</summary><p>Sim. Biblioteca, troféus, capturas, arquivos e instalação via RPI aberto/FTP funcionam só com o FTP do GoldHEN. O payload opcional acende abrir jogo, temperatura e abrir o RPI sozinho, sempre com consentimento por versão.</p></details>
+<details><summary>Como atualizar sem perder dados?</summary><p>Instala o APK novo por cima do antigo, da release oficial. IP, perfil, favoritos e cache ficam.</p></details>
+<details><summary>Deu problema, como reporto?</summary><p>Botão Relatório técnico no app, copia e cola numa issue no GitHub. Ele mascara IP e usuário.</p></details>
+
+<footer>
+<p>HEN Companion é ferramenta para o console do próprio usuário. Não distribui, hospeda nem linka jogos. Desenvolvimento com ajuda de IA, declarado no README; traduções novas sem revisão de nativo. Projeto oficial sem PR/commit direto, forks bem-vindos. Licença MIT.</p>
+<p><a href="https://github.com/iPedriNNz/Hen-Companion/releases/latest">Download</a> · <a href="https://github.com/iPedriNNz/Hen-Companion/issues/new/choose">Reportar bug</a> · <a href="https://github.com/iPedriNNz/Hen-Companion/blob/main/CHANGELOG.md">Changelog</a></p>
+</footer>
+</div></body></html>

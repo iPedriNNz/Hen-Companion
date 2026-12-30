@@ -27,81 +27,22 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**State described in this README: v0.19.2** (versionCode 70,
-payload 0.5.4, payload unchanged). Launching and switching games
+**v0.19.2** (versionCode 70) · **Optional payload 0.5.4** (unchanged) · [⬇️ Download the APK](https://github.com/iPedriNNz/Hen-Companion/releases/latest) · [Project site](https://ipedrinnz.github.io/Hen-Companion/)
 
-> **v0.19.2:** RPI now opens by itself when installing a `.pkg`
-> if it is installed and the payload is active (without the
-> payload: RPI already open, or FTP), a sequential queue for
-> several `.pkg` files, mods/plugins/cheats grouped by installed
-> game with search that doesn't freeze and loading that shows
-> step and count, the PowerPyx trophy guide without 404 errors
-> plus a game map, a 3-step first-run guide, Help for known
-> errors, a home-screen widget, temperature history with average
-> and peak, a patch-finished notification, open apps reported as
-> "Open now" (not as a game), a persistent notification that
-> survives clearing the others, automatic reconnection with an
-> honest disconnected state, an empty library read no longer
-> wiping the cache, trophies per user with ID detection,
-> date/time in the phone's time zone and a warning when the
-> trophy database is outdated (with how to update it), 12
-> languages in the picker (Arabic with RTL, German new), a Graphite neon
-> theme, a general visual cleanup with no walls of text or
-> jargon, long-press to favorite, a report that doesn't freeze,
-> and update notes in the app's language. No Wake-on-LAN: rest
-> mode kills the payload, so resending is manual and confirmed
-> only, always probing first whether it already answers.
-> Payload 0.5.4 unchanged, installs over v0.19.1.
->
-> **v0.19.1:** new Polish language and phone-language detection with English fallback (an unsupported language no longer falls back to Portuguese; updating while stuck in another language switches automatically to the detected phone language), new trophies show up and notify (database plus its `-wal` companion file, 1-minute watcher), install watcher fixed after deleting a game, multi-select captures, mods/cheats hide system items by default, session temperature graph, temperature notification that clears itself when it cools down, a one-time prompt recommending background mode + unrestricted battery (a button for each, plus a decline option), cleaner Home (tap photo/name to edit), visible FTP queue, warning on sensitive FTP folders, confirmation before resending/disabling the payload, scroll indicator, and fields with no real value hide from the screen. Payload 0.5.4 unchanged, installs over v0.19.0.
->
-> **v0.18.8:** RPI install progress fixed — RPI answers its numbers in **hexadecimal** and the app kept reading zero: the progress bar spun forever and completion came out ambiguous. Progress is now real (and logged), **one install means one notification and one Home card** (RPI and watcher reconciled, no duplicates and no "check the TV" — it's the PS4), the library refreshes within seconds of completion, and the background notification no longer gets stuck on "Waiting for connection" or with a ghost cover. HC icon in a **Vice Neon** style: cyan H, slightly smaller orange C. Payload 0.5.4 unchanged.
->
-> **v0.18.7:** direct RPI install on **both ports** — **12801** (newer Remote Package Installer forks) and **12800** (classic flatz RPI): the app probes both, uses whichever answers to install and track progress, and logs the port (log, System and technical report); FTP fallback only when neither answers. RPI also counts as an **app** (not a game) in the library and notifications, and tapping the **"now playing"** notification (and the background overheating alert) now opens the app. Payload 0.5.4 unchanged.
->
-> **v0.18.6:** an **About** tab under More (maintainer signature, GitHub, report a bug/compatibility, check for updates, MIT license and AI transparency); the update dialog now shows **what changed in the new version** before downloading (official changelog, loaded without blocking the flow — if it cannot load, it says so and everything continues as usual); temperature in **°C/°F** — °F by default when the app is in English, manual switch in Settings applying to Home, System, notifications, the overheating threshold and the report. Payload 0.5.4 unchanged.
->
-> **v0.18.5:** background mode no longer stuck on "Waiting for connection" while the app is connected (probe separated from the library check, shared connected state, no competing background FTP); installs tracked in **real time** (~7 s while active) — library appearance or stopped growth closes the progress and posts completion with name and cover; **errors always notify** (timeout, 15 min cap, vanished folder, failed read) with name and reason; closing/reopening reconciles instead of reviving a finished install; manual library refresh notifies like the automatic one; small/homebrew titles without a readable name are notified by code instead of vanishing, the library refreshes itself when an install completes, and uninstalling/reinstalling the same title notifies again (watcher baseline pruned when the folder vanishes; dedupe cleared on removal). Payload 0.5.4 unchanged.
+Manage a GoldHEN PS4 from your phone, install PKG files on PS4 from Android without a PC, check PS4 temperature, trophies, captures and mods over your home local network. No server, no account, no USB stick.
 
-from the phone were validated on a real console in v0.18.0;
-v0.18.1 brings defensive fixes for the two known bugs below
-(**awaiting retest** on the reporters' firmwares), an optional
-keep-in-background mode (off by default) and update checking
-against the official GitHub release. v0.18.2 adds transfer
-notifications in the Android notification area: progress and
-completion/failure for installs and downloads **started by the
-app** (.pkg via RPI with task progress when RPI reports it, .pkg
-via FTP with %/MB/speed, captures, files and save backups
-downloaded to the phone). With the app open and connected, it
-also detects an install/download started directly on the console
-(new folder under `/user/app` or `/user/patch`) and tracks it by
-observed on-disk size — a labeled estimate with no official %,
-because the PS4 exposes neither the total nor a task API; an
-install done while the app is closed raises no notification.
-The update check no longer depends on the GitHub API limit
-(HTTP 403), the "playing for" session survives the app being
-killed by the system, and Settings offer unrestricted battery
-use for background mode. v0.18.3 syncs the library
-automatically: with the app open and connected, a light check
-at the interval set in Settings (off/1/2/5/10 min, default
-1 min; library only, no captures/mods/trophies scan) detects a
-newly installed title on the console and notifies with name and
-cover (once per title, telling games from apps: "New game
-installed" / "New app installed"); the baseline also stores
-each title's version, so a patch installed over a patch raises
-"Game updated: v1.05 → v1.06" (or "App updated"); with background mode on, the check runs
-at the same interval even with the app minimized. The known-titles baseline is stored on the
-phone, so the first sync raises no spam and a game installed
-while the app was closed shows up as new on the next read. On open/connect, the app checks for an update before sending
-the payload and asks whether to update or continue; before
-downloading/installing an update it cleanly closes the PS4
-connections (FTP QUIT, watcher/polling stopped) so no ghost
-session is left on the GoldHEN FTP server, and connecting on
-open retries with backoff and auto-rediscovers if the saved IP
-does not answer. The
-technical report now includes phone model, Android version,
-battery state and background mode state.
-See [CHANGELOG.md](CHANGELOG.md).
+### Real use cases
+
+| I want to… | HEN Companion does it |
+|---|---|
+| Launch or switch games from another room | Tap the cover in the phone library (payload active) |
+| Install `.pkg` without PC or USB | Sends from Android; with payload active it opens RPI by itself, without payload it uses an open RPI or FTP |
+| Know if the PS4 is hot | CPU/SoC temperature, history with average/peak and alerts |
+| See trophies and captures on the phone | Trophies per user with date/time, photos and videos to download/share |
+| Track installs and patches | Progress and completion notifications, with the game name |
+| Organize mods, plugins and cheats | Grouped by installed game, with search |
+
+Full version history in [CHANGELOG.md](CHANGELOG.md) · ports and technical flow in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Download
 
@@ -508,6 +449,20 @@ Reports from users on real consoles, credited to whoever tested:
   in v0.18.5; uninstalling a game remotely, right at the end;
   connecting from outside the home via VPN, last of all;
   ~~an About tab with a GitHub link~~ ✅ done in v0.18.6.
+
+## FAQ
+
+**Do I need a PC or USB stick to install `.pkg`?** No. The file goes from the Android phone straight to the PS4 on the same network: with the payload active the app opens Remote Package Installer by itself; without the payload, RPI must already be open or the upload falls back to FTP.
+
+**Does it work without the payload?** Yes. Library, trophies, captures, files, saves and installing via an open RPI/FTP work with GoldHEN FTP alone. The optional payload enables launching/switching games, temperature, "playing now" and opening RPI by itself.
+
+**What is a kernel panic?** The PS4 freezing or rebooting from a system-level fault, a known risk of any homebrew/payload. The HEN Companion payload lives only in memory, writes nothing to the system, is only sent with per-version consent, and is never resent over one that already answers nor automatically after rest mode.
+
+**How do I update without losing data?** Install the new APK over the old one from the [official release](https://github.com/iPedriNNz/Hen-Companion/releases/latest). The package name is kept on purpose, so IP, profile, favorites and cache stay.
+
+**How do I send a technical report?** In the app, **Technical report** button on the home screen, copy the text and paste it into an [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose). It masks IP and username and shows firmware, payload, ports and log.
+
+**Can I use it away from home?** Only via VPN into the home network. Never expose FTP (2121), BinLoader (9090), RPI (12801/12800) or payload (9023) to the internet.
 
 ## Building
 

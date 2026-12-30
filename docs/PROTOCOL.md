@@ -1,0 +1,43 @@
+# HEN Companion — Protocolo local / Local protocol
+
+Especificação objetiva do que o app Android (`br.com.ps4companion.poc`, v0.19.2) conversa com um PS4 com GoldHEN na rede local. Sem servidor, sem conta, sem nuvem. Payload opcional 0.5.4, só na memória, só com consentimento por versão.
+
+## Portas
+
+| Serviço | Porta | Uso |
+|---|---|---|
+| FTP do GoldHEN | 2121 | Biblioteca, capas, troféus (`trophy_local.db` + `-wal`), capturas, perfil, arquivos, saves, envio de `.pkg` |
+| Remote Package Installer (RPI) | 12801 | Forks novos do RPI: instalar `.pkg` e acompanhar progresso |
+| Remote Package Installer (RPI) | 12800 | RPI clássico (flatz): mesma função, porta antiga |
+| BinLoader do GoldHEN | 9090 | Envio do payload próprio (com consentimento) |
+| Payload do HEN Companion | 9023 | Jogo aberto, usuário, firmware, espaço livre, temperatura CPU/SoC, abrir/trocar jogo |
+
+Nunca exponha essas portas para a internet. Fora de casa, só via VPN na rede doméstica.
+
+## Fluxo de instalação `.pkg`
+
+1. Com payload ativo e RPI instalado no PS4, o app abre o RPI sozinho e aguarda a porta responder.
+2. Sonda **12801** primeiro; se não responder, sonda **12800**; usa a que responder e registra a porta no log/relatório.
+3. Sem payload, o RPI precisa já estar aberto no console.
+4. Se nenhuma porta do RPI responder, **fallback FTP** (2121) e a tela diz isso. Erro nunca termina em silêncio.
+5. Vários `.pkg` entram em fila sequencial, um depois do outro, cada item com nome.
+
+## Progresso do RPI (`get_task_progress`)
+
+O RPI responde os números de progresso em **hexadecimal**. Ler como decimal faz o progresso parecer zero para sempre (bug corrigido na v0.18.8). O parser aceita hex com ou sem aspas e reconcilia RPI + vigia de biblioteca para gerar **uma** notificação e **um** card por instalação, com nome do jogo, nunca código enquanto instala. Patch concluído avisa igual à instalação.
+
+## Cache, reconexão e repouso
+
+- Cache primeiro: biblioteca, troféus e mods abrem do cache do celular; atualização em segundo plano só do necessário, com concorrência limitada e fila visível em linguagem humana.
+- Leitura zerada da biblioteca **não** apaga cache bom.
+- Reconexão automática detecta o PS4 de volta na rede local; estado desconectado é honesto, sem ícone preso.
+- **Sem Wake-on-LAN:** o repouso mata o payload e tentar subir de novo pode congelar o PS4. Reenvio de payload é só manual e confirmado, sempre sondando antes se a porta 9023 já responde, nunca por cima e nunca automático após o repouso.
+- Consentimento do payload nunca é herdado entre versões; opção "Não, só o app" mantém o app completo sem payload.
+
+## Compatibilidade (sem chute)
+
+Testado em console real: 13.52 (desenvolvedor). Testado pela comunidade: 14.04, 13.02 e 12.50 (issue #1 corrigida e confirmada em 2026-12-23). Firmware 9.00: parcial, capturas aguardando reteste. nexHEN: provável pelas mesmas portas, não testado. PS5/etaHEN: futuro experimental, nada implementado.
+
+## Segurança e projeto
+
+Ferramenta para o console do próprio usuário; não distribui, hospeda nem linka jogos e não embute binários de terceiros. Licença MIT. O projeto oficial não aceita PR/commit direto (só o mantenedor publica o APK oficial); forks são bem-vindos. Desenvolvimento com ajuda de IA, declarado nos READMEs; traduções novas sem revisão de nativo.

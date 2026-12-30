@@ -27,82 +27,22 @@ tu consentimiento explícito — consulta
 > distribuye, aloja ni enlaza juegos ni ningún contenido con derechos de autor,
 > y no incorpora binarios de terceros.
 
-**Estado descrito en este README: v0.19.2** (versionCode 70,
-payload 0.5.4, payload sin cambios). Iniciar y cambiar juegos
+**v0.19.2** (versionCode 70) · **Payload opcional 0.5.4** (sin cambios) · [⬇️ Descargar el APK](https://github.com/iPedriNNz/Hen-Companion/releases/latest) · [Sitio del proyecto](https://ipedrinnz.github.io/Hen-Companion/)
 
-> **v0.19.2:** el RPI se abre solo al instalar un `.pkg` cuando
-> está instalado y el payload está activo (sin payload: RPI ya
-> abierto o FTP), fila secuencial de varios `.pkg`,
-> mods/plugins/trucos por juego instalado con búsqueda sin
-> trabar y carga con etapa y conteo, guía de trofeos PowerPyx
-> sin error 404 con mapa de juegos, primeros pasos en 3 etapas,
-> Ayuda con errores conocidos, widget en la pantalla inicial,
-> historial de temperatura con promedio y pico, notificación de
-> parche terminado, app abierta avisada como "Abierta ahora"
-> (no como juego), notificación persistente que no desaparece al
-> limpiar las demás, reconexión automática con estado
-> desconectado honesto, una lectura vacía de la biblioteca no
-> borra la caché, trofeos por usuario con detección por ID,
-> fecha/hora en la zona horaria del teléfono y aviso cuando la
-> base de trofeos está antigua (con cómo actualizarla), 12
-> idiomas en el selector (árabe con RTL, alemán nuevo), tema Grafito neón,
-> limpieza visual general sin textos largos ni jerga, mantener
-> presionado un juego para marcarlo favorito, informe sin trabar
-> y notas de actualización en el idioma de la app. Sin
-> Wake-on-LAN: el reposo mata el payload, así que reenviar es
-> solo manual y confirmado, sondando siempre antes si ya
-> responde. Payload 0.5.4 sin cambios, se instala sobre la
-> v0.19.1.
->
-> **v0.19.1:** nuevo idioma polaco y detección del idioma del teléfono con inglés como alternativa (un idioma no compatible ya no vuelve al portugués; al actualizar estando bloqueado en otro idioma se cambia automáticamente al idioma detectado del teléfono), los trofeos nuevos aparecen y notifican (base de datos más su archivo complementario `-wal`, vigilante de 1 minuto), vigilante de instalación corregido tras eliminar un juego, capturas con selección múltiple, los mods/trucos ocultan los elementos del sistema por defecto, gráfico de temperatura de la sesión, notificación de temperatura que se borra sola cuando se enfría, un aviso único que recomienda el modo en segundo plano + batería sin restricciones (un botón para cada uno, además de una opción para rechazarlo), Inicio más limpio (toca la foto/el nombre para editar), cola FTP visible, advertencia en carpetas FTP sensibles, confirmación antes de reenviar/desactivar el payload, indicador de desplazamiento, y los campos sin un valor real se ocultan de la pantalla. Payload 0.5.4 sin cambios, se instala sobre la v0.19.0.
->
-> **v0.18.8:** progreso de instalación de RPI corregido — RPI responde sus números en **hexadecimal** y la aplicación seguía leyendo cero: la barra de progreso giraba para siempre y la finalización resultaba ambigua. Ahora el progreso es real (y queda registrado), **una instalación significa una notificación y una tarjeta en Inicio** (RPI y vigilante reconciliados, sin duplicados y sin "revisa la TV" — es la PS4), la biblioteca se actualiza en segundos tras la finalización, y la notificación en segundo plano ya no se queda bloqueada en "Esperando conexión" ni con una portada fantasma. Icono HC con estilo **Vice Neon**: H cian, C naranja ligeramente más pequeña. Payload 0.5.4 sin cambios.
->
-> **v0.18.7:** instalación directa de RPI en **ambos puertos** — **12801** (forks más recientes de Remote Package Installer) y **12800** (RPI clásico de flatz): la aplicación prueba ambos, usa el que responda para instalar y seguir el progreso, y registra el puerto (registro, Sistema e informe técnico); alternativa por FTP solo cuando ninguno responde. RPI también cuenta como una **aplicación** (no un juego) en la biblioteca y las notificaciones, y tocar la notificación de **"jugando ahora"** (y la alerta de sobrecalentamiento en segundo plano) ahora abre la aplicación. Payload 0.5.4 sin cambios.
->
-> **v0.18.6:** una pestaña **Acerca de** en Más (firma del mantenedor, GitHub, informar de un error/compatibilidad, buscar actualizaciones, licencia MIT y transparencia sobre IA); el diálogo de actualización ahora muestra **qué cambió en la nueva versión** antes de descargar (registro de cambios oficial, cargado sin bloquear el flujo — si no puede cargar, lo dice y todo continúa como siempre); temperatura en **°C/°F** — °F por defecto cuando la aplicación está en inglés, cambio manual en Ajustes que se aplica a Inicio, Sistema, notificaciones, el umbral de sobrecalentamiento y el informe. Payload 0.5.4 sin cambios.
->
-> **v0.18.5:** el modo en segundo plano ya no se queda bloqueado en "Esperando conexión" mientras la aplicación está conectada (sonda separada de la comprobación de la biblioteca, estado conectado compartido, sin FTP en segundo plano compitiendo); instalaciones seguidas en **tiempo real** (~7 s mientras está activa) — la aparición en la biblioteca o el crecimiento detenido cierra el progreso y publica la finalización con nombre y portada; **los errores siempre notifican** (tiempo de espera agotado, límite de 15 min, carpeta desaparecida, lectura fallida) con nombre y motivo; cerrar/reabrir reconcilia en lugar de revivir una instalación terminada; la actualización manual de la biblioteca notifica como la automática; los títulos pequeños/homebrew sin un nombre legible se notifican por código en lugar de desaparecer, la biblioteca se actualiza sola cuando una instalación termina, y desinstalar/reinstalar el mismo título notifica de nuevo (base del vigilante podada cuando la carpeta desaparece; deduplicación borrada al eliminar). Payload 0.5.4 sin cambios.
+Gestionar PS4 GoldHEN desde el celular, instalar PKG en PS4 desde Android sin PC, ver temperatura de PS4, trofeos, capturas y mods por la red local de casa. Sin servidor, sin cuenta, sin pendrive.
 
-desde el teléfono se validaron en una consola real en la v0.18.0;
-la v0.18.1 trae correcciones defensivas para los dos errores conocidos de abajo
-(**en espera de nueva prueba** en los firmwares de quienes los informaron), un modo
-opcional para mantenerse en segundo plano (desactivado por defecto) y comprobación de actualizaciones
-contra la versión oficial de GitHub. La v0.18.2 añade notificaciones de transferencia
-en el área de notificaciones de Android: progreso y
-finalización/fallo de instalaciones y descargas **iniciadas por la
-aplicación** (.pkg vía RPI con progreso de la tarea cuando RPI lo informa, .pkg
-vía FTP con %/MB/velocidad, capturas, archivos y copias de seguridad de partidas guardadas
-descargadas al teléfono). Con la aplicación abierta y conectada, también
-detecta una instalación/descarga iniciada directamente en la consola
-(carpeta nueva en `/user/app` o `/user/patch`) y la sigue por el
-tamaño observado en disco — una estimación etiquetada sin % oficial,
-porque la PS4 no expone ni el total ni una API de tareas; una
-instalación hecha con la aplicación cerrada no genera ninguna notificación.
-La comprobación de actualizaciones ya no depende del límite de la API de GitHub
-(HTTP 403), la sesión de "jugando durante" sobrevive a que el sistema
-cierre la aplicación, y Ajustes ofrece uso de batería sin restricciones
-para el modo en segundo plano. La v0.18.3 sincroniza la biblioteca
-automáticamente: con la aplicación abierta y conectada, una comprobación ligera
-en el intervalo establecido en Ajustes (desactivado/1/2/5/10 min, por defecto
-1 min; solo biblioteca, sin escaneo de capturas/mods/trofeos) detecta un
-título recién instalado en la consola y notifica con nombre y
-portada (una vez por título, distinguiendo juegos de aplicaciones: "Nuevo juego
-instalado" / "Nueva aplicación instalada"); la base también almacena
-la versión de cada título, así que un parche instalado sobre un parche genera
-"Juego actualizado: v1.05 → v1.06" (o "Aplicación actualizada"); con el modo en segundo plano activado, la comprobación se ejecuta
-en el mismo intervalo incluso con la aplicación minimizada. La base de títulos conocidos se almacena en el
-teléfono, así que la primera sincronización no genera spam y un juego instalado
-mientras la aplicación estaba cerrada aparece como nuevo en la siguiente lectura. Al abrir/conectar, la aplicación busca una actualización antes de enviar
-el payload y pregunta si actualizar o continuar; antes de
-descargar/instalar una actualización cierra limpiamente las conexiones de la PS4
-(FTP QUIT, vigilante/sondeo detenidos) para que no quede ninguna sesión fantasma
-en el servidor FTP de GoldHEN, y conectar al
-abrir reintenta con espera progresiva y redescubre automáticamente si la IP guardada
-no responde. El
-informe técnico ahora incluye modelo del teléfono, versión de Android,
-estado de la batería y estado del modo en segundo plano.
-Consulta [CHANGELOG.md](CHANGELOG.md).
+### Casos de uso reales
+
+| Quiero… | HEN Companion lo hace |
+|---|---|
+| Abrir o cambiar de juego desde otra habitación | Toca la portada en la biblioteca del celular (payload activo) |
+| Instalar `.pkg` sin PC ni pendrive | Envía desde Android; con payload activo abre RPI solo, sin payload usa RPI abierto o FTP |
+| Saber si la PS4 está caliente | Temperatura CPU/SoC, historial con media/pico y alertas |
+| Ver trofeos y capturas en el celular | Trofeos por usuario con fecha/hora, fotos y vídeos para descargar/compartir |
+| Seguir instalación y parche | Notificación de progreso y de finalización, con nombre del juego |
+| Organizar mods, plugins y trucos | Agrupados por juego instalado, con búsqueda |
+
+Historial completo en [CHANGELOG.md](CHANGELOG.md) · puertos y flujo técnico en [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Descarga
 
@@ -508,6 +448,20 @@ Informes de usuarios en consolas reales, con crédito a quien probó:
   en v0.18.5; desinstalar un juego de forma remota, bien al final;
   conectarse desde fuera de casa mediante VPN, por último;
   ~~una pestaña Acerca de con un enlace a GitHub~~ ✅ hecho en v0.18.6.
+
+## Preguntas frecuentes
+
+**¿Necesito PC o pendrive para instalar `.pkg`?** No. El archivo va del celular Android directo a la PS4 en la misma red: con payload activo la app abre Remote Package Installer sola; sin payload, RPI debe estar abierto o el envío cae a FTP.
+
+**¿Funciona sin el payload?** Sí. Biblioteca, trofeos, capturas, archivos, saves e instalación vía RPI abierto/FTP funcionan solo con el FTP de GoldHEN. El payload opcional activa abrir/cambiar juego, temperatura, «jugando ahora» y abrir RPI solo.
+
+**¿Qué es un kernel panic?** La PS4 se congela o reinicia por fallo a nivel de sistema, riesgo conocido de cualquier homebrew/payload. El payload de HEN Companion vive solo en memoria, no escribe en el sistema, solo se envía con consentimiento por versión y nunca se reenvía sobre uno que ya responde ni automáticamente tras el reposo.
+
+**¿Cómo actualizo sin perder datos?** Instala el APK nuevo sobre el antiguo desde la [release oficial](https://github.com/iPedriNNz/Hen-Companion/releases/latest). El package name se mantiene a propósito, así IP, perfil, favoritos y caché quedan.
+
+**¿Cómo envío un informe técnico?** En la app, botón **Informe técnico** en la pantalla inicial, copia el texto y pégalo en una [issue](https://github.com/iPedriNNz/Hen-Companion/issues/new/choose). Enmascara IP y nombre de usuario y muestra firmware, payload, puertos y registro.
+
+**¿Puedo usarlo fuera de casa?** Solo mediante VPN a la red doméstica. Nunca expongas FTP (2121), BinLoader (9090), RPI (12801/12800) ni payload (9023) a internet.
 
 ## Compilación
 

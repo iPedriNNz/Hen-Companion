@@ -26,9 +26,9 @@ details{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 <header class="hero"><img src="mascote-hen.png" alt="Mascote galinha do HEN Companion, app Android para PS4 GoldHEN">
 <h1>Seu PS4 GoldHEN,<br>no celular.</h1>
 <p class="sub">Gerenciar PS4 desbloqueado com GoldHEN pelo celular Android: instalar PKG sem PC nem pendrive, abrir e trocar de jogo de outro cômodo, acompanhar temperatura, troféus, capturas e mods. Tudo pela rede local de casa, sem servidor e sem conta.</p>
-<a class="btn" href="https://github.com/iPedriNNz/Hen-Companion/releases/latest">⬇️ Baixar APK v0.19.2</a>
+<a class="btn" href="https://github.com/iPedriNNz/Hen-Companion/releases/latest">⬇️ Baixar APK <span id="ver">v0.19.2</span></a>
 <a class="btn ghost" href="https://github.com/iPedriNNz/Hen-Companion">Código no GitHub</a>
-<p class="mut">Android 8.0+ · Payload opcional 0.5.4 · 12 idiomas · Licença MIT · Open source</p></header>
+<p class="mut">Android 8.0+ · <span id="dl">Downloads na release oficial</span> · Payload opcional 0.5.4 · 12 idiomas · Licença MIT · Open source</p></header>
 
 <h2 id="recursos">Recursos do HEN Companion</h2><div class="grid">
 <div class="card"><h3>🎮 Abrir jogo pelo celular</h3><p>Toque na capa da biblioteca e o jogo abre no PS4. Notificação com capa distingue jogo de app: “Jogando agora” e “Aberto agora”.</p></div>
@@ -88,4 +88,11 @@ details{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 
 <footer><p>Ferramenta para o console do próprio usuário. Não distribui, hospeda nem linka jogos. Desenvolvimento com ajuda de IA declarado; traduções novas sem revisão de nativo. Projeto oficial sem PR ou commit direto, forks bem-vindos pela licença MIT.</p>
 <p><a href="https://github.com/iPedriNNz/Hen-Companion/releases/latest">Download APK</a> · <a href="https://github.com/iPedriNNz/Hen-Companion/issues/new/choose">Reportar bug</a> · <a href="https://github.com/iPedriNNz/Hen-Companion/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/iPedriNNz/Hen-Companion">GitHub</a></p></footer>
-</div></body></html>
+</div><script>
+fetch('https://api.github.com/repos/iPedriNNz/Hen-Companion/releases/latest').then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+ if(d.tag_name)document.getElementById('ver').textContent=d.tag_name;
+ var n=(d.assets||[]).reduce((a,x)=>a+(x.download_count||0),0);
+ if(n)document.getElementById('dl').textContent=n.toLocaleString('pt-BR')+' downloads nesta versão';
+}).catch(()=>{});
+</script>
+</body></html>

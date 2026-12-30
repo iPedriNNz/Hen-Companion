@@ -56,12 +56,21 @@ public class PayloadClient {
         public String model = "";
     }
 
-    /** Consulta o payload; null se ele não estiver rodando. */
+    /** Consulta o payload; null se ele não estiver rodando.
+     *  Timeouts curtos: na rede local a resposta (ou a recusa)
+     *  vem em ms; esperar segundos so atrasa a deteccao de
+     *  payload morto apos repouso. */
     public static Status probe(String ip) {
+        return probe(ip, 900, 1200);
+    }
+
+    public static Status probe(String ip, int connectMs,
+                               int readMs) {
         Socket socket = new Socket();
         try {
-            socket.connect(new InetSocketAddress(ip, PAYLOAD_PORT), 2500);
-            socket.setSoTimeout(3000);
+            socket.connect(new InetSocketAddress(ip, PAYLOAD_PORT),
+                    connectMs);
+            socket.setSoTimeout(readMs);
             OutputStream out = socket.getOutputStream();
             out.write("STATUS\n".getBytes(StandardCharsets.UTF_8));
             out.flush();
@@ -111,8 +120,8 @@ public class PayloadClient {
     public static boolean quit(String ip) {
         Socket socket = new Socket();
         try {
-            socket.connect(new InetSocketAddress(ip, PAYLOAD_PORT), 2500);
-            socket.setSoTimeout(3000);
+            socket.connect(new InetSocketAddress(ip, PAYLOAD_PORT), 900);
+            socket.setSoTimeout(1200);
             OutputStream out = socket.getOutputStream();
             out.write("QUIT\n".getBytes(StandardCharsets.UTF_8));
             out.flush();
@@ -134,8 +143,17 @@ public class PayloadClient {
      * Os bytes são lidos e validados antes de abrir a conexão:
      * payload vazio/ilegível nunca vira conexão vazia no BinLoader.
      */
-    public static void sendToBinLoader(String ip, InputStream payload)
+    /**
+     * Guarda final: sonda a 9023 imediatamente antes de abrir
+     * o BinLoader. Se o nosso payload ja responder, NAO envia
+     * por cima e devolve false (nada foi mandado). Fecha a
+     * corrida entre a sonda de quem chama e o envio.
+     */
+    public static boolean sendToBinLoader(String ip, InputStream payload)
             throws Exception {
+        if (probe(ip, 600, 700) != null) {
+            return false;
+        }
         java.io.ByteArrayOutputStream buffer =
                 new java.io.ByteArrayOutputStream();
         byte[] buf = new byte[65536];
@@ -157,6 +175,7 @@ public class PayloadClient {
         } finally {
             try { socket.close(); } catch (Exception ignored) {}
         }
+        return true;
     }
     public static class LaunchResult {
         public boolean ok = false;

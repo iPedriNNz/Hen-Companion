@@ -24,7 +24,7 @@ public class ErrorLog {
     public static void record(Context context, String area, String message) {
         if (message == null || message.trim().isEmpty()) return;
         String clean = sanitize(message);
-        if (clean.length() > 240) clean = clean.substring(0, 240);
+        if (clean.length() > 500) clean = clean.substring(0, 500);
         String stamp = new SimpleDateFormat("dd/MM HH:mm:ss",
                 Locale.getDefault()).format(new Date());
         SharedPreferences prefs = context.getSharedPreferences(

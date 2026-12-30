@@ -26,7 +26,7 @@ public class ActionLog {
                               String message) {
         if (message == null || message.trim().isEmpty()) return;
         String clean = ErrorLog.sanitize(message);
-        if (clean.length() > 240) clean = clean.substring(0, 240);
+        if (clean.length() > 400) clean = clean.substring(0, 400);
         String stamp = new SimpleDateFormat("dd/MM HH:mm:ss",
                 Locale.getDefault()).format(new Date());
         SharedPreferences prefs = context.getSharedPreferences(

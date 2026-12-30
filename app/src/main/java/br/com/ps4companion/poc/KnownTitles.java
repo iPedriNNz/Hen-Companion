@@ -529,12 +529,22 @@ public final class KnownTitles {
                     }
                 } else {
                     String oldVer = knownVer.get(e.id);
-                    if (oldVer != null && !oldVer.isEmpty()
-                            && !e.version.isEmpty()
-                            && compareVersion(oldVer,
-                                    e.version) != 0) {
+                    // Patch em jogo que era 1.00/sem versao:
+                    // versao aparecendo e atualizacao concluida
+                    // e avisa igual instalacao (antes entrava
+                    // em silencio). Base de versoes vazia
+                    // (upgrade) nao gera spam.
+                    if (!e.version.isEmpty()
+                            && !knownVer.isEmpty()
+                            && ((oldVer == null
+                                    || oldVer.isEmpty())
+                                    || compareVersion(oldVer,
+                                            e.version) != 0)) {
                         changed.add(e);
-                        changedFrom.put(e.id, oldVer);
+                        changedFrom.put(e.id,
+                                oldVer == null
+                                        || oldVer.isEmpty()
+                                        ? "1.00" : oldVer);
                     }
                 }
             }

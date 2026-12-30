@@ -45,6 +45,11 @@ public final class SessionTracker {
         return prefs(context).getLong(KEY_START, 0);
     }
 
+    /** Ultima observacao do titulo atual (0 = nenhuma). */
+    public static long lastSeenMs(Context context) {
+        return prefs(context).getLong(KEY_LAST, 0);
+    }
+
     /**
      * Registra uma observação do título em primeiro plano
      * (titleId vazio = nenhum jogo). Retorna os ms decorridos

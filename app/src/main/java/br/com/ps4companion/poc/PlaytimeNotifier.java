@@ -48,6 +48,14 @@ public class PlaytimeNotifier {
     public void showNowPlaying(String gameName,
                                String elapsedLabel,
                                android.graphics.Bitmap cover) {
+        showNowPlaying(gameName, elapsedLabel, cover, false);
+    }
+
+    /** App aberto nao e "jogando": titulo vira "Aberto agora". */
+    public void showNowPlaying(String gameName,
+                               String elapsedLabel,
+                               android.graphics.Bitmap cover,
+                               boolean isApp) {
         ensureChannel();
         NotificationManager nm = (NotificationManager)
                 context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -62,8 +70,9 @@ public class PlaytimeNotifier {
         int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
                 | (Build.VERSION.SDK_INT >= 23
                         ? PendingIntent.FLAG_IMMUTABLE : 0);
-        String title = context.getString(
-                R.string.notify_playing_title);
+        String title = context.getString(isApp
+                ? R.string.notify_open_title
+                : R.string.notify_playing_title);
         String text = context.getString(
                 R.string.notify_playing_text, gameName, elapsedLabel);
         builder.setSmallIcon(R.drawable.ic_stat_hen)

@@ -9,7 +9,7 @@
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
 ![Licencia](https://img.shields.io/badge/Licencia-MIT-blue?style=for-the-badge)
-![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es%20%7C%20pl-9B59B6?style=for-the-badge)
+![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es%20%7C%20pl%20%7C%20ru%20%7C%20ar%20%7C%20it%20%7C%20fr%20%7C%20zh%20%7C%20ja%20%7C%20ko-9B59B6?style=for-the-badge)
 ![Visitas](https://komarev.com/ghpvc/?username=iPedriNNz-Hen-Companion&label=Visitas&color=FF6B35&style=for-the-badge)
 
 Una aplicación Android de código abierto para gestionar **tu
@@ -27,9 +27,33 @@ tu consentimiento explícito — consulta
 > distribuye, aloja ni enlaza juegos ni ningún contenido con derechos de autor,
 > y no incorpora binarios de terceros.
 
-**Estado descrito en este README: v0.19.1** (versionCode 45,
+**Estado descrito en este README: v0.19.2** (versionCode 70,
 payload 0.5.4, payload sin cambios). Iniciar y cambiar juegos
 
+> **v0.19.2:** el RPI se abre solo al instalar un `.pkg` cuando
+> está instalado y el payload está activo (sin payload: RPI ya
+> abierto o FTP), fila secuencial de varios `.pkg`,
+> mods/plugins/trucos por juego instalado con búsqueda sin
+> trabar y carga con etapa y conteo, guía de trofeos PowerPyx
+> sin error 404 con mapa de juegos, primeros pasos en 3 etapas,
+> Ayuda con errores conocidos, widget en la pantalla inicial,
+> historial de temperatura con promedio y pico, notificación de
+> parche terminado, app abierta avisada como "Abierta ahora"
+> (no como juego), notificación persistente que no desaparece al
+> limpiar las demás, reconexión automática con estado
+> desconectado honesto, una lectura vacía de la biblioteca no
+> borra la caché, trofeos por usuario con detección por ID,
+> fecha/hora en la zona horaria del teléfono y aviso cuando la
+> base de trofeos está antigua (con cómo actualizarla), 11
+> idiomas en el selector (árabe con RTL), tema Grafito neón,
+> limpieza visual general sin textos largos ni jerga, mantener
+> presionado un juego para marcarlo favorito, informe sin trabar
+> y notas de actualización en el idioma de la app. Sin
+> Wake-on-LAN: el reposo mata el payload, así que reenviar es
+> solo manual y confirmado, sondando siempre antes si ya
+> responde. Payload 0.5.4 sin cambios, se instala sobre la
+> v0.19.1.
+>
 > **v0.19.1:** nuevo idioma polaco y detección del idioma del teléfono con inglés como alternativa (un idioma no compatible ya no vuelve al portugués; al actualizar estando bloqueado en otro idioma se cambia automáticamente al idioma detectado del teléfono), los trofeos nuevos aparecen y notifican (base de datos más su archivo complementario `-wal`, vigilante de 1 minuto), vigilante de instalación corregido tras eliminar un juego, capturas con selección múltiple, los mods/trucos ocultan los elementos del sistema por defecto, gráfico de temperatura de la sesión, notificación de temperatura que se borra sola cuando se enfría, un aviso único que recomienda el modo en segundo plano + batería sin restricciones (un botón para cada uno, además de una opción para rechazarlo), Inicio más limpio (toca la foto/el nombre para editar), cola FTP visible, advertencia en carpetas FTP sensibles, confirmación antes de reenviar/desactivar el payload, indicador de desplazamiento, y los campos sin un valor real se ocultan de la pantalla. Payload 0.5.4 sin cambios, se instala sobre la v0.19.0.
 >
 > **v0.18.8:** progreso de instalación de RPI corregido — RPI responde sus números en **hexadecimal** y la aplicación seguía leyendo cero: la barra de progreso giraba para siempre y la finalización resultaba ambigua. Ahora el progreso es real (y queda registrado), **una instalación significa una notificación y una tarjeta en Inicio** (RPI y vigilante reconciliados, sin duplicados y sin "revisa la TV" — es la PS4), la biblioteca se actualiza en segundos tras la finalización, y la notificación en segundo plano ya no se queda bloqueada en "Esperando conexión" ni con una portada fantasma. Icono HC con estilo **Vice Neon**: H cian, C naranja ligeramente más pequeña. Payload 0.5.4 sin cambios.
@@ -162,7 +186,7 @@ y sin exponer la consola a internet.
   (firmware, desbloqueo, payload, registro) para copiar y enviar cuando
   algo sale mal.
 
-## Funciones (v0.19.1)
+## Funciones (v0.19.2)
 
 - **Descubrimiento en red** — al abrirla, la aplicación te dice en pantalla
   que buscará la PS4 en la red local (solo dentro de tu
@@ -194,18 +218,26 @@ y sin exponer la consola a internet.
   de cualquier usuario cuenta, con la fecha más reciente): totales por
   grado, porcentaje y trofeos faltantes por juego, una lista con
   nombre/descripción/fecha y una sección de últimos logros. La
-  base de datos nunca se envía de vuelta.
+  base de datos nunca se envía de vuelta. Los trofeos también
+  pueden verse **por usuario**, con detección por ID, fecha/hora
+  en la **zona horaria del teléfono** y aviso cuando la base de
+  trofeos está antigua, explicando cómo actualizarla. La guía de
+  trofeos abre en **PowerPyx** sin caer en error 404, con un mapa
+  de juegos para encontrar la guía correcta.
 - **Capturas** — fotos y videos vía FTP con miniaturas, nombre del juego,
   tamaño, reproducción dentro de la aplicación (foto con zoom, video
   progresivo), descarga y compartir. Lista/metadatos ligeros en caché;
   miniaturas bajo demanda.
-- **Instalar `.pkg`** — uno a la vez, sin tocar la
-  consola. **Remote Package Installer (RPI) solo necesita
-  estar instalado en la PS4**: inicias RPI a distancia desde HEN
-  Companion (aparece en la biblioteca como una aplicación, igual que un
-  juego), eliges el `.pkg` en tu teléfono, y la instalación directa
-  se ejecuta con progreso real y una notificación de finalización — sin
-  necesidad de abrir nada manualmente en la consola. El teléfono
+- **Instalar `.pkg`** — uno o varios a la vez, en una **fila
+  secuencial** con el nombre de cada elemento, sin tocar la
+  consola. Con el payload activo, **Remote Package Installer
+  (RPI) solo necesita estar instalado en la PS4**: HEN Companion
+  abre el RPI solo al instalar, eliges el `.pkg` en tu teléfono
+  y la instalación directa se ejecuta con progreso real y una
+  notificación de finalización, sin abrir nada manualmente en la
+  consola. Sin el payload, el RPI debe estar ya abierto en la
+  consola; si no lo está, el envío cae a FTP (abajo), y la
+  pantalla lo dice. El teléfono
   sirve el archivo por HTTP local (con Range); no cierres la
   aplicación mientras lo sirve. La aplicación prueba ambos puertos de RPI —
   **12801** (forks más recientes) y **12800** (RPI clásico de flatz) —
@@ -220,9 +252,11 @@ y sin exponer la consola a internet.
   eliminación siempre con una confirmación que nombra el elemento; las áreas del sistema
   reciben una advertencia más fuerte y las carpetas críticas están bloqueadas.
 - **Mods, plugins y trucos** — enumera solo lo que ya está en
-  la consola, agrupado y emparejado con el juego por ID de título, con
-  activación/desactivación (renombrando a `.disabled`) tras una confirmación
-  registrada en el registro. Nada se descarga de internet.
+  la consola, agrupado **por juego instalado** y emparejado por
+  ID de título, con búsqueda que no traba la pantalla y carga
+  mostrando la etapa y el conteo. La activación/desactivación
+  (renombrando a `.disabled`) pide una confirmación registrada
+  en el registro. Nada se descarga de internet.
 - **Copia de seguridad de partidas guardadas** — por juego o todas, en la carpeta de la aplicación
   en el teléfono, con gestión de copias de seguridad.
 - **Compartir tu biblioteca** — una imagen lista para compartir con una cuadrícula de portadas,
@@ -234,8 +268,10 @@ y sin exponer la consola a internet.
 - **Sistema y temperatura** — estado de los servicios (FTP, RPI,
   BinLoader), espacio libre, modelo, tiempo de actividad y, con el payload
   activo, temperatura de CPU/SoC en la parte superior y en tarjetas con una escala de colores,
-  una alerta de sobrecalentamiento configurable, y el ventilador etiquetado
-  como no disponible cuando no hay una lectura real. Temperatura en
+  una alerta de sobrecalentamiento configurable, **historial de
+  temperatura con promedio y pico** de la sesión, y el
+  ventilador etiquetado como no disponible cuando no hay una
+  lectura real. Temperatura en
   **°C/°F**: °F por defecto cuando la aplicación está en inglés, cambio
   manual en Más → Ajustes (se aplica a Inicio, Sistema,
   notificaciones, el umbral de sobrecalentamiento y el informe técnico).
@@ -252,11 +288,40 @@ y sin exponer la consola a internet.
   botón reúne el diagnóstico completo para copiar/compartir (sin nombre de usuario,
   IP oculta), pidiendo la versión de GoldHEN cuando no es
   detectable — opcional, pero muy necesaria para el diagnóstico.
-- **Temas e idiomas** — temas azul eléctrico de PS5, PS4 minimalista
-  y Vice Neon; portugués, inglés, español y polaco siguiendo
-  el idioma del teléfono (los idiomas no compatibles vuelven al
-  inglés), con cambio manual y efecto inmediato
-  (cambiar idioma/tema no desconecta).
+- **Temas e idiomas** — temas azul eléctrico de PS5, PS4
+  minimalista, Vice Neon y **Grafito neón**; **11 idiomas** en
+  el selector — portugués, inglés, español, polaco, ruso, árabe
+  (con diseño **RTL**), italiano, francés, chino, japonés y
+  coreano — siguiendo el idioma del teléfono (los idiomas no
+  compatibles vuelven al inglés), con cambio manual y efecto
+  inmediato (cambiar idioma/tema no desconecta). Las notas de
+  actualización también aparecen en el idioma de la app.
+- **Primeros pasos y Ayuda** — al abrir por primera vez, una
+  guía de **3 pasos** uno por vez, antes de cualquier pedido de
+  batería, notificación o payload; la pantalla de **Ayuda**
+  explica los errores conocidos (FTP apagado, RPI cerrado,
+  payload no activo) con pasos y botón directo para resolverlos.
+- **Widget en la pantalla inicial** — widget de Android que
+  muestra el estado de la consola y el juego actual, sin abrir
+  la app.
+- **Notificaciones y reconexión** — el parche terminado avisa
+  igual que la instalación; una app abierta se avisa como
+  **"Abierta ahora"**, sin fingir que es un juego; la
+  notificación persistente **no desaparece al limpiar** las
+  demás; y la **reconexión es automática**, con estado
+  desconectado honesto cuando la consola no responde, nada de
+  "conectado" falso.
+- **Biblioteca protegida** — una lectura vacía de la biblioteca
+  **no borra la caché** buena que ya estaba en el teléfono; y
+  mantener presionado un juego en la biblioteca lo marca
+  **favorito** directamente.
+- **Limpieza visual** — pantallas revisadas sin textos largos ni
+  jerga, e informe técnico que no traba la pantalla al generarse.
+- **Sin Wake-on-LAN** — a propósito: el reposo de la PS4 mata el
+  payload, y enviarlo de nuevo encima puede trabar la consola.
+  Despertar del reposo no se promete; reenviar el payload es
+  siempre **manual y confirmado**, sondando antes si ya
+  responde, nunca encima, nunca automático.
 
 ## Con y sin el payload (es opcional)
 
@@ -273,7 +338,9 @@ versión.
 | Biblioteca con portadas, favoritos y búsqueda | ✅ | ✅ |
 | Trofeos y últimos logros | ✅ | ✅ |
 | Capturas (foto/video), descarga y compartir | ✅ | ✅ |
-| Instalar `.pkg` (RPI o FTP) | ✅ | ✅ |
+| Instalar `.pkg` (RPI o FTP), fila secuencial | ✅ | ✅ |
+| Abrir el RPI automáticamente al instalar | ❌ (RPI ya abierto o FTP) | ✅ |
+| Widget, primeros pasos, Ayuda y 11 idiomas | ✅ | ✅ |
 | Archivos FTP, mods/plugins/cheats | ✅ | ✅ |
 | Copias de seguridad de partidas guardadas y compartir tu biblioteca | ✅ | ✅ |
 | Registro de acciones e informe técnico | ✅ | ✅ |
@@ -303,7 +370,7 @@ ni nube: teléfono y consola en la misma red doméstica.
 | Servicio | Puerto | Uso |
 |---|---|---|
 | FTP de GoldHEN | 2121 | biblioteca, portadas, trofeos, capturas, perfil, archivos, partidas guardadas, subida de `.pkg` |
-| Remote Package Installer (RPI) | 12801 / 12800 | instalación directa de `.pkg` (12801 = forks más nuevos, 12800 = RPI clásico; RPI solo necesita estar instalado: HEN Companion lo inicia de forma remota) |
+| Remote Package Installer (RPI) | 12801 / 12800 | instalación directa de `.pkg` (12801 = forks más nuevos, 12800 = RPI clásico; con el payload activo el RPI solo necesita estar instalado: HEN Companion lo abre solo; sin payload, RPI ya abierto o FTP) |
 | BinLoader de GoldHEN | 9090 | envío de nuestro propio payload (con consentimiento) y de un payload elegido por el usuario |
 | Payload de HEN Companion | 9023 | juego abierto, usuario, firmware, espacio libre, temperatura, nombre de la consola, iniciar/cambiar juego, prueba de velocidad de la consola |
 
@@ -328,7 +395,7 @@ nombre de usuario procedente de la consola e iniciar/cambiar juegos.
 ## Hardware realmente probado
 
 Todo lo que sigue se probó en la consola y el teléfono reales del
-desarrollador, en versiones hasta la v0.19.1. Lo que no está en esta lista
+desarrollador, en versiones hasta la v0.19.2. Lo que no está en esta lista
 no se ha probado: está en la lista de pendientes.
 
 | Elemento | Probado |
@@ -349,14 +416,13 @@ Detalles de este entorno:
 
 - RPI (12801 en forks más nuevos, 12800 en el clásico) **solo
   responde con la app Remote Package Installer abierta en la
-  consola**, pero **no necesita abrirse manualmente**: solo
-  necesita estar instalada, y HEN Companion la inicia de forma
-  remota desde la biblioteca (probado en hardware real: iniciar
-  RPI desde el teléfono y luego instalar un `.pkg`, sin tocar
-  la PS4). No se inicia por sí sola con GoldHEN. La app
-  prueba ambos puertos y usa el que responda. Sin RPI
-  instalada/abierta, la instalación recurre a FTP, y la
-  pantalla lo indica.
+  consola**. Con el payload activo **no necesita abrirse
+  manualmente**: solo necesita estar instalada, y HEN Companion
+  la abre solo al instalar un `.pkg` (probado en hardware real,
+  sin tocar la PS4). Sin el payload, el RPI debe estar ya
+  abierto; si no, la instalación recurre a FTP, y la pantalla
+  lo indica. No se inicia por sí sola con GoldHEN. La app
+  prueba ambos puertos y usa el que responda.
 - La foto de perfil de PSN **no es accesible por FTP** en esta
   consola con jailbreak (no se conecta a PSN y no permite
   cambiar la foto): la app muestra la inicial en un círculo o
@@ -368,7 +434,7 @@ Detalles de este entorno:
   dejarla "brick", y solo se ejecuta con tu consentimiento explícito
   por versión.
 
-### Matriz firmware × jailbreak (estado v0.19.1)
+### Matriz firmware × jailbreak (estado v0.19.2)
 
 Leyenda: 🟢 probado en una consola real · 🟡 probable, en espera de una prueba · 🔴 no probado / experimental · ⚪ futuro
 
@@ -451,7 +517,7 @@ build-tools 34.0.0).
 
 ```bash
 ANDROID_HOME=~/android-sdk ./build.sh
-# produce hen-companion-v0.19.1.apk
+# produce hen-companion-v0.19.2.apk
 ```
 
 El payload integrado vive en
@@ -483,8 +549,9 @@ app/src/main/java/br/com/ps4companion/poc/
 ├── ActionLog.java       # registro de acciones (fecha/hora + resultado)
 ├── ErrorLog.java        # últimos errores para diagnósticos
 ├── VideoStreamServer.java # streaming local de video para capturas
-└── ShareProvider.java   # comparte la imagen de la biblioteca
-app/src/main/res/        # icono y cadenas (values, values-pt, values-en, values-es, values-pl)
+├── ShareProvider.java   # comparte la imagen de la biblioteca
+└── HenWidgetProvider.java # widget de la pantalla inicial de Android
+app/src/main/res/        # icono, widget y cadenas en 11 idiomas (values, values-pt, values-en, values-es, values-pl, values-ru, values-ar, values-it, values-fr, values-zh, values-ja, values-ko)
 app/src/main/assets/     # hen-companion-payload.elf (payload opcional)
 payload/                 # fuente abierta del payload (main.c, Makefile, README)
 build.sh                 # compilación manual, sin Gradle
@@ -589,8 +656,8 @@ diferencia entre una herramienta de desarrollo y un producto.
 
 ### Interfaz oscura moderna, sin texto superpuesto ni cortado
 
-Una interfaz oscura y moderna (azul eléctrico estilo PS5, PS4 minimalista y
-Vice Neon), iconos minimalistas, etiquetas en una **sola línea**: la
+Una interfaz oscura y moderna (azul eléctrico estilo PS5, PS4 minimalista,
+Vice Neon y Grafito neón), iconos minimalistas, etiquetas en una **sola línea**: la
 navegación que rompía «Bibli-oteca» («Biblioteca» en portugués) fue rechazada
 en las pruebas y corregida. Un botón con una altura fija que corta la segunda
 línea de la etiqueta tampoco pasa. Antes de entregar una pantalla: comprobar
@@ -598,12 +665,16 @@ anchos estrechos, texto largo y estados vacío/cargando/error.
 
 ### Idiomas desde el teléfono, con cambio manual
 
-Portugués, inglés, español y polaco con paridad de cadenas.
-Al abrirla por primera vez, la aplicación usa el idioma del teléfono si es
-compatible; los idiomas no compatibles pasan al inglés. Al actualizar estando
-en otro idioma, cambia automáticamente al idioma detectado del teléfono. El
-cambio manual está en Ajustes, con efecto inmediato y sin desconectarse de la
-consola.
+11 idiomas con paridad de cadenas: portugués (pt), inglés (en),
+español (es), polaco (pl), ruso (ru), árabe (ar, con diseño
+RTL), italiano (it), francés (fr), chino (zh), japonés (ja) y
+coreano (ko). Al abrirla por primera vez, la aplicación usa el
+idioma del teléfono si es compatible; los idiomas no compatibles
+pasan al inglés. Al actualizar estando en otro idioma, cambia
+automáticamente al idioma detectado del teléfono. El cambio
+manual está en Ajustes (selector con los 11 idiomas), con efecto
+inmediato y sin desconectarse de la consola. Las notas de
+actualización se muestran en el idioma actual de la app.
 
 ### Nombre del paquete conservado para actualizaciones en el lugar
 

@@ -9,7 +9,7 @@
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue?style=for-the-badge)
-![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es%20%7C%20pl-9B59B6?style=for-the-badge)
+![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es%20%7C%20pl%20%7C%20ru%20%7C%20ar%20%7C%20it%20%7C%20fr%20%7C%20zh%20%7C%20ja%20%7C%20ko-9B59B6?style=for-the-badge)
 ![Visitas](https://komarev.com/ghpvc/?username=iPedriNNz-Hen-Companion&label=Visitas&color=FF6B35&style=for-the-badge)
 
 Aplicativo Android open source para gerenciar o **seu próprio
@@ -26,9 +26,30 @@ opcional**, de código aberto, que vive só na memória do console
 > não distribui, hospeda nem linka jogos ou qualquer conteúdo
 > protegido, e não embute binários de terceiros.
 
-**Estado descrito neste README: v0.19.1** (versionCode 45, payload
+**Estado descrito neste README: v0.19.2** (versionCode 70, payload
 0.5.4, sem mudança no payload). Abrir e trocar de jogo pelo celular
 
+> **v0.19.2:** o RPI abre sozinho ao instalar `.pkg` quando está
+> instalado e o payload está ativo (sem payload: RPI já aberto ou
+> FTP), fila sequencial de vários `.pkg`, mods/plugins/cheats por
+> jogo instalado com busca sem travar e carregamento com etapa e
+> contagem, guia de troféus PowerPyx sem erro 404 com mapa de
+> jogos, primeiros passos em 3 etapas, Ajuda com erros conhecidos,
+> widget na tela inicial, histórico de temperatura com média e
+> pico, notificação de patch concluído, app aberto avisado como
+> "Aberto agora" (não como jogo), notificação persistente que não
+> some ao limpar as outras, reconexão automática com estado
+> desconectado honesto, leitura zerada da biblioteca não apaga o
+> cache, troféus por usuário com detecção por ID, data/hora no
+> fuso do celular e aviso quando o banco de troféus está antigo
+> (com como atualizar), 11 idiomas no seletor (árabe com RTL),
+> tema Grafite neon, limpeza visual geral sem textão nem jargão,
+> segurar um jogo para favoritar, relatório sem travar e notas de
+> atualização no idioma do app. Sem Wake-on-LAN: o repouso mata o
+> payload, então reenviar é só manual e confirmado, sempre
+> sondando antes se ele já responde. Payload 0.5.4 sem mudança,
+> instala por cima da v0.19.1.
+>
 > **v0.19.1:** polonês novo e idioma pelo celular com fallback para inglês (língua sem suporte não cai mais no português; quem atualizar e estiver preso em outro idioma troca sozinho para o idioma detectado), troféu novo aparece e notifica (banco + arquivo companheiro `-wal`, vigia de 1 min), vigia de instalação corrigido após excluir jogo, capturas com seleção múltipla, mods/cheats sem itens do sistema por padrão, gráfico de temperatura da sessão, notificação de temperatura que sai sozinha ao esfriar, aviso único recomendando segundo plano + bateria irrestrita (botão para cada coisa e opção de negar), Home limpa (tocar foto/nome edita), fila FTP visível, aviso em pasta sensível do FTP, confirmação ao reenviar/desativar payload, indicador de rolagem e campo sem valor real some da tela. Payload 0.5.4 sem mudança, instala por cima da v0.19.0.
 >
 > **v0.18.8:** progresso da instalação via RPI corrigido — o RPI responde os números em **hexadecimal** e o app lia zero para sempre: a barrinha carregava sem fim e a conclusão saía ambígua. Agora o progresso é real (com log), **uma instalação gera uma notificação e um card na Home** (RPI e vigia reconciliados, sem duplicar nem "confira na TV" — é PS4), a biblioteca atualiza em segundos ao concluir e a notificação de segundo plano não fica presa em "Aguardando conexão" nem com capa fantasma. Ícone HC em pegada **Vice Neon**: H ciano, C laranja um pouco menor. Payload 0.5.4 sem mudança.
@@ -158,7 +179,7 @@ internet.
   desbloqueio, payload, log) pra copiar e mandar junto quando
   algo der problema.
 
-## Funcionalidades (v0.19.1)
+## Funcionalidades (v0.19.2)
 
 - **Descoberta na rede** — ao abrir, o app avisa na tela que vai
   procurar o PS4 na rede local (só dentro de casa). Achando um
@@ -187,17 +208,24 @@ internet.
   qualquer usuário conta, com a data mais recente): totais por
   grau, % e faltantes por jogo, lista com nome/descrição/data e
   seção de últimas conquistas. O banco nunca é enviado de volta.
+  Troféus também podem ser vistos **por usuário**, com detecção
+  por ID, data/hora no **fuso do celular** e aviso quando o banco
+  de troféus está antigo, explicando como atualizar. O guia de
+  troféus abre no **PowerPyx** sem cair em erro 404, com um mapa
+  de jogos para achar o guia certo.
 - **Capturas** — fotos e vídeos via FTP com miniatura, nome do
   jogo, tamanho, reprodução dentro do app (foto com zoom, vídeo
   progressivo), download e compartilhamento. Lista/metadados em
   cache leve; miniaturas sob demanda.
-- **Instalar `.pkg`** — um por vez, sem encostar no console.
-  **Basta o Remote Package Installer (RPI) estar instalado no
-  PS4**: você abre o RPI remotamente pelo HEN Companion (ele
-  aparece na biblioteca como app, igual a um jogo), escolhe o
-  `.pkg` no celular e a instalação direta acontece com
-  progresso real e notificação de conclusão — não precisa abrir
-  nada manualmente no console. O celular serve o arquivo por
+- **Instalar `.pkg`** — um ou vários de uma vez, numa **fila
+  sequencial** com nome de cada item, sem encostar no console.
+  Com o payload ativo, **basta o Remote Package Installer (RPI)
+  estar instalado no PS4**: o HEN Companion abre o RPI sozinho ao
+  instalar, escolhe o `.pkg` no celular e a instalação direta
+  acontece com progresso real e notificação de conclusão — não
+  precisa abrir nada manualmente no console. Sem o payload, o
+  RPI precisa já estar aberto no console; se não estiver, o envio
+  cai para FTP (abaixo), e a tela diz isso. O celular serve o arquivo por
   HTTP local (com Range); não feche o app enquanto ele serve.
   O app sonda as duas portas do RPI — **12801** (forks novos) e
   **12800** (RPI clássico do flatz) — e usa a que responder,
@@ -211,9 +239,11 @@ internet.
   excluir sempre com confirmação nomeando o item; áreas de
   sistema têm aviso reforçado e pastas críticas são bloqueadas.
 - **Mods, plugins e cheats** — lista somente o que já está no
-  console, agrupado e casado com o jogo pelo title ID, com
-  ativar/desativar (renomeia para `.disabled`) mediante
-  confirmação registrada no log. Nada é baixado da internet.
+  console, agrupado **por jogo instalado** e casado pelo title
+  ID, com busca que não trava a tela e carregamento mostrando a
+  etapa e a contagem. Ativar/desativar (renomeia para
+  `.disabled`) pede confirmação registrada no log. Nada é
+  baixado da internet.
 - **Backup de saves** — por jogo ou todos, para a pasta do app no
   celular, com gerenciamento dos backups.
 - **Compartilhar biblioteca** — imagem pronta para compartilhar
@@ -225,7 +255,8 @@ internet.
 - **Sistema e temperatura** — status dos serviços (FTP, RPI,
   BinLoader), espaço livre, modelo, tempo ligado e, com o payload
   ativo, temperatura CPU/SoC no topo e em cards com faixa de cor,
-  alerta de superaquecimento configurável e cooler rotulado
+  alerta de superaquecimento configurável, **histórico de
+  temperatura com média e pico** da sessão e cooler rotulado
   como indisponível quando não há leitura real. Temperatura em
   **°C/°F**: °F por padrão com o app em inglês, troca manual em
   Mais → Configurações (vale para Home, Sistema, notificações,
@@ -244,10 +275,37 @@ internet.
   (sem nome de usuário, IP mascarado), pedindo a versão do
   GoldHEN quando ela não é detectável — opcional, mas muito
   necessário para diagnosticar.
-- **Temas e idiomas** — temas PS5 azul elétrico, PS4 minimalista
-  e Vice Neon; português, inglês, espanhol e polonês seguindo o idioma do
-  celular (língua sem suporte cai no inglês), com troca manual e
-  efeito imediato (trocar idioma/tema não desconecta).
+- **Temas e idiomas** — temas PS5 azul elétrico, PS4
+  minimalista, Vice Neon e **Grafite neon**; **11 idiomas** no
+  seletor — português, inglês, espanhol, polonês, russo, árabe
+  (com layout **RTL**), italiano, francês, chinês, japonês e
+  coreano — seguindo o idioma do celular (língua sem suporte cai
+  no inglês), com troca manual e efeito imediato (trocar
+  idioma/tema não desconecta). As notas de atualização também
+  aparecem no idioma do app.
+- **Primeiros passos e Ajuda** — ao abrir pela primeira vez, um
+  guia de **3 passos** um de cada vez, antes de qualquer pedido
+  de bateria, notificação ou payload; a tela de **Ajuda** explica
+  os erros conhecidos (FTP desligado, RPI fechado, payload não
+  ativo) com passo a passo e botão direto para resolver.
+- **Widget na tela inicial** — widget do Android mostrando o
+  estado do console e o jogo atual, sem abrir o app.
+- **Notificações e reconexão** — patch concluído avisa igual à
+  instalação; app aberto é avisado como **"Aberto agora"**, sem
+  fingir que é jogo; a notificação persistente **não some ao
+  limpar** as outras; e a **reconexão é automática**, com estado
+  desconectado honesto quando o console não responde — nada de
+  "conectado" de mentira.
+- **Biblioteca protegida** — uma leitura zerada da biblioteca
+  **não apaga o cache** bom que já estava no celular; e segurar
+  um jogo na biblioteca **favorita** ele direto.
+- **Limpeza visual** — telas revisadas sem textão nem jargão,
+  relatório técnico que não trava a tela ao gerar.
+- **Sem Wake-on-LAN** — de propósito: o repouso do PS4 mata o
+  payload, e tentar subir de novo por cima pode travar o
+  console. Acordar do repouso não é prometido; reenviar o payload
+  é sempre **manual e confirmado**, sondando antes se ele já
+  responde — nunca por cima, nunca automático.
 
 ## Com e sem o payload (ele é opcional)
 
@@ -263,7 +321,9 @@ aceitar, com aviso claro, e o aceite vale só para aquela versão.
 | Biblioteca com capas, favoritos e busca | ✅ | ✅ |
 | Troféus e últimas conquistas | ✅ | ✅ |
 | Capturas (foto/vídeo), download e compartilhar | ✅ | ✅ |
-| Instalar `.pkg` (RPI ou FTP) | ✅ | ✅ |
+| Instalar `.pkg` (RPI ou FTP), fila sequencial | ✅ | ✅ |
+| Abrir o RPI automaticamente ao instalar | ❌ (RPI já aberto ou FTP) | ✅ |
+| Widget, primeiros passos, Ajuda e 11 idiomas | ✅ | ✅ |
 | Arquivos FTP, mods/plugins/cheats | ✅ | ✅ |
 | Backup de saves e compartilhar biblioteca | ✅ | ✅ |
 | Log de ações e relatório técnico | ✅ | ✅ |
@@ -293,7 +353,7 @@ e console na mesma rede doméstica.
 | Serviço | Porta | Uso |
 |---|---|---|
 | FTP do GoldHEN | 2121 | biblioteca, capas, troféus, capturas, perfil, arquivos, saves, envio de `.pkg` |
-| Remote Package Installer (RPI) | 12801 / 12800 | instalação direta de `.pkg` (12801 = forks novos, 12800 = RPI clássico; basta o RPI estar instalado — o HEN Companion abre ele remotamente) |
+| Remote Package Installer (RPI) | 12801 / 12800 | instalação direta de `.pkg` (12801 = forks novos, 12800 = RPI clássico; com o payload ativo basta o RPI estar instalado — o HEN Companion abre ele sozinho; sem payload, RPI já aberto ou FTP) |
 | BinLoader do GoldHEN | 9090 | envio do payload próprio (com consentimento) e de payload escolhido pelo usuário |
 | Payload do HEN Companion | 9023 | jogo aberto, usuário, firmware, espaço livre, temperatura, nome do console, abrir/trocar jogo, teste de velocidade do console |
 
@@ -317,7 +377,7 @@ abrir/trocar jogo.
 ## Hardware testado de verdade
 
 Tudo abaixo foi testado em console e celular reais do
-desenvolvedor, ao longo das versões até a v0.19.1. O que não está
+desenvolvedor, ao longo das versões até a v0.19.2. O que não está
 nesta lista, não foi testado — está na lista de pendências.
 
 | Item | Testado |
@@ -338,14 +398,13 @@ Detalhes desse ambiente:
 
 - O RPI (12801 nos forks novos, 12800 no clássico) **só
   responde com o app Remote Package Installer aberto no
-  console** — mas ele **não precisa ser aberto manualmente**:
-  basta estar instalado, e o HEN Companion abre ele
-  remotamente pela biblioteca (testado no console real:
-  abrir o RPI pelo celular e instalar `.pkg` em seguida, sem
-  encostar no PS4). Ele não sobe sozinho com o GoldHEN. O app
-  sonda as duas portas e usa a que responder. Sem o RPI
-  instalado/aberto, a instalação cai para o FTP, e a tela diz
-  isso.
+  console**. Com o payload ativo ele **não precisa ser aberto
+  manualmente**: basta estar instalado, e o HEN Companion abre
+  ele sozinho ao instalar `.pkg` (testado no console real, sem
+  encostar no PS4). Sem o payload, o RPI precisa já estar aberto
+  — senão a instalação cai para o FTP, e a tela diz isso. Ele
+  não sobe sozinho com o GoldHEN. O app sonda as duas portas e
+  usa a que responder.
 - A foto de perfil da PSN **não é acessível via FTP** nesse
   console desbloqueado (ele não conecta na PSN nem deixa alterar
   a foto): o app mostra a inicial em círculo ou uma foto manual.
@@ -355,7 +414,7 @@ Detalhes desse ambiente:
   na memória e não grava no sistema, então não "bricka" — e só
   roda com o teu consentimento explícito, por versão.
 
-### Matriz firmware × desbloqueio (estado v0.19.1)
+### Matriz firmware × desbloqueio (estado v0.19.2)
 
 Legenda: 🟢 testado em console real · 🟡 provável, aguardando teste · 🔴 não testado / experimental · ⚪ futuro
 
@@ -437,7 +496,7 @@ build-tools 34.0.0).
 
 ```bash
 ANDROID_HOME=~/android-sdk ./build.sh
-# gera hen-companion-v0.19.1.apk
+# gera hen-companion-v0.19.2.apk
 ```
 
 O payload embutido fica em
@@ -468,8 +527,9 @@ app/src/main/java/br/com/ps4companion/poc/
 ├── ActionLog.java       # log de ações (data/hora + resultado)
 ├── ErrorLog.java        # últimos erros p/ diagnóstico
 ├── VideoStreamServer.java # streaming local de vídeo das capturas
-└── ShareProvider.java   # compartilha a imagem da biblioteca
-app/src/main/res/        # ícone e strings (values, values-pt, values-en, values-es, values-pl)
+├── ShareProvider.java   # compartilha a imagem da biblioteca
+└── HenWidgetProvider.java # widget da tela inicial do Android
+app/src/main/res/        # ícone, widget e strings em 11 idiomas (values, values-pt, values-en, values-es, values-pl, values-ru, values-ar, values-it, values-fr, values-zh, values-ja, values-ko)
 app/src/main/assets/     # hen-companion-payload.elf (payload opcional)
 payload/                 # fonte aberto do payload (main.c, Makefile, README)
 build.sh                 # compilação manual, sem Gradle
@@ -574,7 +634,7 @@ desenvolvimento e produto.
 ### UI dark moderna, sem texto encavalado ou cortado
 
 Interface escura e moderna (azul elétrico estilo PS5, PS4
-minimalista e Vice Neon), ícones minimalistas, rótulos em
+minimalista, Vice Neon e Grafite neon), ícones minimalistas, rótulos em
 **linha única** — navegação que quebrava "Bibli-oteca" foi
 reprovada em teste e corrigida. Botão sem altura fixa que corte a
 segunda linha do rótulo também não passa. Antes de entregar tela:
@@ -583,12 +643,16 @@ vazio/carregando/erro.
 
 ### Idiomas pelo celular, com troca manual
 
-Português, inglês, espanhol e polonês com paridade de strings.
-Na primeira abertura o app usa o idioma do celular se suportado;
-língua sem suporte cai no inglês. Quem atualizar estando em
-outro idioma troca sozinho para o idioma detectado do celular.
-A troca manual fica em Configurações, com efeito imediato e sem
-desconectar do console.
+11 idiomas com paridade de strings: português (pt), inglês
+(en), espanhol (es), polonês (pl), russo (ru), árabe (ar, com
+layout RTL), italiano (it), francês (fr), chinês (zh), japonês
+(ja) e coreano (ko). Na primeira abertura o app usa o idioma do
+celular se suportado; língua sem suporte cai no inglês. Quem
+atualizar estando em outro idioma troca sozinho para o idioma
+detectado do celular. A troca manual fica em Configurações
+(seletor com os 11 idiomas), com efeito imediato e sem
+desconectar do console. As notas de atualização são mostradas
+no idioma atual do app.
 
 ### Package name mantido para atualizar por cima
 

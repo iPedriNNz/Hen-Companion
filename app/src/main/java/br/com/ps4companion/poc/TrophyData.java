@@ -8,6 +8,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -44,6 +45,9 @@ public class TrophyData {
         public boolean unlocked = false;
         public boolean hidden = false;
         public String unlockTime = ""; // já formatado, ou "" se não houver
+        public long unlockEpochMs = -1; // -1 = sem data parseável
+        public String unlockRaw = "";   // time_unlocked cru (diagnóstico)
+        public String unlockRawUc = ""; // time_unlocked_uc cru (diagnóstico)
     }
 
     public static class TrophySet {
@@ -177,6 +181,10 @@ public class TrophyData {
                 Object timeRaw = firstValue(row, "time_unlocked",
                         "unlocked_time", "unlock_time", "earned_time",
                         "date_unlocked", "timestamp");
+                Object timeRawUc = firstValue(row, "time_unlocked_uc",
+                        "unlocked_time_uc", "unlock_time_uc");
+                item.unlockRaw = rawShort(timeRaw);
+                item.unlockRawUc = rawShort(timeRawUc);
                 long unlockedFlag = firstLong(row, -1, "unlocked", "earned",
                         "is_unlocked", "unlock_flag");
                 if (unlockedFlag >= 0) {
@@ -189,6 +197,15 @@ public class TrophyData {
                 item.hidden = firstLong(row, 0, "hidden", "is_hidden") != 0;
                 if (item.unlocked) {
                     item.unlockTime = formatUnlockTime(timeRaw);
+                    item.unlockEpochMs = parseUnlockEpochMs(timeRaw);
+                    if ((item.unlockTime.isEmpty()
+                            || item.unlockEpochMs <= 0)
+                            && timeRawUc != null) {
+                        // Fallback: data útil pode estar só no _uc.
+                        item.unlockTime = formatUnlockTime(timeRawUc);
+                        item.unlockEpochMs =
+                                parseUnlockEpochMs(timeRawUc);
+                    }
                 }
                 set.items.add(item);
             }
@@ -282,6 +299,11 @@ public class TrophyData {
         }
         Collections.sort(all, new Comparator<RecentUnlock>() {
             @Override public int compare(RecentUnlock a, RecentUnlock b) {
+                if (a.item.unlockEpochMs > 0
+                        && b.item.unlockEpochMs > 0) {
+                    return Long.compare(b.item.unlockEpochMs,
+                            a.item.unlockEpochMs);
+                }
                 if (a.hasDate() && b.hasDate()) {
                     return b.item.unlockTime.compareTo(a.item.unlockTime);
                 }
@@ -335,33 +357,116 @@ public class TrophyData {
      * ticks do RTC do PS4 (microssegundos desde o ano 1) e texto ISO.
      * Valor não reconhecido volta vazio — sem inventar data.
      */
+    static long parseUnlockEpochMs(Object raw) {
+        if (raw == null) return -1;
+        long v;
+        if (raw instanceof Number) {
+            v = ((Number) raw).longValue();
+        } else {
+            String t = String.valueOf(raw).trim();
+            if (t.isEmpty()) return -1;
+            try { v = Long.parseLong(t); }
+            catch (Exception e) {
+                // Texto ISO do banco (ex. 2026-12-24T04:11:23.00Z):
+                // Z/offset = instante absoluto, converter pra epoch;
+                // sem fuso, o PS4 grava em UTC. A exibicao depois
+                // converte epoch -> fuso local uma vez so.
+                return parseIsoEpochMs(t);
+            }
+        }
+        if (v <= 0) return -1;
+        long epochMs;
+        if (v > 10000000000000000L) {          // ticks RTC (us desde ano 1)
+            epochMs = v / 1000L - 62135596800000L;
+        } else if (v > 100000000000000L) {     // microssegundos epoch
+            epochMs = v / 1000L;
+        } else if (v > 100000000000L) {        // milissegundos epoch
+            epochMs = v;
+        } else if (v > 1000000000L) {          // segundos epoch
+            epochMs = v * 1000L;
+        } else {
+            return -1;
+        }
+        return epochMs > 0 ? epochMs : -1;
+    }
+
+    /** ISO 8601 -> epoch ms. Aceita fracao de qualquer tamanho,
+     *  Z, offset +HH:mm/+HHmm e sem fuso (tratado como UTC).
+     *  Nao reconhecido: -1, sem inventar. */
+    static long parseIsoEpochMs(String t) {
+        if (t == null) return -1;
+        String s = t.trim().replace(' ', 'T');
+        if (s.length() < 16 || !Character.isDigit(s.charAt(0))) {
+            return -1;
+        }
+        // Normaliza fracao pra 3 digitos (SSS)
+        int dot = s.indexOf('.');
+        if (dot > 0) {
+            int end = dot + 1;
+            while (end < s.length()
+                    && Character.isDigit(s.charAt(end))) end++;
+            String frac = s.substring(dot + 1, end);
+            if (frac.length() > 3) frac = frac.substring(0, 3);
+            while (frac.length() < 3) frac += "0";
+            s = s.substring(0, dot + 1) + frac + s.substring(end);
+        }
+        String[] patterns;
+        boolean utc = false;
+        if (s.endsWith("Z") || s.endsWith("z")) {
+            utc = true;
+            s = s.substring(0, s.length() - 1);
+            patterns = dot > 0
+                    ? new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSS"}
+                    : new String[]{"yyyy-MM-dd'T'HH:mm:ss",
+                            "yyyy-MM-dd'T'HH:mm"};
+        } else if (s.matches(".*[+-]\\d{2}:\\d{2}$")) {
+            patterns = dot > 0
+                    ? new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSSXXX"}
+                    : new String[]{"yyyy-MM-dd'T'HH:mm:ssXXX",
+                            "yyyy-MM-dd'T'HH:mmXXX"};
+        } else if (s.matches(".*[+-]\\d{4}$")) {
+            patterns = dot > 0
+                    ? new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSSZ"}
+                    : new String[]{"yyyy-MM-dd'T'HH:mm:ssZ",
+                            "yyyy-MM-dd'T'HH:mmZ"};
+        } else {
+            utc = true; // sem fuso: banco do PS4 grava UTC
+            patterns = dot > 0
+                    ? new String[]{"yyyy-MM-dd'T'HH:mm:ss.SSS"}
+                    : new String[]{"yyyy-MM-dd'T'HH:mm:ss",
+                            "yyyy-MM-dd'T'HH:mm"};
+        }
+        for (String pat : patterns) {
+            try {
+                SimpleDateFormat f = new SimpleDateFormat(pat,
+                        Locale.US);
+                f.setLenient(false);
+                if (utc) f.setTimeZone(TimeZone.getTimeZone("UTC"));
+                long ms = f.parse(s).getTime();
+                if (ms > 0) return ms;
+            } catch (Exception ignored) {}
+        }
+        return -1;
+    }
+
+    static String rawShort(Object raw) {
+        if (raw == null) return "";
+        String t = String.valueOf(raw).trim();
+        return t.length() > 40 ? t.substring(0, 40) : t;
+    }
+
     static String formatUnlockTime(Object raw) {
         if (raw == null) return "";
-        if (raw instanceof Number) {
-            long v = ((Number) raw).longValue();
-            if (v <= 0) return "";
-            long epochMs;
-            if (v > 10000000000000000L) {          // ticks RTC (us desde ano 1)
-                epochMs = v / 1000L - 62135596800000L;
-            } else if (v > 100000000000000L) {     // microssegundos epoch
-                epochMs = v / 1000L;
-            } else if (v > 100000000000L) {        // milissegundos epoch
-                epochMs = v;
-            } else if (v > 1000000000L) {          // segundos epoch
-                epochMs = v * 1000L;
-            } else {
-                return "";
-            }
-            if (epochMs <= 0) return "";
+        long epochMs = parseUnlockEpochMs(raw);
+        if (epochMs > 0) {
             return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
                     .format(new Date(epochMs));
         }
+        if (raw instanceof Number) return "";
         String s = String.valueOf(raw).trim();
         if (s.isEmpty() || "0".equals(s)) return "";
-        // Texto tipo 2026-12-17T22:15:00 ou 2026-12-17 22:15:00
-        if (s.length() >= 16 && Character.isDigit(s.charAt(0))) {
-            return s.substring(0, 10) + " " + s.substring(11, 16);
-        }
+        // ISO com hora ja parseou acima (epoch -> fuso local).
+        // Se chegou aqui, nao parseou: nao exibir UTC como local.
         if (s.length() >= 10 && Character.isDigit(s.charAt(0))) {
             return s.substring(0, 10);
         }

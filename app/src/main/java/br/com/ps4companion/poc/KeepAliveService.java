@@ -46,6 +46,8 @@ public class KeepAliveService extends Service {
 
     public static final String ACTION_STOP =
             "br.com.ps4companion.poc.KEEP_ALIVE_STOP";
+    public static final String ACTION_REPOST =
+            "br.com.ps4companion.poc.KEEP_ALIVE_REPOST";
     private static final String CHANNEL_ID = "hen_companion_keepalive";
     private static final int NOTIFICATION_ID = 4310;
     private static final long POLL_MS = 30000;
@@ -125,6 +127,48 @@ public class KeepAliveService extends Service {
         if (!prefs.getBoolean("keep_alive_background", false)) {
             stopSelf();
             return START_NOT_STICKY;
+        }
+        if (intent != null
+                && ACTION_REPOST.equals(intent.getAction())) {
+            // Usuario limpou as notificacoes: no Android 14 a
+            // persistente do foreground service pode ser
+            // dispensada mesmo ongoing. Conectado, ela volta;
+            // desconectado (waiting/no_payload) continua pausada.
+            boolean disconnected = "waiting".equals(lastState)
+                    || "no_payload".equals(lastState)
+                    || lastState.isEmpty();
+            ActionLog.record(this, "background",
+                    "notificacao persistente dispensada; "
+                            + (disconnected
+                                    ? "desconectado, segue pausada"
+                                    : "conectado, repostando"));
+            if (disconnected) {
+                // Servico segue sondando sem icone; startForeground
+                // rapido e exigido por startForegroundService,
+                // entao posta e pausa em seguida.
+                try {
+                    startForeground(NOTIFICATION_ID,
+                            buildNotification(
+                                    getString(R.string.keepalive_title),
+                                    getString(R.string.keepalive_waiting)));
+                    stopForeground(true);
+                    NotificationManager nm = (NotificationManager)
+                            getSystemService(NOTIFICATION_SERVICE);
+                    if (nm != null) nm.cancel(NOTIFICATION_ID);
+                } catch (Throwable ignored) {}
+                if (!running) {
+                    running = true;
+                    handler.post(pollRunnable);
+                }
+                return START_STICKY;
+            }
+            lastText = ""; // forca repost mesmo sem mudanca
+            updateNotification(lastTitle, lastBody, lastState);
+            if (!running) {
+                running = true;
+                handler.post(pollRunnable);
+            }
+            return START_STICKY;
         }
         // A persistente absorve o "jogando agora": mata a
         // notificacao separada pra nao duplicar.
@@ -336,6 +380,7 @@ public class KeepAliveService extends Service {
                     status.titleId == null ? ""
                             : status.titleId.trim(),
                     gameLabel);
+            HenWidgetProvider.updateAll(this);
             if (!gameLabel.isEmpty()) {
                 loadCover(status.titleId);
                 int kind = KnownTitles.classify(this,
@@ -528,6 +573,7 @@ public class KeepAliveService extends Service {
             java.util.Map<String, String> knownVer =
                     KnownTitles.knownVersions(this);
             FtpClient ftp = new FtpClient(this, ip.trim(), 2121);
+            ftp.setQueueLabel("library");
             try {
                 ftp.connect();
                 java.util.Map<String, String> patchRoots =
@@ -784,7 +830,17 @@ public class KeepAliveService extends Service {
             coverTitleId = "";
         }
         String key = state + "\n" + title + "\n" + text;
-        if (key.equals(lastText)) return;
+        if (key.equals(lastText)) {
+            // Mesmo estado, mas a persistente sumiu (limpar
+            // notificacoes no Android 14 dispensa ate ongoing):
+            // conectado, reposta no proximo ciclo de sonda.
+            boolean disconnected = "waiting".equals(state)
+                    || "no_payload".equals(state);
+            if (disconnected || notificationPresent()) return;
+            ActionLog.record(this, "background",
+                    "notificacao persistente ausente com PS4 "
+                            + "conectado; repostando");
+        }
         lastText = key;
         lastTitle = title;
         lastBody = text;
@@ -803,11 +859,40 @@ public class KeepAliveService extends Service {
                         getSystemService(NOTIFICATION_SERVICE);
                 if (nm == null || !running) return;
                 try {
-                    nm.notify(NOTIFICATION_ID,
-                            buildNotification(title, text));
+                    boolean disconnected = "waiting".equals(state)
+                            || "no_payload".equals(state);
+                    if (disconnected) {
+                        // PS4 desconectado: icone/notificacao pausam.
+                        // Servico segue sondando leve e volta ao conectar.
+                        try { stopForeground(true); } catch (Throwable ignored) {}
+                        nm.cancel(NOTIFICATION_ID);
+                    } else if (Build.VERSION.SDK_INT >= 29) {
+                        startForeground(NOTIFICATION_ID,
+                                buildNotification(title, text),
+                                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+                    } else {
+                        startForeground(NOTIFICATION_ID,
+                                buildNotification(title, text));
+                    }
                 } catch (Throwable ignored) {}
             }
         });
+    }
+
+    private boolean notificationPresent() {
+        try {
+            NotificationManager nm = (NotificationManager)
+                    getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null) return true;
+            for (android.service.notification
+                    .StatusBarNotification sbn
+                    : nm.getActiveNotifications()) {
+                if (sbn.getId() == NOTIFICATION_ID) return true;
+            }
+            return false;
+        } catch (Throwable ignored) {
+            return true;
+        }
     }
 
     private Notification buildNotification(String title,
@@ -830,6 +915,12 @@ public class KeepAliveService extends Service {
         stop.setAction(ACTION_STOP);
         PendingIntent stopPi = PendingIntent.getService(
                 this, 4312, stop, piFlags);
+        Intent repost = new Intent(this, KeepAliveService.class);
+        repost.setAction(ACTION_REPOST);
+        // ForegroundService: deleteIntent roda com app em fundo;
+        // getService comum seria barrado no Android 12+.
+        PendingIntent repostPi = PendingIntent.getForegroundService(
+                this, 4313, repost, piFlags);
         Notification.Builder builder = builderFor(CHANNEL_ID);
         builder.setContentTitle(title)
                 .setLargeIcon(coverBitmap != null
@@ -837,6 +928,8 @@ public class KeepAliveService extends Service {
                 .setContentText(text)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
+                .setAutoCancel(false)
+                .setDeleteIntent(repostPi)
                 .setContentIntent(openPi)
                 .addAction(R.drawable.ic_stat_hen,
                         getString(R.string.keepalive_stop),
@@ -853,7 +946,10 @@ public class KeepAliveService extends Service {
                     .setBigContentTitle(title)
                     .bigText(text));
         }
-        return builder.build();
+        Notification notification = builder.build();
+        notification.flags |= Notification.FLAG_ONGOING_EVENT
+                | Notification.FLAG_NO_CLEAR;
+        return notification;
     }
 
     private Notification.Builder builderFor(String channelId) {

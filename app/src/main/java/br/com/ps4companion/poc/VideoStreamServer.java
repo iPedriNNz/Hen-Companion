@@ -153,7 +153,7 @@ public class VideoStreamServer {
                     FtpClient probeFtp = new FtpClient(context,
                             host, 2121);
                     probeFtp.setPriority(true);
-                    probeFtp.setQueueListener("video",
+                    probeFtp.setQueueListener("capture_video",
                             queueListener);
                     probeFtp.connect();
                     long sz = probeFtp.size(remotePath);
@@ -204,7 +204,7 @@ public class VideoStreamServer {
             while (running.get() && (remaining < 0 || remaining > 0)) {
                 FtpClient ftp = new FtpClient(context, host, 2121);
                 ftp.setPriority(true);
-                ftp.setQueueListener("video", queueListener);
+                ftp.setQueueListener("capture_video", queueListener);
                 try {
                     ftp.connect();
                     ftpStream = ftp.openRange(remotePath, pos);

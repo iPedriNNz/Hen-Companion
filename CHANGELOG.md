@@ -1,5 +1,331 @@
 # Changelog / Relatório de atualização
 
+## v0.19.2 — 2026-12-30
+
+### lang:pt
+
+- **RPI abre sozinho ao instalar:** com o payload ativo e o Remote
+  Package Installer instalado no PS4, o app abre o RPI
+  automaticamente ao instalar `.pkg`, sem abrir nada manualmente
+  no console. Sem o payload, o RPI precisa já estar aberto; se
+  não estiver, o envio cai para FTP e a tela diz isso.
+- **Fila sequencial de `.pkg`:** vários arquivos escolhidos de uma
+  vez instalam um depois do outro, com o nome de cada item na
+  fila.
+- **Mods, plugins e cheats por jogo instalado:** agrupados pelo
+  jogo que está no console, com busca que não trava a tela e
+  carregamento mostrando a etapa e a contagem.
+- **Guia de troféus PowerPyx sem erro 404,** com mapa de jogos
+  para achar o guia certo.
+- **Primeiros passos em 3 etapas** na primeira abertura, um passo
+  de cada vez, antes de qualquer pedido de bateria, notificação
+  ou payload; e tela de **Ajuda** com os erros conhecidos (FTP
+  desligado, RPI fechado, payload não ativo), passo a passo e
+  botão direto para resolver.
+- **Widget na tela inicial** do Android com o estado do console e
+  o jogo atual.
+- **Histórico de temperatura** da sessão com média e pico.
+- **Notificações:** patch concluído avisa igual à instalação; app
+  aberto é avisado como "Aberto agora", sem fingir que é jogo; a
+  notificação persistente não some ao limpar as outras.
+- **Reconexão automática,** com estado desconectado honesto
+  quando o console não responde.
+- **Biblioteca protegida:** leitura zerada não apaga o cache bom
+  que já estava no celular.
+- **Troféus por usuário,** com detecção por ID, data/hora no fuso
+  do celular e aviso quando o banco de troféus está antigo,
+  explicando como atualizar.
+- **11 idiomas** no seletor: português, inglês, espanhol,
+  polonês, russo, árabe (com layout RTL), italiano, francês,
+  chinês, japonês e coreano. As notas de atualização aparecem no
+  idioma do app.
+- **Tema Grafite neon** e limpeza visual geral, sem textão nem
+  jargão nas telas.
+- **Segurar um jogo** na biblioteca favorita ele direto.
+- **Relatório técnico sem travar** a tela ao gerar.
+- **Sem Wake-on-LAN:** o repouso do PS4 mata o payload, então
+  acordar do repouso não é prometido. Reenviar o payload é só
+  manual e confirmado, sempre sondando antes se ele já responde,
+  nunca por cima e nunca automático.
+- Payload 0.5.4 sem mudança. Instala por cima da v0.19.1, sem
+  perder dados.
+
+### lang:en
+
+- **RPI opens by itself when installing:** with the payload
+  active and Remote Package Installer installed on the PS4, the
+  app opens RPI automatically when installing a `.pkg`, with
+  nothing to open manually on the console. Without the payload,
+  RPI must already be open; if it isn't, the upload falls back
+  to FTP and the screen says so.
+- **Sequential `.pkg` queue:** several files picked at once
+  install one after another, each item named in the queue.
+- **Mods, plugins, and cheats by installed game:** grouped by the
+  game on the console, with search that doesn't freeze the
+  screen and loading that shows the step and the count.
+- **PowerPyx trophy guide without 404 errors,** with a game map
+  to find the right guide.
+- **3-step first-run guide,** one step at a time, before any
+  battery, notification, or payload prompt; and a **Help** screen
+  for known errors (FTP off, RPI closed, payload not active),
+  with steps and a direct button to fix them.
+- **Home-screen widget** on Android with console state and the
+  current game.
+- **Temperature history** for the session, with average and peak.
+- **Notifications:** a finished patch notifies just like an
+  install; an open app is reported as "Open now", without
+  pretending it is a game; the persistent notification survives
+  clearing the others.
+- **Automatic reconnection,** with an honest disconnected state
+  when the console doesn't answer.
+- **Protected library:** an empty read does not wipe the good
+  cache already on the phone.
+- **Trophies per user,** with ID detection, date/time in the
+  phone's time zone, and a warning when the trophy database is
+  outdated, explaining how to update it.
+- **11 languages** in the picker: Portuguese, English, Spanish,
+  Polish, Russian, Arabic (with RTL layout), Italian, French,
+  Chinese, Japanese, and Korean. Update notes appear in the
+  app's language.
+- **Graphite neon theme** and a general visual cleanup, with no
+  walls of text or jargon on screen.
+- **Long-press a game** in the library to favorite it directly.
+- **Technical report without freezing** the screen while
+  generating.
+- **No Wake-on-LAN:** PS4 rest mode kills the payload, so waking
+  from rest is not promised. Resending the payload is manual and
+  confirmed only, always probing first whether it already
+  answers, never on top and never automatic.
+- Payload 0.5.4 unchanged. Installs over v0.19.1 without losing
+  data.
+
+### lang:es
+
+- **El RPI se abre solo al instalar:** con el payload activo y
+  Remote Package Installer instalado en la PS4, la app abre el
+  RPI automáticamente al instalar un `.pkg`, sin abrir nada
+  manualmente en la consola. Sin el payload, el RPI debe estar ya
+  abierto; si no lo está, el envío cae a FTP y la pantalla lo
+  dice.
+- **Fila secuencial de `.pkg`:** varios archivos elegidos a la
+  vez se instalan uno tras otro, con el nombre de cada elemento
+  en la fila.
+- **Mods, plugins y trucos por juego instalado:** agrupados por
+  el juego que está en la consola, con búsqueda que no traba la
+  pantalla y carga mostrando la etapa y el conteo.
+- **Guía de trofeos PowerPyx sin error 404,** con mapa de juegos
+  para encontrar la guía correcta.
+- **Primeros pasos en 3 etapas** en la primera apertura, un paso
+  por vez, antes de cualquier pedido de batería, notificación o
+  payload; y pantalla de **Ayuda** con los errores conocidos
+  (FTP apagado, RPI cerrado, payload no activo), paso a paso y
+  botón directo para resolverlos.
+- **Widget en la pantalla inicial** de Android con el estado de
+  la consola y el juego actual.
+- **Historial de temperatura** de la sesión con promedio y pico.
+- **Notificaciones:** el parche terminado avisa igual que la
+  instalación; una app abierta se avisa como "Abierta ahora",
+  sin fingir que es un juego; la notificación persistente no
+  desaparece al limpiar las demás.
+- **Reconexión automática,** con estado desconectado honesto
+  cuando la consola no responde.
+- **Biblioteca protegida:** una lectura vacía no borra la caché
+  buena que ya estaba en el teléfono.
+- **Trofeos por usuario,** con detección por ID, fecha/hora en la
+  zona horaria del teléfono y aviso cuando la base de trofeos
+  está antigua, explicando cómo actualizarla.
+- **11 idiomas** en el selector: portugués, inglés, español,
+  polaco, ruso, árabe (con diseño RTL), italiano, francés,
+  chino, japonés y coreano. Las notas de actualización aparecen
+  en el idioma de la app.
+- **Tema Grafito neón** y limpieza visual general, sin textos
+  largos ni jerga en las pantallas.
+- **Mantener presionado un juego** en la biblioteca lo marca
+  favorito directamente.
+- **Informe técnico sin trabar** la pantalla al generarse.
+- **Sin Wake-on-LAN:** el reposo de la PS4 mata el payload, así
+  que despertar del reposo no se promete. Reenviar el payload es
+  solo manual y confirmado, sondando siempre antes si ya
+  responde, nunca encima y nunca automático.
+- Payload 0.5.4 sin cambios. Se instala sobre la v0.19.1, sin
+  perder datos.
+
+### lang:pl
+
+- **RPI otwiera się sam przy instalacji:** przy aktywnym
+  payloadzie i zainstalowanym Remote Package Installer na PS4
+  aplikacja otwiera RPI automatycznie przy instalacji `.pkg`,
+  bez ręcznego otwierania czegokolwiek na konsoli. Bez payloadu
+  RPI musi być już otwarty; jeśli nie jest, wysyłka przechodzi
+  na FTP, a ekran o tym informuje.
+- **Sekwencyjna kolejka `.pkg`:** kilka plików wybranych naraz
+  instaluje się jeden po drugim, z nazwą każdego elementu w
+  kolejce.
+- **Mody, wtyczki i cheaty według zainstalowanej gry:**
+  pogrupowane według gry na konsoli, z wyszukiwaniem, które nie
+  zawiesza ekranu, i ładowaniem pokazującym etap i liczbę.
+- **Poradnik trofeów PowerPyx bez błędów 404,** z mapą gier,
+  aby znaleźć właściwy poradnik.
+- **Pierwsze kroki w 3 etapach** przy pierwszym uruchomieniu,
+  krok po kroku, przed jakąkolwiek prośbą o baterię,
+  powiadomienia lub payload; oraz ekran **Pomocy** ze znanymi
+  błędami (FTP wyłączony, RPI zamknięty, payload nieaktywny),
+  krok po kroku i z bezpośrednim przyciskiem naprawy.
+- **Widżet na ekranie głównym** Androida ze stanem konsoli i
+  bieżącą grą.
+- **Historia temperatury** sesji ze średnią i szczytem.
+- **Powiadomienia:** ukończona łatka powiadamia tak samo jak
+  instalacja; otwarta aplikacja jest zgłaszana jako „Otwarte
+  teraz”, bez udawania, że to gra; trwałe powiadomienie nie
+  znika po wyczyszczeniu pozostałych.
+- **Automatyczne ponowne łączenie,** z uczciwym stanem
+  rozłączenia, gdy konsola nie odpowiada.
+- **Chroniona biblioteka:** pusty odczyt nie usuwa dobrej
+  pamięci podręcznej już obecnej w telefonie.
+- **Trofea według użytkownika,** z wykrywaniem po ID, datą i
+  godziną w strefie czasowej telefonu oraz ostrzeżeniem, gdy
+  baza trofeów jest nieaktualna, z wyjaśnieniem, jak ją
+  zaktualizować.
+- **11 języków** w wyborze: portugalski, angielski, hiszpański,
+  polski, rosyjski, arabski (z układem RTL), włoski, francuski,
+  chiński, japoński i koreański. Informacje o aktualizacji
+  pojawiają się w języku aplikacji.
+- **Motyw Grafitowy neon** i ogólne porządki wizualne, bez
+  ścian tekstu i żargonu na ekranach.
+- **Przytrzymanie gry** w bibliotece dodaje ją bezpośrednio do
+  ulubionych.
+- **Raport techniczny bez zawieszania** ekranu podczas
+  generowania.
+- **Bez Wake-on-LAN:** tryb spoczynku PS4 zabija payload, więc
+  wybudzanie ze spoczynku nie jest obiecywane. Ponowne wysłanie
+  payloadu jest tylko ręczne i potwierdzone, zawsze z
+  wcześniejszym sprawdzeniem, czy już odpowiada, nigdy na
+  wierzchu i nigdy automatycznie.
+- Payload 0.5.4 bez zmian. Instaluje się na v0.19.1, bez utraty
+  danych.
+
+### lang:ru
+
+- RPI открывается сам при установке `.pkg`, если payload активен
+  и Remote Package Installer установлен на PS4. Без payload RPI
+  должен быть уже открыт, иначе отправка идёт по FTP.
+- Последовательная очередь из нескольких `.pkg`, моды/плагины/
+  читы по установленной игре, поиск без зависаний, руководство
+  по трофеям PowerPyx без ошибки 404.
+- Первые шаги в 3 этапа, экран помощи, виджет на главном
+  экране, история температуры со средним и пиком, уведомления
+  о патче, автоматическое переподключение.
+- Трофеи по пользователю, дата/время в часовом поясе телефона,
+  11 языков (арабский с RTL), тема «Графитовый неон», долгое
+  нажатие добавляет игру в избранное.
+- Без Wake-on-LAN: режим покоя убивает payload, повторная
+  отправка только вручную и с подтверждением. Payload 0.5.4 без
+  изменений, устанавливается поверх v0.19.1.
+
+### lang:ar
+
+- يفتح RPI تلقائيًا عند تثبيت `.pkg` إذا كان الـ payload نشطًا
+  وRemote Package Installer مثبتًا على PS4. بدون الـ payload يجب
+  أن يكون RPI مفتوحًا مسبقًا، وإلا يتم الإرسال عبر FTP.
+- قائمة متسلسلة لعدة ملفات `.pkg`، والمودات والإضافات والغش
+  حسب اللعبة المثبتة، وبحث بدون تجميد، ودليل كؤوس PowerPyx
+  بدون خطأ 404.
+- خطوات أولى من 3 مراحل، وشاشة مساعدة، وودجت على الشاشة
+  الرئيسية، وسجل حرارة بالمتوسط والذروة، وإشعارات التصحيح،
+  وإعادة اتصال تلقائية.
+- الكؤوس حسب المستخدم، والتاريخ/الوقت حسب المنطقة الزمنية
+  للهاتف، و11 لغة (العربية مع RTL)، وسمة Grafite neon، والضغط
+  المطول يضيف اللعبة إلى المفضلة.
+- بدون Wake-on-LAN: وضع الراحة يقتل الـ payload، وإعادة
+  الإرسال يدوية ومؤكدة فقط. Payload 0.5.4 بدون تغيير، يثبت
+  فوق v0.19.1.
+
+### lang:it
+
+- RPI si apre da solo quando installi un `.pkg`, se il payload è
+  attivo e Remote Package Installer è installato sulla PS4.
+  Senza payload, RPI deve essere già aperto, altrimenti l'invio
+  passa a FTP.
+- Coda sequenziale di più `.pkg`, mod/plugin/trucchi per gioco
+  installato, ricerca senza blocchi, guida trofei PowerPyx
+  senza errore 404.
+- Primi passi in 3 fasi, schermata Aiuto, widget nella schermata
+  iniziale, cronologia temperatura con media e picco, notifiche
+  di patch, riconnessione automatica.
+- Trofei per utente, data/ora nel fuso del telefono, 11 lingue
+  (arabo con RTL), tema Grafite neon, pressione lunga per i
+  preferiti.
+- Niente Wake-on-LAN: il riposo uccide il payload, il rinvio è
+  solo manuale e confermato. Payload 0.5.4 invariato, si
+  installa sopra la v0.19.1.
+
+### lang:fr
+
+- RPI s'ouvre tout seul lors de l'installation d'un `.pkg`, si
+  le payload est actif et Remote Package Installer est installé
+  sur la PS4. Sans payload, RPI doit déjà être ouvert, sinon
+  l'envoi passe par FTP.
+- File séquentielle de plusieurs `.pkg`, mods/plugins/triches
+  par jeu installé, recherche sans blocage, guide de trophées
+  PowerPyx sans erreur 404.
+- Premiers pas en 3 étapes, écran Aide, widget sur l'écran
+  d'accueil, historique de température avec moyenne et pic,
+  notifications de patch, reconnexion automatique.
+- Trophées par utilisateur, date/heure dans le fuseau du
+  téléphone, 11 langues (arabe avec RTL), thème Grafite neon,
+  appui long pour les favoris.
+- Pas de Wake-on-LAN : le repos tue le payload, le renvoi est
+  manuel et confirmé uniquement. Payload 0.5.4 inchangé,
+  s'installe par-dessus la v0.19.1.
+
+### lang:zh
+
+- 如果 payload 已激活且 PS4 上装有 Remote Package Installer，
+  安装 `.pkg` 时 RPI 会自动打开。没有 payload 时，RPI 必须已
+  打开，否则改用 FTP 发送。
+- 多个 `.pkg` 顺序队列、按已安装游戏分组的模组/插件/作弊、
+  不卡顿的搜索、PowerPyx 奖杯指南不再 404。
+- 3 步首次引导、帮助页面、主屏幕小部件、带平均值和峰值的
+  温度历史、补丁完成通知、自动重连。
+- 按用户查看奖杯、按手机时区显示日期/时间、11 种语言
+  （阿拉伯语 RTL）、Grafite neon 主题、长按收藏游戏。
+- 无 Wake-on-LAN：待机会杀死 payload，重发只能手动确认。
+  Payload 0.5.4 不变，可覆盖安装 v0.19.1。
+
+### lang:ja
+
+- payload が有効で PS4 に Remote Package Installer が入って
+  いれば、`.pkg` のインストール時に RPI が自動で開きます。
+  payload がない場合は RPI が開いている必要があり、なければ
+  FTP 送信になります。
+- 複数 `.pkg` の順次キュー、インストール済みゲーム別の
+  MOD/プラグイン/チート、固まらない検索、404 にならない
+  PowerPyx トロフィーガイド。
+- 3 ステップの初回ガイド、ヘルプ画面、ホーム画面ウィジェット、
+  平均とピーク付き温度履歴、パッチ完了通知、自動再接続。
+- ユーザー別トロフィー、スマホのタイムゾーンでの日時、
+  11 言語（アラビア語 RTL）、Grafite neon テーマ、長押しで
+  お気に入り。
+- Wake-on-LAN なし：スタンバイで payload は消えるため、再送は
+  手動確認のみです。Payload 0.5.4 は変更なし、v0.19.1 に
+  上書きインストールできます。
+
+### lang:ko
+
+- payload가 활성화되어 있고 PS4에 Remote Package Installer가
+  설치되어 있으면 `.pkg` 설치 시 RPI가 자동으로 열립니다.
+  payload가 없으면 RPI가 이미 열려 있어야 하며, 아니면 FTP로
+  전송됩니다.
+- 여러 `.pkg` 순차 대기열, 설치된 게임별 모드/플러그인/치트,
+  멈추지 않는 검색, 404 없는 PowerPyx 트로피 가이드.
+- 3단계 첫 실행 가이드, 도움말 화면, 홈 화면 위젯, 평균과
+  최고값이 있는 온도 기록, 패치 완료 알림, 자동 재연결.
+- 사용자별 트로피, 휴대폰 시간대 날짜/시간, 11개 언어
+  (아랍어 RTL), Grafite neon 테마, 길게 눌러 즐겨찾기.
+- Wake-on-LAN 없음: 절전 모드는 payload를 종료하므로 재전송은
+  수동 확인만 가능합니다. Payload 0.5.4 변경 없음, v0.19.1
+  위에 설치됩니다.
+
 ## v0.19.1 — 2026-12-26
 
 PT: polonês novo (issue #2) e idioma pelo celular com fallback

@@ -94,17 +94,36 @@ public class FtpClient implements Closeable {
         }
     }
 
+    private static final java.util.List<String> ACTIVE =
+            java.util.Collections.synchronizedList(
+                    new java.util.ArrayList<String>());
+
+    public static java.util.List<String> activeLabels() {
+        synchronized (ACTIVE) {
+            return new java.util.ArrayList<>(ACTIVE);
+        }
+    }
+
     public static int activeConnections() {
         return 2 - GATE.availablePermits();
     }
-    private String queueLabel = "ftp";
+    private String queueLabel = "connection";
 
     /** Rotulo p/ log + listener de fila; chamar antes de connect(). */
     public void setQueueListener(String label,
                                  QueueListener listener) {
         this.queueLabel = label == null || label.isEmpty()
-                ? "ftp" : label;
+                ? "connection" : label;
         this.queueListener = listener;
+    }
+
+    /** Rotulo humano da tarefa (chave, ex. "library"),
+     *  chamar antes de connect(): a fila da Home mostra o
+     *  nome da tarefa, nunca "ftp, ftp". */
+    public void setQueueLabel(String label) {
+        if (label != null && !label.isEmpty()) {
+            this.queueLabel = label;
+        }
     }
 
     /** Marcar ANTES de connect(): acao direta do usuario. */
@@ -194,6 +213,7 @@ public class FtpClient implements Closeable {
             }
             gateHeld = true;
             WAITING.remove(queueLabel);
+            ACTIVE.add(queueLabel);
             if (willWait) {
                 ActionLog.record(context, "ftp",
                         "fila: " + queueLabel + " liberado apos "
@@ -210,6 +230,7 @@ public class FtpClient implements Closeable {
             Thread.currentThread().interrupt();
             throw new IOException("ftp_gate_interrupted");
         } catch (IOException e) {
+            WAITING.remove(queueLabel);
             if (priority && priorityCounted && !gateHeld) {
                 PRIORITY_WAITING.decrementAndGet();
                 priorityCounted = false;
@@ -785,6 +806,8 @@ public class FtpClient implements Closeable {
                 control.close();
             }
         } catch (IOException ignored) {}
+        ACTIVE.remove(queueLabel);
+        WAITING.remove(queueLabel);
         if (gateHeld) {
             gateHeld = false;
             if (priority && priorityCounted) {

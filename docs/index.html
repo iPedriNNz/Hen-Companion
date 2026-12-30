@@ -1,87 +1,91 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HEN Companion — Gerenciar PS4 GoldHEN pelo celular Android</title>
-<meta name="description" content="App Android open source para gerenciar PS4 desbloqueado com GoldHEN pela rede local: instalar PKG sem PC, abrir e trocar de jogo, temperatura, troféus, capturas e mods. Sem servidor, sem conta.">
-<meta name="keywords" content="PS4 GoldHEN Android, gerenciar PS4 pelo celular, instalar PKG PS4 sem PC, Remote Package Installer, temperatura PS4 GoldHEN, troféus PS4, HEN Companion">
-<link rel="canonical" href="https://ipedrinnz.github.io/Hen-Companion/">
-<meta property="og:title" content="HEN Companion — PS4 GoldHEN pelo celular">
-<meta property="og:description" content="Instalar .pkg sem PC, abrir jogo de outro cômodo, temperatura, troféus e capturas no Android. Open source, rede local, sem servidor.">
-<meta property="og:type" content="website">
-<meta property="og:image" content="https://raw.githubusercontent.com/iPedriNNz/Hen-Companion/main/docs/mascote-hen.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"HEN Companion","applicationCategory":"UtilitiesApplication","operatingSystem":"Android 8.0+","softwareVersion":"0.19.2","license":"https://opensource.org/licenses/MIT","downloadUrl":"https://github.com/iPedriNNz/Hen-Companion/releases/latest","description":"Gerenciar PS4 GoldHEN pelo celular Android na rede local: instalar PKG sem PC, temperatura, troféus, capturas e mods."}</script>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEN Companion — Gerenciar PS4 GoldHEN pelo celular Android, instalar PKG sem PC</title>
+<meta name="description" content="App Android open source para PS4 desbloqueado com GoldHEN: instalar PKG sem PC nem pendrive, abrir jogo pelo celular, temperatura, troféus, capturas, mods e Remote Package Installer 12801/12800 pela rede local, sem servidor e sem conta.">
+<meta name="keywords" content="PS4 GoldHEN Android, gerenciar PS4 pelo celular, instalar PKG PS4 sem PC, Remote Package Installer 12801, FTP GoldHEN 2121, temperatura PS4, troféus PS4 celular, abrir jogo PS4 celular, kernel panic payload, HEN Companion">
+<meta name="robots" content="index,follow"><link rel="canonical" href="https://ipedrinnz.github.io/Hen-Companion/">
+<meta property="og:title" content="HEN Companion — Seu PS4 GoldHEN no celular Android">
+<meta property="og:description" content="Instalar .pkg sem PC, abrir jogo de outro cômodo, temperatura, troféus e capturas. Open source, rede local, sem servidor.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://ipedrinnz.github.io/Hen-Companion/">
+<meta property="og:image" content="https://ipedrinnz.github.io/Hen-Companion/mascote-hen.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "HEN Companion", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Android 8.0+", "softwareVersion": "0.19.2", "license": "https://opensource.org/licenses/MIT", "downloadUrl": "https://github.com/iPedriNNz/Hen-Companion/releases/latest", "url": "https://ipedrinnz.github.io/Hen-Companion/", "description": "Gerenciar PS4 GoldHEN pelo celular Android na rede local: instalar PKG sem PC, abrir jogo, temperatura, troféus, capturas e mods. Open source, sem servidor e sem conta."}, {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Como instalar PKG no PS4 pelo celular sem PC?", "acceptedAnswer": {"@type": "Answer", "text": "Baixe o APK na release oficial, conecte celular e PS4 na mesma rede local e escolha o arquivo .pkg no app. Com o payload opcional ativo e o Remote Package Installer instalado, o HEN Companion abre o RPI sozinho e envia pela porta 12801 ou 12800. Sem payload, deixe o RPI aberto no console ou o envio cai para FTP na porta 2121, e a tela avisa o caminho usado."}}, {"@type": "Question", "name": "O que é Remote Package Installer e qual porta ele usa?", "acceptedAnswer": {"@type": "Answer", "text": "É o app homebrew que recebe pacotes .pkg no PS4 desbloqueado. Forks novos escutam na porta 12801 e a versão clássica do flatz na 12800. O HEN Companion sonda 12801, depois 12800 e só então usa FTP como reserva. O progresso do RPI vem em hexadecimal e o app interpreta corretamente para avisar a conclusão com o nome do jogo."}}, {"@type": "Question", "name": "Precisa de PC, pendrive ou servidor?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O app Android fala direto com o PS4 pela rede local de casa. Não há servidor do projeto, conta ou nuvem. O console precisa estar ligado, desbloqueado com GoldHEN e com FTP ativo."}}, {"@type": "Question", "name": "Funciona sem o payload opcional?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. Biblioteca, troféus, capturas, explorador FTP, mods e instalação com RPI já aberto ou via FTP funcionam só com o GoldHEN. O payload opcional adiciona abrir e trocar de jogo pelo celular, temperatura, abrir o RPI automaticamente e notificações mais ricas."}}, {"@type": "Question", "name": "O payload é seguro? Preciso aceitar toda versão?", "acceptedAnswer": {"@type": "Answer", "text": "O payload é opcional e pede consentimento próprio, nunca herdado de versão anterior. Dá para negar e usar o app sem ele. Antes de enviar, o app sonda se ele já responde na porta 9023 e nunca envia por cima de um payload ativo."}}, {"@type": "Question", "name": "O que é kernel panic no PS4 desbloqueado?", "acceptedAnswer": {"@type": "Answer", "text": "É quando o sistema do console trava ou desliga por erro de baixo nível, comum em cena homebrew após repouso, payload repetido ou plugin incompatível. O HEN Companion reduz esse risco sondando o payload antes, nunca reenviando automaticamente após repouso e exigindo confirmação manual."}}, {"@type": "Question", "name": "Posso acordar o PS4 do repouso pelo app?", "acceptedAnswer": {"@type": "Answer", "text": "Não. Wake-on-LAN foi removido de propósito: o repouso mata o payload e tentar subir de novo pode congelar o console. Acorde pelo controle, o app reconecta sozinho e o reenvio do payload é manual e confirmado."}}, {"@type": "Question", "name": "Como ver a temperatura do PS4 GoldHEN no celular?", "acceptedAnswer": {"@type": "Answer", "text": "Com o payload ativo, a tela Sistema mostra CPU e SoC ao vivo, histórico com média e pico e alerta quando esquenta. Sem leitura real do console, o campo some em vez de mostrar número inventado."}}, {"@type": "Question", "name": "Como ver troféus do PS4 no celular?", "acceptedAnswer": {"@type": "Answer", "text": "O app lê o banco local de troféus via FTP, separa por usuário principal, detecta conquista nova por ID mesmo com o app fechado e mostra data e hora no fuso do celular. Se o banco estiver antigo, ele avisa e explica abrir Troféus no PS4 para o console gravar de novo."}}, {"@type": "Question", "name": "Dá para baixar capturas, fotos e vídeos do PS4?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. Fotos e vídeos aparecem no app para baixar, compartilhar e excluir em seleção múltipla, tudo pela rede local."}}, {"@type": "Question", "name": "Como funcionam mods, plugins e cheats por jogo?", "acceptedAnswer": {"@type": "Answer", "text": "O app varre as pastas do GoldHEN, deduplica caminhos repetidos e agrupa mods, plugins, cheats e patches pelo jogo instalado, com busca que não trava. Não há interruptor liga e desliga em mods, por segurança."}}, {"@type": "Question", "name": "Como atualizar o app sem perder dados?", "acceptedAnswer": {"@type": "Answer", "text": "Baixe o APK novo da release oficial e instale por cima do antigo. IP do console, perfil, favoritos e cache permanecem porque a assinatura e o pacote são os mesmos."}}, {"@type": "Question", "name": "Quais firmwares de PS4 são compatíveis?", "acceptedAnswer": {"@type": "Answer", "text": "Testado no console do desenvolvedor em 13.52 e pela comunidade em 14.04, 13.02 e 12.50, esta última com a issue de fechamento ao selecionar .pkg corrigida e confirmada em 23/12/2026. Firmware 9.00 está parcial, com capturas aguardando reteste. Compatibilidade não testada não é prometida."}}, {"@type": "Question", "name": "Funciona com nexHEN ou PS5 com etaHEN?", "acceptedAnswer": {"@type": "Answer", "text": "nexHEN não foi confirmado em teste real, embora use portas parecidas. PS5 e etaHEN são futuro experimental, nada implementado hoje."}}, {"@type": "Question", "name": "Quais idiomas o app tem?", "acceptedAnswer": {"@type": "Answer", "text": "12 idiomas: português brasileiro, inglês, espanhol, polonês, russo, árabe com RTL, italiano, francês, chinês, japonês, coreano e alemão. O app segue o idioma do celular, tem seletor manual e cai para inglês quando o idioma não existe. Traduções novas foram feitas com ajuda de IA, sem revisão de nativo."}}, {"@type": "Question", "name": "É seguro usar fora de casa? Posso abrir as portas na internet?", "acceptedAnswer": {"@type": "Answer", "text": "Não exponha FTP 2121, BinLoader 9090, RPI ou payload 9023 para a internet. Fora de casa, só via VPN na sua rede doméstica, como Tailscale, mantendo as portas fechadas para o mundo."}}, {"@type": "Question", "name": "Como reportar bug com relatório técnico?", "acceptedAnswer": {"@type": "Answer", "text": "Use Ajuda com erros ou Relatório técnico no app, copie o relatório e cole numa issue no GitHub informando firmware e versão do GoldHEN. O relatório mascara IP e usuário e registra cada ação para diagnóstico."}}, {"@type": "Question", "name": "O backup de saves restaura igual ao Apollo Save Tool?", "acceptedAnswer": {"@type": "Answer", "text": "Backup sim, restauração geral não. O app copia saves pelo FTP e restaura com segurança apenas do mesmo usuário e console, avisando antes de sobrescrever. Save de outro dono é criptografado e amarrado à conta; trocar o dono exige ferramenta dentro do console, como o Apollo."}}, {"@type": "Question", "name": "O app distribui jogos ou é uma loja?", "acceptedAnswer": {"@type": "Answer", "text": "Não. O HEN Companion gerencia o seu próprio console na rede local. Não hospeda, linka nem distribui jogos, e o projeto oficial não terá loja. Forks são bem-vindos pela licença MIT."}}, {"@type": "Question", "name": "Controle parental e recado na TV já existem?", "acceptedAnswer": {"@type": "Answer", "text": "Ainda não. Controle parental com limite de tempo, sessão salva e recado na TV estão planejados para uma build de teste futura com payload novo e consentimento próprio. Não são recursos da v0.19.2."}}]}]</script>
 <style>
-:root{--bg:#070a12;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--txt:#eef2ff;--mut:#a7b0c8;--acc:#38e8b0;--acc2:#8b5cf6}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#1b2a6b,transparent),radial-gradient(800px 500px at 90% 0,#3b1470,transparent),var(--bg);color:var(--txt);line-height:1.6}
-.wrap{max-width:1040px;margin:auto;padding:28px 20px 64px}
-nav{display:flex;justify-content:space-between;align-items:center;gap:16px}nav a{color:var(--mut);text-decoration:none;margin-left:16px}
-.hero{text-align:center;padding:56px 0 36px}.hero img{width:170px;max-width:55vw}
-h1{font-size:clamp(2.2rem,6vw,4rem);margin:.2em 0;line-height:1.05}h2{margin-top:48px}
-.sub{color:var(--mut);font-size:1.15rem;max-width:720px;margin:14px auto}
-.btn{display:inline-block;background:linear-gradient(135deg,var(--acc),#22c55e);color:#04120c;font-weight:800;padding:14px 26px;border-radius:999px;text-decoration:none;margin:8px}
-.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;backdrop-filter:blur(8px)}
-.card h3{margin-top:0}.mut{color:var(--mut)}
-table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden}
-th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left}
+:root{--bg:#070a12;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.13);--txt:#eef2ff;--mut:#a7b0c8;--acc:#38e8b0;--acc2:#8b5cf6}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#1b2a6b,transparent),radial-gradient(800px 500px at 90% 0,#3b1470,transparent),var(--bg);color:var(--txt);line-height:1.65}
+.wrap{max-width:1060px;margin:auto;padding:26px 20px 64px}nav{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}nav a{color:var(--mut);text-decoration:none;margin-left:14px}
+.hero{text-align:center;padding:52px 0 30px}.hero img{width:165px;max-width:55vw}h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;margin:.2em 0}h2{margin-top:50px}
+.sub{color:var(--mut);font-size:1.15rem;max-width:760px;margin:14px auto}.btn{display:inline-block;background:linear-gradient(135deg,var(--acc),#22c55e);color:#04120c;font-weight:800;padding:14px 26px;border-radius:999px;text-decoration:none;margin:8px}.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}.card h3{margin-top:0}.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:var(--card)}th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}.shots img{width:100%;border-radius:16px;border:1px solid var(--line)}
-details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0}
-footer{color:var(--mut);text-align:center;margin-top:56px;font-size:.95rem}code{background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px}
-</style>
-</head>
-<body><div class="wrap">
-<nav><strong>🐔 HEN Companion</strong><span><a href="#recursos">Recursos</a><a href="#compatibilidade">Compatibilidade</a><a href="#faq">FAQ</a><a href="https://github.com/iPedriNNz/Hen-Companion">GitHub</a></span></nav>
-<header class="hero">
-<img src="mascote-hen.png" alt="Mascote do HEN Companion">
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0}summary{font-weight:700;cursor:pointer}code{background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px}footer{color:var(--mut);text-align:center;margin-top:56px}a{color:#7dd3fc}
+</style></head><body><div class="wrap">
+<nav><strong>🐔 HEN Companion</strong><span><a href="#recursos">Recursos</a><a href="#casos">Casos de uso</a><a href="#compatibilidade">Compatibilidade</a><a href="#faq">FAQ</a><a href="https://github.com/iPedriNNz/Hen-Companion">GitHub</a></span></nav>
+<header class="hero"><img src="mascote-hen.png" alt="Mascote galinha do HEN Companion, app Android para PS4 GoldHEN">
 <h1>Seu PS4 GoldHEN,<br>no celular.</h1>
-<p class="sub">Gerenciar PS4 GoldHEN pelo celular Android, instalar PKG sem PC nem pendrive, abrir jogo de outro cômodo, ver temperatura, troféus e capturas. Tudo pela rede local de casa, sem servidor e sem conta.</p>
-<a class="btn" href="https://github.com/iPedriNNz/Hen-Companion/releases/latest">⬇️ Baixar o APK (v0.19.2)</a>
+<p class="sub">Gerenciar PS4 desbloqueado com GoldHEN pelo celular Android: instalar PKG sem PC nem pendrive, abrir e trocar de jogo de outro cômodo, acompanhar temperatura, troféus, capturas e mods. Tudo pela rede local de casa, sem servidor e sem conta.</p>
+<a class="btn" href="https://github.com/iPedriNNz/Hen-Companion/releases/latest">⬇️ Baixar APK v0.19.2</a>
 <a class="btn ghost" href="https://github.com/iPedriNNz/Hen-Companion">Código no GitHub</a>
-<p class="mut">Android 8.0+ · Payload opcional 0.5.4 · 12 idiomas · Licença MIT · Open source</p>
-</header>
+<p class="mut">Android 8.0+ · Payload opcional 0.5.4 · 12 idiomas · Licença MIT · Open source</p></header>
 
-<h2 id="recursos">O que ele faz na prática</h2>
-<div class="grid">
-<div class="card"><h3>🎮 Abrir e trocar de jogo</h3><p>Toca na capa na biblioteca do celular e o jogo abre no PS4, com notificação com capa. App aberto é avisado como “Aberto agora”.</p></div>
-<div class="card"><h3>📦 Instalar .pkg sem PC</h3><p>Arquivo sai do Android direto pro console. Com payload ativo o app abre o Remote Package Installer sozinho; sem payload, RPI aberto ou FTP. Fila de vários .pkg.</p></div>
-<div class="card"><h3>🌡️ Temperatura do PS4</h3><p>CPU/SoC ao vivo, histórico com média e pico e alerta de superaquecimento.</p></div>
-<div class="card"><h3>🏆 Troféus e capturas</h3><p>Troféus por usuário com data/hora no fuso do celular, guia PowerPyx, fotos e vídeos para baixar e compartilhar.</p></div>
-<div class="card"><h3>🧩 Mods por jogo</h3><p>Mods, plugins e cheats agrupados pelo jogo instalado, com busca que não trava.</p></div>
-<div class="card"><h3>🔔 Notificações honestas</h3><p>Instalação e patch concluídos avisam com nome do jogo. Erro sempre avisa, nada termina em silêncio.</p></div>
+<h2 id="recursos">Recursos do HEN Companion</h2><div class="grid">
+<div class="card"><h3>🎮 Abrir jogo pelo celular</h3><p>Toque na capa da biblioteca e o jogo abre no PS4. Notificação com capa distingue jogo de app: “Jogando agora” e “Aberto agora”.</p></div>
+<div class="card"><h3>📦 Instalar .pkg sem PC</h3><p>Arquivo do Android direto pro console, fila sequencial de vários .pkg e Remote Package Installer aberto automaticamente com payload ativo.</p></div>
+<div class="card"><h3>🌡️ Temperatura PS4</h3><p>CPU e SoC ao vivo, histórico com média e pico, alerta de superaquecimento que sai ao esfriar.</p></div>
+<div class="card"><h3>🏆 Troféus e capturas</h3><p>Troféus por usuário com data e hora no fuso do celular, guia PowerPyx, fotos e vídeos para baixar e compartilhar.</p></div>
+<div class="card"><h3>🧩 Mods por jogo instalado</h3><p>Mods, plugins, cheats e patches agrupados pelo jogo, busca sem travar e carregamento com etapa e contagem.</p></div>
+<div class="card"><h3>🔔 Instalação e patch avisam</h3><p>Conclusão com nome do jogo, erro sempre avisa e nada termina em silêncio. Widget na tela inicial e tema Grafite neon.</p></div></div>
+
+<h2 id="casos">Casos de uso reais</h2><table>
+<tr><th>Situação</th><th>Como o app resolve</th></tr>
+<tr><td>PS4 em outro cômodo</td><td>Abrir e trocar de jogo pelo celular, acompanhar quem está jogando e a temperatura sem ir até a TV.</td></tr>
+<tr><td>.pkg baixado no celular</td><td>Enviar direto ao Remote Package Installer, sem PC, pendrive ou cabo.</td></tr>
+<tr><td>Patch ou instalação longa</td><td>Notificação de conclusão com nome do título, progresso morre ao terminar.</td></tr>
+<tr><td>Troféu conquistado com app fechado</td><td>Detecção por ID na próxima leitura, com data e hora locais.</td></tr>
+<tr><td>Console esquentando</td><td>Histórico de temperatura com média e pico para decidir ventilação e limpeza.</td></tr>
+<tr><td>Erro estranho no firmware</td><td>Ajuda com erros e relatório técnico completo para issue no GitHub.</td></tr></table>
+
+<h2>Telas do app</h2><div class="shots">
+<img src="screenshots/inicio.jpg" alt="Tela inicial HEN Companion PS4 GoldHEN Android" loading="lazy">
+<img src="screenshots/biblioteca.jpg" alt="Biblioteca de jogos PS4 no celular Android" loading="lazy">
+<img src="screenshots/capturas.jpg" alt="Capturas fotos e vídeos do PS4 no celular" loading="lazy">
+<img src="screenshots/instalar.jpg" alt="Instalar PKG PS4 pelo Android sem PC" loading="lazy">
+<img src="screenshots/mods.jpg" alt="Mods plugins cheats PS4 por jogo instalado" loading="lazy">
 </div>
 
-<h2>Telas</h2>
-<div class="shots">
-<img src="screenshots/inicio.jpg" alt="Tela inicial do HEN Companion" loading="lazy">
-<img src="screenshots/biblioteca.jpg" alt="Biblioteca de jogos PS4 no celular" loading="lazy">
-<img src="screenshots/trofeus.jpg" alt="Troféus PS4 no celular" loading="lazy">
-<img src="screenshots/sistema.jpg" alt="Sistema e temperatura do PS4" loading="lazy">
-<img src="screenshots/instalar.jpg" alt="Instalar PKG no PS4 pelo Android" loading="lazy">
-<img src="screenshots/mods.jpg" alt="Mods plugins e cheats PS4" loading="lazy">
-</div>
-
-<h2 id="compatibilidade">Compatibilidade, sem chute</h2>
-<table>
-<tr><th>Firmware</th><th>Estado</th></tr>
-<tr><td>14.04 · 13.02 · 12.50</td><td>🟢 Testado pela comunidade (12.50: issue #1 corrigida e confirmada em 23/12/2026)</td></tr>
-<tr><td>13.52</td><td>🟢 Testado em console real do desenvolvedor</td></tr>
+<h2 id="compatibilidade">Compatibilidade e portas, sem chute</h2><table>
+<tr><th>Firmware / desbloqueio</th><th>Estado</th></tr>
+<tr><td>13.52 GoldHEN</td><td>🟢 Testado em console real do desenvolvedor</td></tr>
+<tr><td>14.04 · 13.02 · 12.50</td><td>🟢 Testado pela comunidade; 12.50 issue #1 corrigida e confirmada em 23/12/2026</td></tr>
 <tr><td>9.00</td><td>🟡 Parcial, capturas aguardando reteste</td></tr>
-<tr><td>nexHEN</td><td>🟡 Provável pelas mesmas portas, não testado</td></tr>
-<tr><td>PS5 / etaHEN</td><td>⚪ Futuro experimental, nada implementado</td></tr>
-</table>
-<p class="mut">Portas locais: FTP <code>2121</code> · RPI <code>12801</code>/<code>12800</code> · BinLoader <code>9090</code> · Payload <code>9023</code>. Nunca exponha para a internet; fora de casa só via VPN. Detalhe em <a href="PROTOCOL.md">PROTOCOL.md</a>.</p>
+<tr><td>nexHEN</td><td>🟡 Não confirmado em teste real</td></tr>
+<tr><td>PS5 / etaHEN</td><td>⚪ Futuro experimental, nada implementado</td></tr></table>
+<p>Portas locais: GoldHEN FTP <code>2121</code> · BinLoader <code>9090</code> · Remote Package Installer <code>12801</code> forks / <code>12800</code> clássico · Payload HEN Companion <code>9023</code>. Nunca exponha para a internet; fora de casa só via VPN. Especificação em <a href="https://github.com/iPedriNNz/Hen-Companion/blob/main/docs/PROTOCOL.md">docs/PROTOCOL.md</a>.</p>
 
-<h2 id="faq">Perguntas frequentes</h2>
-<details><summary>Precisa de PC ou pendrive para instalar .pkg?</summary><p>Não. O arquivo sai do celular direto para o PS4 na mesma rede.</p></details>
-<details><summary>Funciona sem o payload?</summary><p>Sim. Biblioteca, troféus, capturas, arquivos e instalação via RPI aberto/FTP funcionam só com o FTP do GoldHEN. O payload opcional acende abrir jogo, temperatura e abrir o RPI sozinho, sempre com consentimento por versão.</p></details>
-<details><summary>Como atualizar sem perder dados?</summary><p>Instala o APK novo por cima do antigo, da release oficial. IP, perfil, favoritos e cache ficam.</p></details>
-<details><summary>Deu problema, como reporto?</summary><p>Botão Relatório técnico no app, copia e cola numa issue no GitHub. Ele mascara IP e usuário.</p></details>
+<h2 id="faq">Perguntas frequentes sobre PS4 GoldHEN no Android</h2>
+<details><summary>Como instalar PKG no PS4 pelo celular sem PC?</summary><p>Baixe o APK na release oficial, conecte celular e PS4 na mesma rede local e escolha o arquivo .pkg no app. Com o payload opcional ativo e o Remote Package Installer instalado, o HEN Companion abre o RPI sozinho e envia pela porta 12801 ou 12800. Sem payload, deixe o RPI aberto no console ou o envio cai para FTP na porta 2121, e a tela avisa o caminho usado.</p></details>
+<details><summary>O que é Remote Package Installer e qual porta ele usa?</summary><p>É o app homebrew que recebe pacotes .pkg no PS4 desbloqueado. Forks novos escutam na porta 12801 e a versão clássica do flatz na 12800. O HEN Companion sonda 12801, depois 12800 e só então usa FTP como reserva. O progresso do RPI vem em hexadecimal e o app interpreta corretamente para avisar a conclusão com o nome do jogo.</p></details>
+<details><summary>Precisa de PC, pendrive ou servidor?</summary><p>Não. O app Android fala direto com o PS4 pela rede local de casa. Não há servidor do projeto, conta ou nuvem. O console precisa estar ligado, desbloqueado com GoldHEN e com FTP ativo.</p></details>
+<details><summary>Funciona sem o payload opcional?</summary><p>Sim. Biblioteca, troféus, capturas, explorador FTP, mods e instalação com RPI já aberto ou via FTP funcionam só com o GoldHEN. O payload opcional adiciona abrir e trocar de jogo pelo celular, temperatura, abrir o RPI automaticamente e notificações mais ricas.</p></details>
+<details><summary>O payload é seguro? Preciso aceitar toda versão?</summary><p>O payload é opcional e pede consentimento próprio, nunca herdado de versão anterior. Dá para negar e usar o app sem ele. Antes de enviar, o app sonda se ele já responde na porta 9023 e nunca envia por cima de um payload ativo.</p></details>
+<details><summary>O que é kernel panic no PS4 desbloqueado?</summary><p>É quando o sistema do console trava ou desliga por erro de baixo nível, comum em cena homebrew após repouso, payload repetido ou plugin incompatível. O HEN Companion reduz esse risco sondando o payload antes, nunca reenviando automaticamente após repouso e exigindo confirmação manual.</p></details>
+<details><summary>Posso acordar o PS4 do repouso pelo app?</summary><p>Não. Wake-on-LAN foi removido de propósito: o repouso mata o payload e tentar subir de novo pode congelar o console. Acorde pelo controle, o app reconecta sozinho e o reenvio do payload é manual e confirmado.</p></details>
+<details><summary>Como ver a temperatura do PS4 GoldHEN no celular?</summary><p>Com o payload ativo, a tela Sistema mostra CPU e SoC ao vivo, histórico com média e pico e alerta quando esquenta. Sem leitura real do console, o campo some em vez de mostrar número inventado.</p></details>
+<details><summary>Como ver troféus do PS4 no celular?</summary><p>O app lê o banco local de troféus via FTP, separa por usuário principal, detecta conquista nova por ID mesmo com o app fechado e mostra data e hora no fuso do celular. Se o banco estiver antigo, ele avisa e explica abrir Troféus no PS4 para o console gravar de novo.</p></details>
+<details><summary>Dá para baixar capturas, fotos e vídeos do PS4?</summary><p>Sim. Fotos e vídeos aparecem no app para baixar, compartilhar e excluir em seleção múltipla, tudo pela rede local.</p></details>
+<details><summary>Como funcionam mods, plugins e cheats por jogo?</summary><p>O app varre as pastas do GoldHEN, deduplica caminhos repetidos e agrupa mods, plugins, cheats e patches pelo jogo instalado, com busca que não trava. Não há interruptor liga e desliga em mods, por segurança.</p></details>
+<details><summary>Como atualizar o app sem perder dados?</summary><p>Baixe o APK novo da release oficial e instale por cima do antigo. IP do console, perfil, favoritos e cache permanecem porque a assinatura e o pacote são os mesmos.</p></details>
+<details><summary>Quais firmwares de PS4 são compatíveis?</summary><p>Testado no console do desenvolvedor em 13.52 e pela comunidade em 14.04, 13.02 e 12.50, esta última com a issue de fechamento ao selecionar .pkg corrigida e confirmada em 23/12/2026. Firmware 9.00 está parcial, com capturas aguardando reteste. Compatibilidade não testada não é prometida.</p></details>
+<details><summary>Funciona com nexHEN ou PS5 com etaHEN?</summary><p>nexHEN não foi confirmado em teste real, embora use portas parecidas. PS5 e etaHEN são futuro experimental, nada implementado hoje.</p></details>
+<details><summary>Quais idiomas o app tem?</summary><p>12 idiomas: português brasileiro, inglês, espanhol, polonês, russo, árabe com RTL, italiano, francês, chinês, japonês, coreano e alemão. O app segue o idioma do celular, tem seletor manual e cai para inglês quando o idioma não existe. Traduções novas foram feitas com ajuda de IA, sem revisão de nativo.</p></details>
+<details><summary>É seguro usar fora de casa? Posso abrir as portas na internet?</summary><p>Não exponha FTP 2121, BinLoader 9090, RPI ou payload 9023 para a internet. Fora de casa, só via VPN na sua rede doméstica, como Tailscale, mantendo as portas fechadas para o mundo.</p></details>
+<details><summary>Como reportar bug com relatório técnico?</summary><p>Use Ajuda com erros ou Relatório técnico no app, copie o relatório e cole numa issue no GitHub informando firmware e versão do GoldHEN. O relatório mascara IP e usuário e registra cada ação para diagnóstico.</p></details>
+<details><summary>O backup de saves restaura igual ao Apollo Save Tool?</summary><p>Backup sim, restauração geral não. O app copia saves pelo FTP e restaura com segurança apenas do mesmo usuário e console, avisando antes de sobrescrever. Save de outro dono é criptografado e amarrado à conta; trocar o dono exige ferramenta dentro do console, como o Apollo.</p></details>
+<details><summary>O app distribui jogos ou é uma loja?</summary><p>Não. O HEN Companion gerencia o seu próprio console na rede local. Não hospeda, linka nem distribui jogos, e o projeto oficial não terá loja. Forks são bem-vindos pela licença MIT.</p></details>
+<details><summary>Controle parental e recado na TV já existem?</summary><p>Ainda não. Controle parental com limite de tempo, sessão salva e recado na TV estão planejados para uma build de teste futura com payload novo e consentimento próprio. Não são recursos da v0.19.2.</p></details>
 
-<footer>
-<p>HEN Companion é ferramenta para o console do próprio usuário. Não distribui, hospeda nem linka jogos. Desenvolvimento com ajuda de IA, declarado no README; traduções novas sem revisão de nativo. Projeto oficial sem PR/commit direto, forks bem-vindos. Licença MIT.</p>
-<p><a href="https://github.com/iPedriNNz/Hen-Companion/releases/latest">Download</a> · <a href="https://github.com/iPedriNNz/Hen-Companion/issues/new/choose">Reportar bug</a> · <a href="https://github.com/iPedriNNz/Hen-Companion/blob/main/CHANGELOG.md">Changelog</a></p>
-</footer>
+<footer><p>Ferramenta para o console do próprio usuário. Não distribui, hospeda nem linka jogos. Desenvolvimento com ajuda de IA declarado; traduções novas sem revisão de nativo. Projeto oficial sem PR ou commit direto, forks bem-vindos pela licença MIT.</p>
+<p><a href="https://github.com/iPedriNNz/Hen-Companion/releases/latest">Download APK</a> · <a href="https://github.com/iPedriNNz/Hen-Companion/issues/new/choose">Reportar bug</a> · <a href="https://github.com/iPedriNNz/Hen-Companion/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/iPedriNNz/Hen-Companion">GitHub</a></p></footer>
 </div></body></html>

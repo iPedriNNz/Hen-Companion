@@ -530,7 +530,7 @@ public class MainActivity extends Activity {
      */
     private static final String[] SUPPORTED_LANGUAGES = {
             "pt", "en", "es", "pl", "ru", "ar", "it", "fr",
-            "zh", "ja", "ko"};
+            "zh", "ja", "ko", "de"};
     // Nome nativo de cada idioma (não traduzido, igual em toda UI).
     private static final String[][] LANGUAGE_NAMES = {
             {"pt", "Português"}, {"en", "English"},
@@ -538,7 +538,7 @@ public class MainActivity extends Activity {
             {"ru", "Русский"}, {"ar", "العربية"},
             {"it", "Italiano"}, {"fr", "Français"},
             {"zh", "简体中文"}, {"ja", "日本語"},
-            {"ko", "한국어"}};
+            {"ko", "한국어"}, {"de", "Deutsch"}};
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -13093,7 +13093,7 @@ public class MainActivity extends Activity {
                 themeCurrent, themeLabels, themeActions));
         box.addView(text(getString(R.string.language_section), 14,
                 TEXT, true));
-        // Dropdown de idioma: 11 idiomas + automático não cabem
+        // Dropdown de idioma: 12 idiomas + automático não cabem
         // como botões; botão mostra o atual e abre lista rolável
         // com nome nativo + código, sem cortar em tela estreita.
         final String currentLangS = prefs.getString("language", "auto");

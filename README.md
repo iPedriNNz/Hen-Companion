@@ -9,7 +9,7 @@
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue?style=for-the-badge)
-![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es%20%7C%20pl%20%7C%20ru%20%7C%20ar%20%7C%20it%20%7C%20fr%20%7C%20zh%20%7C%20ja%20%7C%20ko-9B59B6?style=for-the-badge)
+![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es%20%7C%20pl%20%7C%20ru%20%7C%20ar%20%7C%20it%20%7C%20fr%20%7C%20zh%20%7C%20ja%20%7C%20ko%20%7C%20de-9B59B6?style=for-the-badge)
 ![Visitas](https://komarev.com/ghpvc/?username=iPedriNNz-Hen-Companion&label=Visitas&color=FF6B35&style=for-the-badge)
 
 Aplicativo Android open source para gerenciar o **seu próprio
@@ -42,7 +42,7 @@ opcional**, de código aberto, que vive só na memória do console
 > desconectado honesto, leitura zerada da biblioteca não apaga o
 > cache, troféus por usuário com detecção por ID, data/hora no
 > fuso do celular e aviso quando o banco de troféus está antigo
-> (com como atualizar), 11 idiomas no seletor (árabe com RTL),
+> (com como atualizar), 12 idiomas no seletor (árabe com RTL, alemão novo),
 > tema Grafite neon, limpeza visual geral sem textão nem jargão,
 > segurar um jogo para favoritar, relatório sem travar e notas de
 > atualização no idioma do app. Sem Wake-on-LAN: o repouso mata o
@@ -276,10 +276,10 @@ internet.
   GoldHEN quando ela não é detectável — opcional, mas muito
   necessário para diagnosticar.
 - **Temas e idiomas** — temas PS5 azul elétrico, PS4
-  minimalista, Vice Neon e **Grafite neon**; **11 idiomas** no
+  minimalista, Vice Neon e **Grafite neon**; **12 idiomas** no
   seletor — português, inglês, espanhol, polonês, russo, árabe
-  (com layout **RTL**), italiano, francês, chinês, japonês e
-  coreano — seguindo o idioma do celular (língua sem suporte cai
+  (com layout **RTL**), italiano, francês, chinês, japonês,
+  coreano e alemão — seguindo o idioma do celular (língua sem suporte cai
   no inglês), com troca manual e efeito imediato (trocar
   idioma/tema não desconecta). As notas de atualização também
   aparecem no idioma do app.
@@ -323,7 +323,7 @@ aceitar, com aviso claro, e o aceite vale só para aquela versão.
 | Capturas (foto/vídeo), download e compartilhar | ✅ | ✅ |
 | Instalar `.pkg` (RPI ou FTP), fila sequencial | ✅ | ✅ |
 | Abrir o RPI automaticamente ao instalar | ❌ (RPI já aberto ou FTP) | ✅ |
-| Widget, primeiros passos, Ajuda e 11 idiomas | ✅ | ✅ |
+| Widget, primeiros passos, Ajuda e 12 idiomas | ✅ | ✅ |
 | Arquivos FTP, mods/plugins/cheats | ✅ | ✅ |
 | Backup de saves e compartilhar biblioteca | ✅ | ✅ |
 | Log de ações e relatório técnico | ✅ | ✅ |
@@ -529,7 +529,7 @@ app/src/main/java/br/com/ps4companion/poc/
 ├── VideoStreamServer.java # streaming local de vídeo das capturas
 ├── ShareProvider.java   # compartilha a imagem da biblioteca
 └── HenWidgetProvider.java # widget da tela inicial do Android
-app/src/main/res/        # ícone, widget e strings em 11 idiomas (values, values-pt, values-en, values-es, values-pl, values-ru, values-ar, values-it, values-fr, values-zh, values-ja, values-ko)
+app/src/main/res/        # ícone, widget e strings em 12 idiomas (values, values-pt, values-en, values-es, values-pl, values-ru, values-ar, values-it, values-fr, values-zh, values-ja, values-ko, values-de)
 app/src/main/assets/     # hen-companion-payload.elf (payload opcional)
 payload/                 # fonte aberto do payload (main.c, Makefile, README)
 build.sh                 # compilação manual, sem Gradle
@@ -643,14 +643,16 @@ vazio/carregando/erro.
 
 ### Idiomas pelo celular, com troca manual
 
-11 idiomas com paridade de strings: português (pt), inglês
+12 idiomas com paridade de strings: português (pt), inglês
 (en), espanhol (es), polonês (pl), russo (ru), árabe (ar, com
 layout RTL), italiano (it), francês (fr), chinês (zh), japonês
-(ja) e coreano (ko). Na primeira abertura o app usa o idioma do
+(ja), coreano (ko) e alemão (de). A tradução alemã foi feita
+com ajuda de IA, sem revisão de nativo, igual às outras línguas
+novas. Na primeira abertura o app usa o idioma do
 celular se suportado; língua sem suporte cai no inglês. Quem
 atualizar estando em outro idioma troca sozinho para o idioma
 detectado do celular. A troca manual fica em Configurações
-(seletor com os 11 idiomas), com efeito imediato e sem
+(seletor com os 12 idiomas), com efeito imediato e sem
 desconectar do console. As notas de atualização são mostradas
 no idioma atual do app.
 

@@ -35,9 +35,10 @@
 - **Troféus por usuário,** com detecção por ID, data/hora no fuso
   do celular e aviso quando o banco de troféus está antigo,
   explicando como atualizar.
-- **11 idiomas** no seletor: português, inglês, espanhol,
+- **12 idiomas** no seletor: português, inglês, espanhol,
   polonês, russo, árabe (com layout RTL), italiano, francês,
-  chinês, japonês e coreano. As notas de atualização aparecem no
+  chinês, japonês, coreano e alemão. Tradução alemã com ajuda
+  de IA, sem revisão de nativo, igual às outras línguas novas. As notas de atualização aparecem no
   idioma do app.
 - **Tema Grafite neon** e limpeza visual geral, sem textão nem
   jargão nas telas.
@@ -83,9 +84,10 @@
 - **Trophies per user,** with ID detection, date/time in the
   phone's time zone, and a warning when the trophy database is
   outdated, explaining how to update it.
-- **11 languages** in the picker: Portuguese, English, Spanish,
+- **12 languages** in the picker: Portuguese, English, Spanish,
   Polish, Russian, Arabic (with RTL layout), Italian, French,
-  Chinese, Japanese, and Korean. Update notes appear in the
+  Chinese, Japanese, Korean, and German. German translated with
+  AI help, no native review, like the other new languages. Update notes appear in the
   app's language.
 - **Graphite neon theme** and a general visual cleanup, with no
   walls of text or jargon on screen.
@@ -134,9 +136,10 @@
 - **Trofeos por usuario,** con detección por ID, fecha/hora en la
   zona horaria del teléfono y aviso cuando la base de trofeos
   está antigua, explicando cómo actualizarla.
-- **11 idiomas** en el selector: portugués, inglés, español,
+- **12 idiomas** en el selector: portugués, inglés, español,
   polaco, ruso, árabe (con diseño RTL), italiano, francés,
-  chino, japonés y coreano. Las notas de actualización aparecen
+  chino, japonés, coreano y alemán. Traducción alemana con ayuda
+  de IA, sin revisión nativa, como las demás lenguas nuevas. Las notas de actualización aparecen
   en el idioma de la app.
 - **Tema Grafito neón** y limpieza visual general, sin textos
   largos ni jerga en las pantallas.
@@ -186,9 +189,11 @@
   godziną w strefie czasowej telefonu oraz ostrzeżeniem, gdy
   baza trofeów jest nieaktualna, z wyjaśnieniem, jak ją
   zaktualizować.
-- **11 języków** w wyborze: portugalski, angielski, hiszpański,
+- **12 języków** w wyborze: portugalski, angielski, hiszpański,
   polski, rosyjski, arabski (z układem RTL), włoski, francuski,
-  chiński, japoński i koreański. Informacje o aktualizacji
+  chiński, japoński, koreański i niemiecki. Tłumaczenie
+  niemieckie z pomocą AI, bez weryfikacji native speakera, jak
+  inne nowe języki. Informacje o aktualizacji
   pojawiają się w języku aplikacji.
 - **Motyw Grafitowy neon** i ogólne porządki wizualne, bez
   ścian tekstu i żargonu na ekranach.
@@ -216,7 +221,7 @@
   экране, история температуры со средним и пиком, уведомления
   о патче, автоматическое переподключение.
 - Трофеи по пользователю, дата/время в часовом поясе телефона,
-  11 языков (арабский с RTL), тема «Графитовый неон», долгое
+  12 языков (арабский с RTL, добавлен немецкий), тема «Графитовый неон», долгое
   нажатие добавляет игру в избранное.
 - Без Wake-on-LAN: режим покоя убивает payload, повторная
   отправка только вручную и с подтверждением. Payload 0.5.4 без
@@ -234,7 +239,7 @@
   الرئيسية، وسجل حرارة بالمتوسط والذروة، وإشعارات التصحيح،
   وإعادة اتصال تلقائية.
 - الكؤوس حسب المستخدم، والتاريخ/الوقت حسب المنطقة الزمنية
-  للهاتف، و11 لغة (العربية مع RTL)، وسمة Grafite neon، والضغط
+  للهاتف، و12 لغة (العربية مع RTL، أضيفت الألمانية)، وسمة Grafite neon، والضغط
   المطول يضيف اللعبة إلى المفضلة.
 - بدون Wake-on-LAN: وضع الراحة يقتل الـ payload، وإعادة
   الإرسال يدوية ومؤكدة فقط. Payload 0.5.4 بدون تغيير، يثبت
@@ -252,8 +257,8 @@
 - Primi passi in 3 fasi, schermata Aiuto, widget nella schermata
   iniziale, cronologia temperatura con media e picco, notifiche
   di patch, riconnessione automatica.
-- Trofei per utente, data/ora nel fuso del telefono, 11 lingue
-  (arabo con RTL), tema Grafite neon, pressione lunga per i
+- Trofei per utente, data/ora nel fuso del telefono, 12 lingue
+  (arabo con RTL, aggiunto il tedesco), tema Grafite neon, pressione lunga per i
   preferiti.
 - Niente Wake-on-LAN: il riposo uccide il payload, il rinvio è
   solo manuale e confermato. Payload 0.5.4 invariato, si
@@ -272,7 +277,7 @@
   d'accueil, historique de température avec moyenne et pic,
   notifications de patch, reconnexion automatique.
 - Trophées par utilisateur, date/heure dans le fuseau du
-  téléphone, 11 langues (arabe avec RTL), thème Grafite neon,
+  téléphone, 12 langues (arabe avec RTL, allemand ajouté), thème Grafite neon,
   appui long pour les favoris.
 - Pas de Wake-on-LAN : le repos tue le payload, le renvoi est
   manuel et confirmé uniquement. Payload 0.5.4 inchangé,
@@ -287,8 +292,8 @@
   不卡顿的搜索、PowerPyx 奖杯指南不再 404。
 - 3 步首次引导、帮助页面、主屏幕小部件、带平均值和峰值的
   温度历史、补丁完成通知、自动重连。
-- 按用户查看奖杯、按手机时区显示日期/时间、11 种语言
-  （阿拉伯语 RTL）、Grafite neon 主题、长按收藏游戏。
+- 按用户查看奖杯、按手机时区显示日期/时间、12 种语言
+  （阿拉伯语 RTL，新增德语）、Grafite neon 主题、长按收藏游戏。
 - 无 Wake-on-LAN：待机会杀死 payload，重发只能手动确认。
   Payload 0.5.4 不变，可覆盖安装 v0.19.1。
 
@@ -304,7 +309,7 @@
 - 3 ステップの初回ガイド、ヘルプ画面、ホーム画面ウィジェット、
   平均とピーク付き温度履歴、パッチ完了通知、自動再接続。
 - ユーザー別トロフィー、スマホのタイムゾーンでの日時、
-  11 言語（アラビア語 RTL）、Grafite neon テーマ、長押しで
+  12 言語（アラビア語 RTL、ドイツ語追加）、Grafite neon テーマ、長押しで
   お気に入り。
 - Wake-on-LAN なし：スタンバイで payload は消えるため、再送は
   手動確認のみです。Payload 0.5.4 は変更なし、v0.19.1 に
@@ -320,11 +325,67 @@
   멈추지 않는 검색, 404 없는 PowerPyx 트로피 가이드.
 - 3단계 첫 실행 가이드, 도움말 화면, 홈 화면 위젯, 평균과
   최고값이 있는 온도 기록, 패치 완료 알림, 자동 재연결.
-- 사용자별 트로피, 휴대폰 시간대 날짜/시간, 11개 언어
-  (아랍어 RTL), Grafite neon 테마, 길게 눌러 즐겨찾기.
+- 사용자별 트로피, 휴대폰 시간대 날짜/시간, 12개 언어
+  (아랍어 RTL, 독일어 추가), Grafite neon 테마, 길게 눌러 즐겨찾기.
 - Wake-on-LAN 없음: 절전 모드는 payload를 종료하므로 재전송은
   수동 확인만 가능합니다. Payload 0.5.4 변경 없음, v0.19.1
   위에 설치됩니다.
+
+
+### lang:de
+
+- **RPI öffnet sich selbst beim Installieren:** Mit aktivem
+  Payload und installiertem Remote Package Installer auf der PS4
+  öffnet die App RPI automatisch beim Installieren eines `.pkg`,
+  ohne etwas manuell auf der Konsole zu öffnen. Ohne Payload muss
+  RPI bereits offen sein; wenn nicht, geht die Sendung per FTP
+  und der Bildschirm sagt das.
+- **Sequentielle `.pkg`-Warteschlange:** Mehrere Dateien auf
+  einmal installieren nacheinander, jedes Element mit Namen in
+  der Warteschlange.
+- **Mods, Plugins und Cheats nach installiertem Spiel:**
+  gruppiert nach dem Spiel auf der Konsole, mit Suche ohne
+  Einfrieren und Laden mit Schritt und Anzahl.
+- **PowerPyx-Trophäen-Guide ohne 404-Fehler,** mit Spielekarte,
+  um den richtigen Guide zu finden.
+- **Erste Schritte in 3 Stufen** beim ersten Öffnen, ein Schritt
+  nach dem anderen, vor jeder Akku-, Benachrichtigungs- oder
+  Payload-Anfrage; und **Hilfe**-Bildschirm mit bekannten Fehlern
+  (FTP aus, RPI geschlossen, Payload nicht aktiv), Schritt für
+  Schritt und direkter Schaltfläche zur Behebung.
+- **Widget auf dem Startbildschirm** von Android mit
+  Konsolenstatus und aktuellem Spiel.
+- **Temperaturverlauf** der Sitzung mit Durchschnitt und Spitze.
+- **Benachrichtigungen:** Fertiger Patch meldet sich wie eine
+  Installation; eine offene App wird als „Jetzt offen“ gemeldet,
+  ohne so zu tun, als wäre sie ein Spiel; die dauerhafte
+  Benachrichtigung verschwindet nicht beim Löschen der anderen.
+- **Automatische Wiederverbindung,** mit ehrlichem
+  Getrennt-Status, wenn die Konsole nicht antwortet.
+- **Geschützte Bibliothek:** Eine leere Lesung löscht den guten
+  Cache auf dem Handy nicht.
+- **Trophäen nach Benutzer,** mit ID-Erkennung, Datum/Uhrzeit in
+  der Zeitzone des Handys und Warnung bei alter
+  Trophäendatenbank, mit Erklärung zur Aktualisierung.
+- **12 Sprachen** in der Auswahl: Portugiesisch, Englisch,
+  Spanisch, Polnisch, Russisch, Arabisch (mit RTL-Layout),
+  Italienisch, Französisch, Chinesisch, Japanisch, Koreanisch und
+  Deutsch. Update-Hinweise erscheinen in der App-Sprache.
+  Deutsche Übersetzung mit KI-Hilfe, ohne Muttersprachler
+  geprüft — wie die anderen neuen Sprachen.
+- **Neon-Grafit-Design** und allgemeine visuelle Bereinigung,
+  ohne Textwände oder Fachjargon auf den Bildschirmen.
+- **Spiel lange drücken** in der Bibliothek, um es direkt zu
+  favorisieren.
+- **Technischer Bericht ohne Einfrieren** des Bildschirms beim
+  Erstellen.
+- **Kein Wake-on-LAN:** Der Ruhemodus der PS4 tötet den Payload,
+  Aufwachen aus dem Ruhemodus wird also nicht versprochen.
+  Erneutes Senden des Payloads ist nur manuell und bestätigt,
+  immer mit vorheriger Prüfung, ob er schon antwortet, nie
+  darüber und nie automatisch.
+- Payload 0.5.4 unverändert. Installiert über v0.19.1, ohne
+  Datenverlust.
 
 ## v0.19.1 — 2026-12-26
 

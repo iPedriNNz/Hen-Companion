@@ -36,7 +36,7 @@ O RPI responde os números de progresso em **hexadecimal**. Ler como decimal faz
 
 ## Compatibilidade (sem chute)
 
-Testado em console real: 13.52 (desenvolvedor). Testado pela comunidade: 14.04, 13.02 e 12.50 (issue #1 corrigida e confirmada em 2026-12-23). Firmware 9.00: parcial, capturas aguardando reteste. nexHEN: provável pelas mesmas portas, não testado. PS5/etaHEN: futuro experimental, nada implementado.
+Testado em console real: 13.52 (desenvolvedor). Testado pela comunidade: 14.04, 13.02 e 12.50 (issue #1 corrigida e confirmada em 2026-12-23). Firmware 9.00: parcial, capturas aguardando reteste. nexHEN: testado em console real em 31/12/2026 no firmware 13.52 com a v0.19.3 e FTP ftpsrv (versão não exposta pelo console); FTP, biblioteca, troféus, mods, capturas, RPI na porta 12800, payload automático e temperatura funcionaram. GoldHEN segue o principal. Como compartilham a base FTP/RPI, é provável que rode nas outras versões de nexHEN também, sem garantia para todas. PS5/etaHEN: futuro experimental, nada implementado.
 
 ## Segurança e projeto
 

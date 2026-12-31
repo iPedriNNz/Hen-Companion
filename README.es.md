@@ -387,13 +387,13 @@ Leyenda: 🟢 probado en una consola real · 🟡 probable, en espera de una pru
 | 13.02 | GoldHEN v2.4b18.2 | 🟢 **Probado por la comunidad** (PS4 Slim; todas las funciones operativas, informe de usuario el 2026-12-19) |
 | 12.50 | GoldHEN | 🟢 **Probado por la comunidad**: PS4 Slim; el error que cerraba al seleccionar un `.pkg` fue **corregido y confirmado en una nueva prueba** por quien lo reportó (2026-12-23) |
 | 9.00 | GoldHEN | 🟡 **Parcial**: la app se conecta, pero hay 1 informe de que la pantalla de capturas se queda cargando (ver errores conocidos más abajo); corrección intentada en v0.18.1, **en espera de nueva prueba** en 9.00 |
-| 13.52 | nexHEN | 🟡 Probable (mismos puertos FTP 2121/BinLoader 9090/RPI 12801/12800), **no probado** |
+| 13.52 | nexHEN (FTP `ftpsrv`; versión no expuesta por la consola) | 🟢 **Probado en consola real** el 31/12/2026 con la v0.19.3: FTP, biblioteca, trofeos, mods, capturas, RPI en el puerto 12800, payload automático y temperatura funcionaron. GoldHEN sigue siendo el desbloqueo principal del proyecto |
 | Otros | GoldHEN/nexHEN/otros | 🔴 Experimental; los banners desconocidos van al diagnóstico compartible |
 | PS5 | etaHEN | ⚪ Futuro, solo después de que la PS4 esté sólida |
 
-**🟢 Probado:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · Wi-Fi doméstico. **Por la comunidad:** firmware 14.04 (PSXP, en video) · PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (todas las funciones operativas).
+**🟢 Probado:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 y nexHEN (`ftpsrv`, versión no expuesta; prueba real el 31/12/2026 con la v0.19.3) · Galaxy M23 5G · Wi-Fi doméstico. **Por la comunidad:** firmware 14.04 (PSXP, en video) · PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (todas las funciones operativas).
 
-**🟡/🔴 Pruebas de la comunidad pendientes:** otros firmwares (incluida la nueva prueba de v0.18.1 en 9.00) · nexHEN · PS4 Pro · otros teléfonos y versiones de Android · otras versiones de GoldHEN.
+**🟡/🔴 Pruebas de la comunidad pendientes:** otros firmwares (incluida la nueva prueba de v0.18.1 en 9.00) · PS4 Pro · otros teléfonos y versiones de Android · otras versiones de GoldHEN.
 
 **🐛 Errores conocidos (corrección intentada en v0.18.1, en espera de nueva prueba):**
 
@@ -420,10 +420,16 @@ Informes de usuarios en consolas reales, con crédito a quien probó:
   "no lo sé" (campo vacío/`-1`) en lugar de fallar, y
   tratar todo lo que esté fuera de 13.52 como experimental hasta que la
   comunidad lo confirme.
-- **nexHEN en 13.52**: probable, dados los mismos puertos
-  (2121/9090/12801/12800), no probado. Otros jailbreaks/banners
-  desconocidos: experimentales, identificados por el banner de FTP y registrados
-  en los diagnósticos.
+- **nexHEN en 13.52**: probado en consola real el 31/12/2026
+  con la v0.19.3 y FTP `ftpsrv` (versión de nexHEN no expuesta
+  por la consola): FTP, biblioteca, trofeos, mods, capturas, RPI
+  en el puerto 12800, payload automático y temperatura
+  funcionaron. GoldHEN sigue siendo el desbloqueo principal.
+  Como nexHEN y GoldHEN comparten la base FTP/RPI, es probable
+  que funcione también en otras versiones de nexHEN, sin
+  garantía para todas. Otros jailbreaks/banners desconocidos:
+  experimentales, identificados por el banner de FTP y
+  registrados en los diagnósticos.
 - **PS4 Pro** y **otros teléfonos
   Android/versiones de Android**: no probados. Requiere Android 8.0+
   (minSdk 26).

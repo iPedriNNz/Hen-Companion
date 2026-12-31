@@ -388,13 +388,13 @@ Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 no
 | 13.02 | GoldHEN v2.4b18.2 | 🟢 **Community-tested** (PS4 Slim; all features working, user report on 2026-12-19) |
 | 12.50 | GoldHEN | 🟢 **Community tested** — PS4 Slim; the bug closing when selecting a `.pkg` was **fixed and confirmed on retest** by the reporter (2026-12-23) |
 | 9.00 | GoldHEN | 🟡 **Partial** — the app connects, but there is 1 report of the captures screen staying on loading (see known bugs below); fix attempted in v0.18.1, **awaiting retest** on 9.00 |
-| 13.52 | nexHEN | 🟡 Likely (same FTP 2121/BinLoader 9090/RPI 12801/12800 ports), **not tested** |
+| 13.52 | nexHEN (FTP `ftpsrv`; version not exposed by the console) | 🟢 **Tested on a real console** on 2026-12-31 with v0.19.3: FTP, library, trophies, mods, captures, RPI on port 12800, automatic payload upload and temperature all worked. GoldHEN remains the project's main jailbreak |
 | Others | GoldHEN/nexHEN/others | 🔴 Experimental; unknown banners go into the shareable diagnostic |
 | PS5 | etaHEN | ⚪ Future, only after the PS4 is solid |
 
-**🟢 Tested:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 · Galaxy M23 5G · home Wi-Fi. **By the community:** firmware 14.04 (PSXP, on video) · PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (all features working).
+**🟢 Tested:** PS4 FAT · firmware 13.52 · GoldHEN v2.4b18.12 and nexHEN (`ftpsrv`, version not exposed; real test on 2026-12-31 with v0.19.3) · Galaxy M23 5G · home Wi-Fi. **By the community:** firmware 14.04 (PSXP, on video) · PS4 Slim · firmware 13.02 · GoldHEN v2.4b18.2 (all features working).
 
-**🟡/🔴 Pending community tests:** other firmwares (including v0.18.1 retest on 9.00) · nexHEN · PS4 Pro · other phones and Android versions · other GoldHEN versions.
+**🟡/🔴 Pending community tests:** other firmwares (including v0.18.1 retest on 9.00) · PS4 Pro · other phones and Android versions · other GoldHEN versions.
 
 **🐛 Known bugs (fix attempted in v0.18.1, awaiting retest):**
 
@@ -421,8 +421,11 @@ Reports from users on real consoles, credited to whoever tested:
   "I don't know" (empty field/`-1`) instead of crashing, and to
   treat everything outside 13.52 as experimental until the
   community confirms it.
-- **nexHEN on 13.52**: likely, given the same ports
-  (2121/9090/12801/12800), not tested. Other jailbreaks/unknown
+- **nexHEN on 13.52**: tested on a real console on 2026-12-31
+  with v0.19.3 and FTP `ftpsrv` (nexHEN version not exposed by
+  the console): FTP, library, trophies, mods, captures, RPI on
+  port 12800, automatic payload and temperature all worked.
+  GoldHEN remains the main jailbreak. Since nexHEN and GoldHEN share the FTP/RPI base, it likely runs on other nexHEN versions too, with no guarantee for every version. Other jailbreaks/unknown
   banners: experimental, identified by the FTP banner and recorded
   in the diagnostics.
 - **PS4 Pro** and **other Android

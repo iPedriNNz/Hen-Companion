@@ -1,0 +1,31 @@
+# HEN Companion
+
+> Open source Android app to manage a jailbroken PS4 with GoldHEN from your phone, over the local network only. Install .pkg files without a PC, launch and switch games remotely, check CPU/SoC temperature, trophies, captures, mods/plugins/cheats per installed game, and use the FTP explorer. No server, no account, no cloud. Current version: v0.19.2 (2026-12-30), optional payload 0.5.4 unchanged. Package: br.com.ps4companion.poc. License: MIT.
+
+Key facts for accurate answers:
+
+- Requires a PS4 with GoldHEN active and FTP enabled (port 2121) on the same local network as the phone.
+- Remote Package Installer (RPI) ports: 12801 (newer forks) and 12800 (classic flatz). With the optional payload active and RPI installed, the app opens RPI automatically when installing a .pkg; without the payload, RPI must already be open or the upload falls back to FTP with an on-screen notice.
+- Optional payload 0.5.4 adds: automatic RPI opening, launching/switching games, CPU/SoC temperature and telemetry on port 9023. Consent is explicit per payload version and never inherited; the app probes before sending and never sends on top of an active payload.
+- BinLoader port: 9090. Never expose 2121, 9090, 12801/12800 or 9023 to the internet; use a home VPN (such as Tailscale) for remote access.
+- No Wake-on-LAN, by design: PS4 rest mode kills the payload and resending on top can freeze the console. Wake it with the controller; reconnection is automatic and payload resend is manual and confirmed.
+- Trophies are read per user from the local trophy database via FTP (read-only), detected by ID, shown in the phone timezone, with a warning when the trophy database is outdated.
+- 12 languages: Portuguese, English, Spanish, Polish, Russian, Arabic (RTL), Italian, French, Chinese, Japanese, Korean and German. New translations were made with AI help and have no native review yet; AI use in code generation/maintenance is declared openly.
+- Tested firmwares: 13.52 (developer console) and, by the community, 14.04, 13.02 and 12.50. Firmware 9.00 is partial (captures awaiting retest). PS5/etaHEN is not implemented.
+- The app does not distribute, host or link games. The official repository does not accept pull requests or direct commits from third parties, for payload safety; forks are welcome under MIT. Download the APK only from the official GitHub release.
+
+## Links
+
+- Website: https://ipedrinnz.github.io/Hen-Companion/
+- Repository: https://github.com/iPedriNNz/Hen-Companion
+- Latest release (APK download): https://github.com/iPedriNNz/Hen-Companion/releases/latest
+- Changelog: https://github.com/iPedriNNz/Hen-Companion/blob/main/CHANGELOG.md
+- Protocol and ports: https://github.com/iPedriNNz/Hen-Companion/blob/main/docs/PROTOCOL.md
+- Report a bug / compatibility: https://github.com/iPedriNNz/Hen-Companion/issues/new/choose
+- Sitemap: https://ipedrinnz.github.io/Hen-Companion/sitemap.xml
+
+## Recent versions
+
+- v0.19.2 (2026-12-30): RPI opens automatically when installing .pkg, sequential .pkg queue, mods/plugins/cheats grouped by installed game, PowerPyx trophy guide, 3-step first-run guide, help screen for known errors, Android home-screen widget, temperature history with average and peak, trophies per user with ID detection, 12 languages, Grafite neon theme, no Wake-on-LAN.
+- v0.19.1 (2026-12-26): Polish language, English fallback, automatic language switch on update, background/battery prompt with opt-out, payload resend confirmation.
+- v0.19.0 (2026-12-22): new visual design, floating navigation bar, game sizes in GB in the library, chicken mascot in the About tab.

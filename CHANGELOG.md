@@ -1,6 +1,47 @@
 # Changelog / Relatório de atualização
 
-> **Resumo técnico:** app Android `br.com.ps4companion.poc`, versão atual **v0.19.2** (versionCode 70), payload opcional **0.5.4** sem mudança, instala por cima da v0.19.1 sem perder dados. Portas locais: FTP GoldHEN `2121`, BinLoader `9090`, Remote Package Installer `12801` (forks) / `12800` (clássico), payload `9023`. Sem Wake-on-LAN. Status de bugs: [issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1) (PS4 Slim, firmware 12.50, fechar ao selecionar `.pkg`) **corrigida e confirmada no reteste de 2026-12-23**; resta aguardando reteste a tela de capturas no firmware **9.00**. Detalhe de portas/fluxo em [docs/PROTOCOL.md](docs/PROTOCOL.md).
+> **Resumo técnico:** app Android `br.com.ps4companion.poc`, versão atual **v0.19.3** (versionCode 71), payload opcional **0.5.4** sem mudança, instala por cima da v0.19.2 sem perder dados. Portas locais: FTP GoldHEN `2121`, BinLoader `9090`, Remote Package Installer `12801` (forks) / `12800` (clássico), payload `9023`. Sem Wake-on-LAN. Status de bugs: [issue #1](https://github.com/iPedriNNz/Hen-Companion/issues/1) (PS4 Slim, firmware 12.50, fechar ao selecionar `.pkg`) **corrigida e confirmada no reteste de 2026-12-23**; resta aguardando reteste a tela de capturas no firmware **9.00**. Detalhe de portas/fluxo em [docs/PROTOCOL.md](docs/PROTOCOL.md).
+
+## v0.19.3 — 2026-12-30
+
+### lang:pt
+
+- **Correção: payload não subia automaticamente após desligar e
+  ligar o console.** A trava pós-repouso armava em qualquer
+  desconexão, inclusive desligamento, e bloqueava o envio
+  automático no boot novo. Agora a trava só arma com repouso
+  confirmado (SRCH 620): desligar/ligar (boot novo com GoldHEN)
+  volta a subir o payload automaticamente, sempre sondando antes
+  e nunca por cima de um payload que já responde. Acordar do
+  repouso segue com reenvio manual e confirmado. Trava antiga
+  sem repouso confirmado é liberada na primeira conexão.
+- Payload 0.5.4 sem mudança. Instala por cima da v0.19.2, sem
+  perder dados.
+
+### lang:en
+
+- **Fix: the payload did not upload automatically after powering
+  the console off and on.** The post-rest lock armed on any
+  disconnect, including shutdown, and blocked the automatic
+  upload on a fresh boot. The lock now only arms on confirmed
+  rest mode (SRCH 620): powering off/on (fresh boot with
+  GoldHEN) uploads the payload automatically again, always
+  probing first and never over a payload that already answers.
+  Waking from rest still needs a manual, confirmed resend. An
+  old lock without confirmed rest is cleared on first connect.
+- Payload 0.5.4 unchanged. Installs over v0.19.2, no data loss.
+
+### lang:es
+
+- **Corrección: el payload no subía automáticamente tras apagar
+  y encender la consola.** El bloqueo posreposo se activaba con
+  cualquier desconexión, incluido el apagado, y bloqueaba la
+  subida automática en el arranque nuevo. Ahora solo se activa
+  con reposo confirmado (SRCH 620): apagar/encender vuelve a
+  subir el payload automáticamente, sondando antes y nunca
+  encima de uno que ya responde. Despertar del reposo sigue
+  manual y confirmado.
+- Payload 0.5.4 sin cambios. Se instala sobre la v0.19.2.
 
 ## v0.19.2 — 2026-12-30
 

@@ -26,7 +26,9 @@ opcional**, de código aberto, que vive só na memória do console
 > não distribui, hospeda nem linka jogos ou qualquer conteúdo
 > protegido, e não embute binários de terceiros.
 
-**v0.19.2** (versionCode 70) · **Payload opcional 0.5.4** (sem mudança) · [⬇️ Baixar o APK](https://github.com/iPedriNNz/Hen-Companion/releases/latest) · [Site do projeto](https://ipedrinnz.github.io/Hen-Companion/)
+**v0.19.3** (versionCode 71) · **Payload opcional 0.5.4** (sem mudança) · [⬇️ Baixar o APK](https://github.com/iPedriNNz/Hen-Companion/releases/latest) · [Site do projeto](https://ipedrinnz.github.io/Hen-Companion/)
+
+> **Correção v0.19.3:** o payload volta a subir automaticamente após desligar e ligar o console (boot novo com GoldHEN). A trava de reenvio só vale com repouso confirmado; acordar do repouso segue manual e confirmado, sondando antes.
 
 Gerenciar PS4 GoldHEN pelo celular, instalar PKG no PS4 pelo Android sem PC, ver temperatura do PS4, troféus, capturas e mods pela rede local de casa. Sem servidor, sem conta, sem pendrive.
 
@@ -122,7 +124,7 @@ internet.
   desbloqueio, payload, log) pra copiar e mandar junto quando
   algo der problema.
 
-## Funcionalidades (v0.19.2)
+## Funcionalidades (v0.19.3)
 
 - **Descoberta na rede** — ao abrir, o app avisa na tela que vai
   procurar o PS4 na rede local (só dentro de casa). Achando um
@@ -357,7 +359,7 @@ Detalhes desse ambiente:
   na memória e não grava no sistema, então não "bricka" — e só
   roda com o teu consentimento explícito, por versão.
 
-### Matriz firmware × desbloqueio (estado v0.19.2)
+### Matriz firmware × desbloqueio (estado v0.19.3)
 
 Legenda: 🟢 testado em console real · 🟡 provável, aguardando teste · 🔴 não testado / experimental · ⚪ futuro
 
@@ -453,7 +455,7 @@ build-tools 34.0.0).
 
 ```bash
 ANDROID_HOME=~/android-sdk ./build.sh
-# gera hen-companion-v0.19.2.apk
+# gera hen-companion-v0.19.3.apk
 ```
 
 O payload embutido fica em

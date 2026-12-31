@@ -27,7 +27,9 @@ your explicit consent — see
 > distribute, host, or link to games or any copyrighted content,
 > and it does not embed third-party binaries.
 
-**v0.19.2** (versionCode 70) · **Optional payload 0.5.4** (unchanged) · [⬇️ Download the APK](https://github.com/iPedriNNz/Hen-Companion/releases/latest) · [Project site](https://ipedrinnz.github.io/Hen-Companion/)
+**v0.19.3** (versionCode 71) · **Optional payload 0.5.4** (unchanged) · [⬇️ Download the APK](https://github.com/iPedriNNz/Hen-Companion/releases/latest) · [Project site](https://ipedrinnz.github.io/Hen-Companion/)
+
+> **v0.19.3 fix:** the payload uploads automatically again after powering the console off and on (fresh boot with GoldHEN). The resend lock only applies to confirmed rest mode; waking from rest stays manual and confirmed, probing first.
 
 Manage a GoldHEN PS4 from your phone, install PKG files on PS4 from Android without a PC, check PS4 temperature, trophies, captures and mods over your home local network. No server, no account, no USB stick.
 
@@ -127,7 +129,7 @@ server and without exposing the console to the internet.
   (firmware, jailbreak, payload, log) to copy and send along when
   something goes wrong.
 
-## Features (v0.19.2)
+## Features (v0.19.3)
 
 - **Network discovery** — on opening, the app tells you on screen
   that it will look for the PS4 on the local network (inside your
@@ -375,7 +377,7 @@ Details of this environment:
   "brick" it — and it only runs with your explicit,
   per-version consent.
 
-### Firmware × jailbreak matrix (v0.19.2 state)
+### Firmware × jailbreak matrix (v0.19.3 state)
 
 Legend: 🟢 tested on a real console · 🟡 likely, awaiting a test · 🔴 not tested / experimental · ⚪ future
 
@@ -472,7 +474,7 @@ build-tools 34.0.0).
 
 ```bash
 ANDROID_HOME=~/android-sdk ./build.sh
-# produces hen-companion-v0.19.2.apk
+# produces hen-companion-v0.19.3.apk
 ```
 
 The embedded payload lives at

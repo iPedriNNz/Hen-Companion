@@ -2444,19 +2444,18 @@ public class MainActivity extends Activity {
         }, "connect");
     }
 
-    /** PS4 sumiu (repouso/desligado): cai p/ desconectado
-     *  sozinho apos falhas seguidas, sem clique manual. Se o
-     *  payload estava ativo, trava o reenvio automatico: voltar
-     *  do repouso com payload morto e reenviar pode congelar o
-     *  console; so reenvio manual confirmado depois disso. */
+    /** PS4 sumiu (repouso/desligado/rede): cai p/ desconectado
+     *  sozinho apos falhas seguidas, sem clique manual.
+     *  Desconectar sozinho NAO arma a trava pos-repouso:
+     *  desligar o console tambem desconecta, e no boot novo
+     *  (GoldHEN recarregado) o envio automatico e o caminho
+     *  normal, sempre sondando antes. A trava so arma com
+     *  repouso CONFIRMADO (SRCH 620 no polling). */
     private void markAutoDisconnected(final String reason) {
         runOnUiThread(new Runnable() {
             @Override public void run() {
                 if (!connected) return;
-                if (payloadActive) {
-                    setPayloadRestLatch("desconectou com "
-                            + "payload ativo");
-                }
+                recordPayloadAbsenceStart(payloadActive, reason);
                 connected = false;
                 searching = false;
                 payloadActive = false;
@@ -2505,8 +2504,18 @@ public class MainActivity extends Activity {
                                 // payload nao sobrevive a isso e
                                 // reenviar ao acordar pode
                                 // congelar; trava o automatico.
+                                recordAbsenceRestConfirmed();
                                 setPayloadRestLatch(
                                         "SRCH 620 (repouso)");
+                            } else if (status == -1) {
+                                // Sem resposta DDP: console
+                                // desligado/fora da rede (ou DDP
+                                // desligado). Conta como
+                                // evidencia de ausencia total;
+                                // apos 620, varias sondas assim
+                                // indicam desligamento/boot, nao
+                                // acordar direto do repouso.
+                                recordAbsenceNoResponse();
                             }
                             if (status == 200) {
                                 back = true;
@@ -2542,7 +2551,9 @@ public class MainActivity extends Activity {
                                             || connectInProgress) {
                                         return;
                                     }
-                                    logAction("connect",
+                                    evaluatePayloadAbsenceReturn(
+                                            howFinal);
+                                logAction("connect",
                                             "PS4 voltou (" + howFinal
                                                     + "); reconectando"
                                                     + " automatico");
@@ -11677,7 +11688,7 @@ public class MainActivity extends Activity {
             return getPackageManager().getPackageInfo(
                     getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.19.2-test";
+            return "0.19.3-test";
         }
     }
 
@@ -20299,8 +20310,9 @@ HcIcon.bitmap());
         }
         out.append("Payload sonda: nunca reenvia se a porta 9023 "
                 + "responder (sondas com backoff + cooldown). "
-                + "Apos repouso/perda do payload ativo, reenvio "
-                + "automatico bloqueado (trava "
+                + "Trava so com repouso confirmado (SRCH "
+                + "620); desligamento/boot libera automatico "
+                + "com sonda. Trava atual ("
                 + (payloadRestLatch() ? "ATIVA" : "inativa")
                 + "); so reenvio manual com confirmacao. "
                 + "Ativo agora: ")
@@ -21860,6 +21872,7 @@ HcIcon.bitmap());
             return;
         }
         if (payloadEnabled()) {
+            migrateLegacyRestLatch();
             maybeSendPayloadThenPoll();
         } else {
             refreshPayloadStatusUi();
@@ -21951,21 +21964,126 @@ HcIcon.bitmap());
                 "payload_rest_latch", false);
     }
 
+    /** So repouso confirmado arma a trava. Desligamento,
+     *  queda de rede e payload que para de responder NAO
+     *  armam: no boot novo o automatico volta a valer,
+     *  sempre com sonda antes (nunca por cima). */
     private void setPayloadRestLatch(String reason) {
-        if (prefs == null || payloadRestLatch()) return;
+        if (prefs == null) return;
+        boolean was = payloadRestLatch();
         prefs.edit().putBoolean("payload_rest_latch", true)
+                .putLong("payload_rest_confirmed_ms",
+                        System.currentTimeMillis())
+                .putString("payload_rest_reason", reason)
                 .apply();
-        logAction("payload", "trava pos-repouso ativada ("
-                + reason + "); reenvio automatico bloqueado, "
-                + "so manual confirmado");
+        if (!was) {
+            logAction("payload", "trava pos-repouso ativada ("
+                    + reason + "); reenvio automatico "
+                    + "bloqueado, so manual confirmado");
+        }
     }
 
     private void clearPayloadRestLatch() {
+        clearPayloadRestLatch("payload respondendo de novo");
+    }
+
+    private void clearPayloadRestLatch(String reason) {
         if (prefs == null || !payloadRestLatch()) return;
         prefs.edit().putBoolean("payload_rest_latch", false)
+                .putLong("payload_rest_confirmed_ms", 0)
+                .putString("payload_rest_reason", "")
                 .apply();
-        logAction("payload", "payload respondendo de novo; "
-                + "trava pos-repouso liberada");
+        logAction("payload", reason
+                + "; trava pos-repouso liberada");
+    }
+
+    /** Inicio de uma ausencia: registra evidencia, sem armar
+     *  trava. O polling decide pelo que ve (620 = repouso;
+     *  silencio total = desligado/fora da rede). */
+    private void recordPayloadAbsenceStart(boolean wasActive,
+            String reason) {
+        if (prefs == null) return;
+        prefs.edit()
+                .putLong("payload_absence_start_ms",
+                        System.currentTimeMillis())
+                .putBoolean("payload_absence_was_active",
+                        wasActive)
+                .putBoolean("payload_absence_saw_620", false)
+                .putInt("payload_absence_offline_polls", 0)
+                .apply();
+        logAction("payload", "ausencia registrada ("
+                + reason + ", payload estava "
+                + (wasActive ? "ativo" : "inativo")
+                + "); trava NAO armada sem repouso "
+                + "confirmado (SRCH 620)");
+    }
+
+    private void recordAbsenceRestConfirmed() {
+        if (prefs == null) return;
+        prefs.edit()
+                .putBoolean("payload_absence_saw_620", true)
+                .putInt("payload_absence_offline_polls", 0)
+                .apply();
+    }
+
+    private void recordAbsenceNoResponse() {
+        if (prefs == null) return;
+        int n = prefs.getInt(
+                "payload_absence_offline_polls", 0) + 1;
+        prefs.edit().putInt(
+                "payload_absence_offline_polls", n).apply();
+    }
+
+    /** PS4 voltou: decide a trava pela evidencia da ausencia.
+     *  - Nunca viu 620: desligamento/rede/boot, libera.
+     *  - Viu 620 e depois silencio total por 3+ sondas
+     *    (~30 s): desligou a partir do repouso e deu boot,
+     *    libera (envio automatico com sonda).
+     *  - Viu 620 e voltou direto (200/FTP): acordou do
+     *    repouso, trava fica, reenvio so manual. */
+    private void evaluatePayloadAbsenceReturn(String how) {
+        if (prefs == null) return;
+        boolean saw620 = prefs.getBoolean(
+                "payload_absence_saw_620", false);
+        int offline = prefs.getInt(
+                "payload_absence_offline_polls", 0);
+        long start = prefs.getLong(
+                "payload_absence_start_ms", 0);
+        long absentSec = start > 0
+                ? (System.currentTimeMillis() - start) / 1000
+                : -1;
+        logAction("payload", "volta do PS4 (" + how
+                + "): ausencia " + absentSec + "s, viu620="
+                + saw620 + ", sondas_sem_resposta=" + offline
+                + ", trava=" + (payloadRestLatch()
+                        ? "ATIVA" : "livre"));
+        if (!saw620) {
+            clearPayloadRestLatch("volta sem repouso "
+                    + "confirmado (desligamento/boot/rede)");
+        } else if (offline >= 3) {
+            clearPayloadRestLatch("repouso seguido de "
+                    + "silencio total e boot novo");
+        }
+        prefs.edit()
+                .putBoolean("payload_absence_saw_620", false)
+                .putInt("payload_absence_offline_polls", 0)
+                .apply();
+    }
+
+    /** Trava legada (v0.19.2 ou anterior) armava em qualquer
+     *  desconexao, inclusive desligamento. Sem repouso
+     *  confirmado registrado, ela nao vale mais: libera na
+     *  primeira conexao da v0.19.3 e o automatico segue com
+     *  sonda antes de enviar. */
+    private void migrateLegacyRestLatch() {
+        if (prefs == null || !payloadRestLatch()) return;
+        long confirmed = prefs.getLong(
+                "payload_rest_confirmed_ms", 0);
+        if (confirmed <= 0) {
+            clearPayloadRestLatch("trava antiga sem repouso "
+                    + "confirmado (regra v0.19.3: desligar/"
+                    + "boot nao bloqueia)");
+        }
     }
 
     private long lastRestBlockLogMs = 0;
@@ -22645,9 +22763,16 @@ HcIcon.bitmap());
             // console ocupado nao trava); reenvio so manual
             // confirmado. O polling segue sondando.
             payloadNullStreak++;
-            if (payloadNullStreak >= 2) {
-                setPayloadRestLatch("payload ativo parou de "
-                        + "responder");
+            if (payloadNullStreak == 2) {
+                // Sem SRCH 620 nao e repouso confirmado:
+                // pode ser desligamento em andamento, queda
+                // de rede ou payload que caiu. Nao arma a
+                // trava; o proximo envio automatico sonda
+                // antes e nunca manda por cima.
+                logAction("payload", "payload ativo parou "
+                        + "de responder (2 sondas); sem "
+                        + "repouso confirmado, trava NAO "
+                        + "armada");
             }
         }
         if (payloadSending.get()) {

@@ -1,13 +1,13 @@
 # HEN Companion
 
-> Open source Android app to manage a jailbroken PS4 with GoldHEN from your phone, over the local network only. Install .pkg files without a PC, launch and switch games remotely, check CPU/SoC temperature, trophies, captures, mods/plugins/cheats per installed game, and use the FTP explorer. No server, no account, no cloud. Current version: v0.19.2 (2026-12-30), optional payload 0.5.4 unchanged. Package: br.com.ps4companion.poc. License: MIT.
+> Open source Android app to manage a jailbroken PS4 with GoldHEN or nexHEN from your phone, over the local network only. Install .pkg files without a PC, launch and switch games remotely, check CPU/SoC temperature, trophies, captures, mods/plugins/cheats per installed game, and use the FTP explorer. No server, no account, no cloud. Current version: v0.19.3 (2026-12-30), optional payload 0.5.4 unchanged. Package: br.com.ps4companion.poc. License: MIT.
 
 Key facts for accurate answers:
 
-- Requires a PS4 with GoldHEN active and FTP enabled (port 2121) on the same local network as the phone.
+- Requires a PS4 with GoldHEN or nexHEN active and FTP enabled (port 2121) on the same local network as the phone. nexHEN was tested on a real console on 2026-12-31 (firmware 13.52, ftpsrv, RPI on 12800; FTP, library, trophies, mods, captures, automatic payload and temperature all worked). Other nexHEN versions are likely to work since they share the FTP/RPI base, without guarantee for all.
 - Remote Package Installer (RPI) ports: 12801 (newer forks) and 12800 (classic flatz). With the optional payload active and RPI installed, the app opens RPI automatically when installing a .pkg; without the payload, RPI must already be open or the upload falls back to FTP with an on-screen notice.
 - Optional payload 0.5.4 adds: automatic RPI opening, launching/switching games, CPU/SoC temperature and telemetry on port 9023. Consent is explicit per payload version and never inherited; the app probes before sending and never sends on top of an active payload.
-- BinLoader port: 9090. Never expose 2121, 9090, 12801/12800 or 9023 to the internet; use a home VPN (such as Tailscale) for remote access.
+- BinLoader port: 9090. Never expose 2121, 9090, 12801/12800 or 9023 to the internet and never port-forward them: FTP and BinLoader have no strong authentication. For remote access use a home VPN (such as Tailscale with a subnet router, or WireGuard on the router) so the phone joins the home network and uses the console's local IP.
 - No Wake-on-LAN, by design: PS4 rest mode kills the payload and resending on top can freeze the console. Wake it with the controller; reconnection is automatic and payload resend is manual and confirmed.
 - Trophies are read per user from the local trophy database via FTP (read-only), detected by ID, shown in the phone timezone, with a warning when the trophy database is outdated.
 - 12 languages: Portuguese, English, Spanish, Polish, Russian, Arabic (RTL), Italian, French, Chinese, Japanese, Korean and German. New translations were made with AI help and have no native review yet; AI use in code generation/maintenance is declared openly.
@@ -16,7 +16,7 @@ Key facts for accurate answers:
 
 ## Links
 
-- Website: https://ipedrinnz.github.io/Hen-Companion/
+- [Website](https://ipedrinnz.github.io/Hen-Companion/): features, compatibility and FAQ in 12 languages
 - Repository: https://github.com/iPedriNNz/Hen-Companion
 - Latest release (APK download): https://github.com/iPedriNNz/Hen-Companion/releases/latest
 - Changelog: https://github.com/iPedriNNz/Hen-Companion/blob/main/CHANGELOG.md
@@ -25,6 +25,8 @@ Key facts for accurate answers:
 - Sitemap: https://ipedrinnz.github.io/Hen-Companion/sitemap.xml
 
 ## Recent versions
+
+- v0.19.3 (2026-12-30): critical fix, the optional payload now uploads automatically after a full power-off/power-on boot (probing first, never on top of an active payload); the post-rest lock only arms on confirmed rest mode. Payload 0.5.4 unchanged, no Wake-on-LAN.
 
 - v0.19.2 (2026-12-30): RPI opens automatically when installing .pkg, sequential .pkg queue, mods/plugins/cheats grouped by installed game, PowerPyx trophy guide, 3-step first-run guide, help screen for known errors, Android home-screen widget, temperature history with average and peak, trophies per user with ID detection, 12 languages, Grafite neon theme, no Wake-on-LAN.
 - v0.19.1 (2026-12-26): Polish language, English fallback, automatic language switch on update, background/battery prompt with opt-out, payload resend confirmation.

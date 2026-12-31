@@ -1,18 +1,22 @@
 # HEN Companion — Protocolo local / Local protocol
 
-Especificação objetiva do que o app Android (`br.com.ps4companion.poc`, v0.19.2) conversa com um PS4 com GoldHEN na rede local. Sem servidor, sem conta, sem nuvem. Payload opcional 0.5.4, só na memória, só com consentimento por versão.
+Especificação objetiva do que o app Android (`br.com.ps4companion.poc`, v0.19.3) conversa com um PS4 com GoldHEN ou nexHEN na rede local. Sem servidor, sem conta, sem nuvem. Payload opcional 0.5.4, só na memória, só com consentimento por versão.
 
 ## Portas
 
 | Serviço | Porta | Uso |
 |---|---|---|
-| FTP do GoldHEN | 2121 | Biblioteca, capas, troféus (`trophy_local.db` + `-wal`), capturas, perfil, arquivos, saves, envio de `.pkg` |
+| FTP do GoldHEN / nexHEN (ftpsrv) | 2121 | Biblioteca, capas, troféus (`trophy_local.db` + `-wal`), capturas, perfil, arquivos, saves, envio de `.pkg` |
 | Remote Package Installer (RPI) | 12801 | Forks novos do RPI: instalar `.pkg` e acompanhar progresso |
 | Remote Package Installer (RPI) | 12800 | RPI clássico (flatz): mesma função, porta antiga |
-| BinLoader do GoldHEN | 9090 | Envio do payload próprio (com consentimento) |
+| BinLoader (GoldHEN / nexHEN) | 9090 | Envio do payload próprio (com consentimento) |
 | Payload do HEN Companion | 9023 | Jogo aberto, usuário, firmware, espaço livre, temperatura CPU/SoC, abrir/trocar jogo |
 
-Nunca exponha essas portas para a internet. Fora de casa, só via VPN na rede doméstica.
+Nunca exponha essas portas para a internet. Fora de casa, só via VPN na rede doméstica (seção abaixo).
+
+## Uso remoto (fora de casa)
+
+O app fala direto com o IP do PS4 na rede local, sem servidor e sem nuvem. Fora de casa, o caminho seguro é VPN na rede doméstica (ex.: Tailscale com subnet router, WireGuard no roteador): o celular entra na rede de casa e usa o mesmo IP local do console. Nunca faça port forward das portas 2121, 9090, 9023 ou 12801/12800 para a internet: FTP e BinLoader não têm autenticação forte e qualquer um poderia mexer no console. Wake-on-LAN não existe no app; console em repouso não acorda pelo HEN Companion, acorde pelo controle e o reenvio do payload segue manual e confirmado.
 
 ## Fluxo de instalação `.pkg`
 

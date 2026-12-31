@@ -7,13 +7,13 @@ English | [Português](README.md) | [Español](README.es.md)
 ![Release](https://img.shields.io/github/v/release/iPedriNNz/Hen-Companion?style=for-the-badge&color=25D366&label=Release)
 ![Downloads](https://img.shields.io/github/downloads/iPedriNNz/Hen-Companion/total?style=for-the-badge&color=387EF5&label=Downloads)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
-![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
+![GoldHEN / nexHEN](https://img.shields.io/badge/PS4-GoldHEN%20%2F%20nexHEN-F5C518?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
 ![Languages](https://img.shields.io/badge/Languages-pt%20%7C%20en%20%7C%20es%20%7C%20pl%20%7C%20ru%20%7C%20ar%20%7C%20it%20%7C%20fr%20%7C%20zh%20%7C%20ja%20%7C%20ko%20%7C%20de-9B59B6?style=for-the-badge)
 ![Visitors](https://komarev.com/ghpvc/?username=iPedriNNz-Hen-Companion&label=Visitors&color=FF6B35&style=for-the-badge)
 
 An open-source Android app to manage **your own jailbroken
-PlayStation 4 (GoldHEN)** from your phone, entirely over your
+PlayStation 4 (GoldHEN or tested nexHEN)** from your phone, entirely over your
 home local network — no server, no account, and nothing
 permanently installed on the console.
 
@@ -31,7 +31,7 @@ your explicit consent — see
 
 > **v0.19.3 fix:** the payload uploads automatically again after powering the console off and on (fresh boot with GoldHEN). The resend lock only applies to confirmed rest mode; waking from rest stays manual and confirmed, probing first.
 
-Manage a GoldHEN PS4 from your phone, install PKG files on PS4 from Android without a PC, check PS4 temperature, trophies, captures and mods over your home local network. No server, no account, no USB stick.
+Manage a GoldHEN or nexHEN PS4 from your phone, install PKG files on PS4 from Android without a PC, check PS4 temperature, trophies, captures and mods over your home local network. No server, no account, no USB stick.
 
 ### Real use cases
 

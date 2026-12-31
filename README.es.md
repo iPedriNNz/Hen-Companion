@@ -7,13 +7,13 @@
 ![Release](https://img.shields.io/github/v/release/iPedriNNz/Hen-Companion?style=for-the-badge&color=25D366&label=Release)
 ![Downloads](https://img.shields.io/github/downloads/iPedriNNz/Hen-Companion/total?style=for-the-badge&color=387EF5&label=Downloads)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
-![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
+![GoldHEN / nexHEN](https://img.shields.io/badge/PS4-GoldHEN%20%2F%20nexHEN-F5C518?style=for-the-badge)
 ![Licencia](https://img.shields.io/badge/Licencia-MIT-blue?style=for-the-badge)
 ![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es%20%7C%20pl%20%7C%20ru%20%7C%20ar%20%7C%20it%20%7C%20fr%20%7C%20zh%20%7C%20ja%20%7C%20ko%20%7C%20de-9B59B6?style=for-the-badge)
 ![Visitas](https://komarev.com/ghpvc/?username=iPedriNNz-Hen-Companion&label=Visitas&color=FF6B35&style=for-the-badge)
 
 Una aplicación Android de código abierto para gestionar **tu
-propia PlayStation 4 desbloqueada (GoldHEN)** desde tu teléfono,
+propia PlayStation 4 desbloqueada (GoldHEN o nexHEN probado)** desde tu teléfono,
 totalmente a través de tu red local doméstica — sin servidor, sin
 cuenta y sin nada instalado permanentemente en la consola.
 
@@ -31,7 +31,7 @@ tu consentimiento explícito — consulta
 
 > **Corrección v0.19.3:** el payload vuelve a subir automáticamente tras apagar y encender la consola (arranque nuevo con GoldHEN). El bloqueo de reenvío solo vale con reposo confirmado; despertar del reposo sigue manual y confirmado, sondando antes.
 
-Gestionar PS4 GoldHEN desde el celular, instalar PKG en PS4 desde Android sin PC, ver temperatura de PS4, trofeos, capturas y mods por la red local de casa. Sin servidor, sin cuenta, sin pendrive.
+Gestionar PS4 GoldHEN o nexHEN desde el celular, instalar PKG en PS4 desde Android sin PC, ver temperatura de PS4, trofeos, capturas y mods por la red local de casa. Sin servidor, sin cuenta, sin pendrive.
 
 ### Casos de uso reales
 

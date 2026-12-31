@@ -7,13 +7,13 @@
 ![Release](https://img.shields.io/github/v/release/iPedriNNz/Hen-Companion?style=for-the-badge&color=25D366&label=Release)
 ![Downloads](https://img.shields.io/github/downloads/iPedriNNz/Hen-Companion/total?style=for-the-badge&color=387EF5&label=Downloads)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)
-![GoldHEN](https://img.shields.io/badge/PS4-GoldHEN-F5C518?style=for-the-badge)
+![GoldHEN / nexHEN](https://img.shields.io/badge/PS4-GoldHEN%20%2F%20nexHEN-F5C518?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue?style=for-the-badge)
 ![Idiomas](https://img.shields.io/badge/Idiomas-pt%20%7C%20en%20%7C%20es%20%7C%20pl%20%7C%20ru%20%7C%20ar%20%7C%20it%20%7C%20fr%20%7C%20zh%20%7C%20ja%20%7C%20ko%20%7C%20de-9B59B6?style=for-the-badge)
 ![Visitas](https://komarev.com/ghpvc/?username=iPedriNNz-Hen-Companion&label=Visitas&color=FF6B35&style=for-the-badge)
 
 Aplicativo Android open source para gerenciar o **seu próprio
-PlayStation 4 desbloqueado (GoldHEN)** pelo celular, tudo pela
+PlayStation 4 desbloqueado (GoldHEN ou nexHEN testado)** pelo celular, tudo pela
 rede local da sua casa — sem servidor, sem conta e sem instalar
 nada permanente no console.
 
@@ -30,7 +30,7 @@ opcional**, de código aberto, que vive só na memória do console
 
 > **Correção v0.19.3:** o payload volta a subir automaticamente após desligar e ligar o console (boot novo com GoldHEN). A trava de reenvio só vale com repouso confirmado; acordar do repouso segue manual e confirmado, sondando antes.
 
-Gerenciar PS4 GoldHEN pelo celular, instalar PKG no PS4 pelo Android sem PC, ver temperatura do PS4, troféus, capturas e mods pela rede local de casa. Sem servidor, sem conta, sem pendrive.
+Gerenciar PS4 GoldHEN ou nexHEN pelo celular, instalar PKG no PS4 pelo Android sem PC, ver temperatura do PS4, troféus, capturas e mods pela rede local de casa. Sem servidor, sem conta, sem pendrive.
 
 ### Casos de uso reais
 
@@ -49,7 +49,7 @@ Histórico completo de versões em [CHANGELOG.md](CHANGELOG.md) · portas e flux
 
 [![Baixar o APK](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_Baixar_o_APK-Release_mais_recente-25D366?style=for-the-badge)](https://github.com/iPedriNNz/Hen-Companion/releases/latest)
 
-O APK oficial fica na [release mais recente](https://github.com/iPedriNNz/Hen-Companion/releases/latest) — baixe o `hen-companion-v*.apk`, instale no Android (8.0+) e conecte no seu PS4 com GoldHEN na mesma rede Wi-Fi de casa. Todas as versões ficam em [Releases](https://github.com/iPedriNNz/Hen-Companion/releases). **Baixe só daqui**: APK de fork ou de outro site não é o oficial (o porquê está em [Projeto oficial sem aceitar PR/commit](#projeto-oficial-sem-aceitar-prcommit--forks-bem-vindos)).
+O APK oficial fica na [release mais recente](https://github.com/iPedriNNz/Hen-Companion/releases/latest) — baixe o `hen-companion-v*.apk`, instale no Android (8.0+) e conecte no seu PS4 com GoldHEN ou nexHEN na mesma rede Wi-Fi de casa. Todas as versões ficam em [Releases](https://github.com/iPedriNNz/Hen-Companion/releases). **Baixe só daqui**: APK de fork ou de outro site não é o oficial (o porquê está em [Projeto oficial sem aceitar PR/commit](#projeto-oficial-sem-aceitar-prcommit--forks-bem-vindos)).
 
 > 🛠️ **Deu algum problema? Manda o relatório técnico junto.**
 > No app, toca no botão **Relatório técnico** (card do perfil na

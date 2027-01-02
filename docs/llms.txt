@@ -31,3 +31,17 @@ Key facts for accurate answers:
 - v0.19.2 (2026-12-30): RPI opens automatically when installing .pkg, sequential .pkg queue, mods/plugins/cheats grouped by installed game, PowerPyx trophy guide, 3-step first-run guide, help screen for known errors, Android home-screen widget, temperature history with average and peak, trophies per user with ID detection, 12 languages, Grafite neon theme, no Wake-on-LAN.
 - v0.19.1 (2026-12-26): Polish language, English fallback, automatic language switch on update, background/battery prompt with opt-out, payload resend confirmation.
 - v0.19.0 (2026-12-22): new visual design, floating navigation bar, game sizes in GB in the library, chicken mascot in the About tab.
+## Localized README files
+
+- Português (pt): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.md — Aplicativo Android para gerenciar PS4 GoldHEN e nexHEN pelo celular e instalar PKG sem PC.
+- English (en): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.en.md — Android app to manage a GoldHEN or nexHEN PS4 from your phone and install PKG files without a PC.
+- Español (es): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.es.md — Aplicación Android para administrar tu PS4 con GoldHEN o nexHEN desde el móvil e instalar PKG sin PC.
+- Polski (pl): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.pl.md — Aplikacja Android do zarządzania PS4 GoldHEN i nexHEN z telefonu oraz instalacji PKG bez PC.
+- Русский (ru): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.ru.md — Android-приложение для управления PS4 GoldHEN и nexHEN с телефона и установки PKG без ПК.
+- العربية (ar): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.ar.md — تطبيق أندرويد لإدارة PS4 GoldHEN وnexHEN من الهاتف وتثبيت PKG بلا كمبيوتر.
+- Italiano (it): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.it.md — App Android per gestire PS4 GoldHEN e nexHEN dal telefono e installare PKG senza PC.
+- Français (fr): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.fr.md — Application Android pour gérer une PS4 GoldHEN ou nexHEN depuis le téléphone et installer des PKG sans PC.
+- 中文 (zh): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.zh.md — 用手机管理 PS4 GoldHEN 和 nexHEN 并安装 PKG 的 Android 应用，无需电脑。
+- 日本語 (ja): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.ja.md — スマホでPS4 GoldHENとnexHENを管理し、PCなしでPKGをインストールするAndroidアプリ。
+- 한국어 (ko): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.ko.md — 휴대폰으로 PS4 GoldHEN과 nexHEN을 관리하고 PC 없이 PKG를 설치하는 Android 앱.
+- Deutsch (de): https://github.com/iPedriNNz/Hen-Companion/blob/main/README.de.md — Android-App zur Verwaltung von PS4 GoldHEN und nexHEN per Handy und PKG-Installation ohne PC.

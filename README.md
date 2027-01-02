@@ -1,4 +1,4 @@
-[English](README.en.md) | Português | [Español](README.es.md)
+Português | [English](README.en.md) | [Español](README.es.md) | [Polski](README.pl.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Italiano](README.it.md) | [Français](README.fr.md) | [中文](README.zh.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Deutsch](README.de.md)
 
 # HEN Companion
 

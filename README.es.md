@@ -1,6 +1,8 @@
-[English](README.en.md) | [Português](README.md) | Español
+[Português](README.md) | [English](README.en.md) | Español | [Polski](README.pl.md) | [Русский](README.ru.md) | [العربية](README.ar.md) | [Italiano](README.it.md) | [Français](README.fr.md) | [中文](README.zh.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Deutsch](README.de.md)
 
 # HEN Companion
+
+## Aplicación Android para administrar tu PS4 con GoldHEN o nexHEN desde el móvil
 
 <p align="center"><img src="docs/mascote-hen.png" alt="Mascota de HEN Companion" width="220"></p>
 
@@ -31,7 +33,7 @@ tu consentimiento explícito — consulta
 
 > **Corrección v0.19.3:** el payload vuelve a subir automáticamente tras apagar y encender la consola (arranque nuevo con GoldHEN). El bloqueo de reenvío solo vale con reposo confirmado; despertar del reposo sigue manual y confirmado, sondando antes.
 
-Gestionar PS4 GoldHEN o nexHEN desde el celular, instalar PKG en PS4 desde Android sin PC, ver temperatura de PS4, trofeos, capturas y mods por la red local de casa. Sin servidor, sin cuenta, sin pendrive.
+**Administra tu PS4 liberada desde Android:** biblioteca de juegos, abrir o cambiar de juego, instalar archivos `.pkg` sin PC ni USB, partidas guardadas, trofeos, capturas, mods, plugins y trucos por juego, explorador FTP, Remote Package Installer (RPI) y temperatura CPU/SoC. Funciona con GoldHEN y con nexHEN probado, solo por la red local de casa: sin servidor, sin cuenta y sin pendrive.
 
 ### Casos de uso reales
 
